@@ -1,16 +1,18 @@
 import SorenessTransferTools from '../components/SorenessTransferTools';
 import SorenessTrends from '../components/SorenessTrends';
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AnatomicalBodyMap, { regionKey, type RegionSelection } from '../components/AnatomicalBodyMap';
 import SorenessRegionEditor, { type DraftRegion } from '../components/SorenessRegionEditor';
 import { useI18n } from '../services/i18n';
-import { deleteSorenessEntry, localSorenessDate, readSorenessEntries, saveSorenessEntry, sorenessId, type SorenessEntry, type StorageError } from '../services/sorenessStorage';
+import { deleteSorenessEntry, localSorenessDate, readSorenessEntries, saveSorenessEntry, sorenessId, validBodyResponseContext, type SorenessEntry, type StorageError } from '../services/sorenessStorage';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
 import { sorenessTone } from '../utils/sorenessPresentation';
 import { sorenessGuidance } from '../utils/sorenessGuidance';
+import { recentSorenessEntries } from '../utils/sorenessHistory';
 export default function SorenessMapPage() {
   const { t } = useI18n();
+  const [params] = useSearchParams();
   const [stored, setStored] = useState(readSorenessEntries);
   const [regions, setRegions] = useState<DraftRegion[]>([]);
   const [active, setActive] = useState<string>();
@@ -41,7 +43,7 @@ export default function SorenessMapPage() {
     try {
       entryId.current ??= sorenessId();
       createdAt.current ??= new Date().toISOString();
-      const entry = { id: entryId.current, createdAt: createdAt.current, date, regions } as SorenessEntry;
+      const entry = { id: entryId.current, createdAt: createdAt.current, date, regions, ...(context ? { context } : {}) } as SorenessEntry;
       const result = saveSorenessEntry(entry);
       if (!result.ok) { showError(result.error); submitLock.current = false; return; }
       setStored(readSorenessEntries()); setError(undefined); setSaved(true); setActive(undefined);
@@ -54,11 +56,20 @@ export default function SorenessMapPage() {
     setError(undefined); setStored(readSorenessEntries());
   }
   const guidance = sorenessGuidance(regions);
+  const context = (() => {
+    const source = params.get('source');
+    const linkedRecordId = params.get('linkedRecordId')?.slice(0, 180);
+    const label = params.get('label')?.slice(0, 160);
+    const candidate = { source, ...(linkedRecordId ? { linkedRecordId } : {}), ...(label ? { label } : {}) };
+    return validBodyResponseContext(candidate) ? candidate : undefined;
+  })();
   const storageError = error ?? stored.error;
+  const recentEntries = recentSorenessEntries(stored.entries);
   return <div className="page space-y-6">
     <Link to="/logs" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('soreness.backToRecords')}</Link>
     <h1 className="text-3xl font-black text-ink">{t('soreness.title')}</h1>
     <p className="leading-7">{t('soreness.intro')}</p>
+    {context?.label && <p className="rounded-md bg-calm-50 p-3 font-bold text-calm-800">{t('soreness.linkedContext', { label: context.label })}</p>}
     <p className="rounded-md border border-amber-300 bg-amber-50 p-4 leading-7">{t('soreness.redFlags')}</p>
     {storageError && <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-md border border-red-300 bg-red-50 p-4">{t(`soreness.errors.${storageError}`)}</p>}
     {saved ? <section className="card space-y-3 p-4"><h2 role="status" className="text-xl font-bold">{t('soreness.saved')}</h2><button type="button" className="focus-ring rounded-md bg-calm-700 px-4 text-white" onClick={() => { setRegions([]); setActive(undefined); setDate(localSorenessDate()); setSaved(false); submitLock.current = false; entryId.current = undefined; createdAt.current = undefined; }}>{t('soreness.newEntry')}</button></section> : <>
@@ -72,9 +83,9 @@ export default function SorenessMapPage() {
     {!stored.error && <SorenessTrends entries={stored.entries} />}
     {!stored.error && <SorenessTransferTools entries={stored.entries} onRestored={() => setStored(readSorenessEntries())} />}
     <section className="space-y-3" aria-labelledby="soreness-recent"><h2 id="soreness-recent" className="text-xl font-black">{t('soreness.recent')}</h2>
-      {!stored.entries.length && !stored.error && <p>{t('soreness.empty')}</p>}
-      {stored.entries.slice(0, visibleCount).map(entry => <article data-entry-id={entry.id} key={entry.id} className="card space-y-3 p-4"><h3 className="font-bold">{entry.date}</h3><ul className="space-y-3">{entry.regions.map(r => <li key={regionKey(r)} className="break-words"><p>{sorenessPositionLabel(r, t)} · <span className={`inline-block rounded-md border px-2 py-1 font-bold ${sorenessTone(r.severity).classes}`}>{r.severity}/10</span></p><p>{r.symptoms.map(s => t(`soreness.symptoms.${s}`)).join(' · ')}</p>{r.note && <p className="whitespace-pre-wrap">{r.note}</p>}</li>)}</ul><p className="rounded-md bg-amber-50 p-3">{t(`soreness.guidance.${sorenessGuidance(entry.regions)}`)}</p><button type="button" className="focus-ring rounded-md border px-4 text-red-800" onClick={() => remove(entry.id)} aria-label={`${t('soreness.delete')} · ${entry.date}`}>{t('soreness.delete')}</button></article>)}
-      {stored.entries.length > visibleCount && <button type="button" className="focus-ring rounded-md border px-4" onClick={() => setVisibleCount(n => n + 10)}>{t('soreness.showMore')}</button>}
+      {!recentEntries.length && !stored.error && <p>{t('soreness.empty')}</p>}
+      {recentEntries.slice(0, visibleCount).map(entry => <article data-entry-id={entry.id} key={entry.id} className="card space-y-3 p-4"><h3 className="font-bold">{entry.date}</h3><ul className="space-y-3">{entry.regions.map(r => <li key={regionKey(r)} className="break-words"><p>{sorenessPositionLabel(r, t)} · <span className={`inline-block rounded-md border px-2 py-1 font-bold ${sorenessTone(r.severity).classes}`}>{r.severity}/10</span></p><p>{r.symptoms.map(s => t(`soreness.symptoms.${s}`)).join(' · ')}</p>{r.note && <p className="whitespace-pre-wrap">{r.note}</p>}</li>)}</ul><p className="rounded-md bg-amber-50 p-3">{t(`soreness.guidance.${sorenessGuidance(entry.regions)}`)}</p><button type="button" className="focus-ring rounded-md border px-4 text-red-800" onClick={() => remove(entry.id)} aria-label={`${t('soreness.delete')} · ${entry.date}`}>{t('soreness.delete')}</button></article>)}
+      {recentEntries.length > visibleCount && <button type="button" className="focus-ring rounded-md border px-4" onClick={() => setVisibleCount(n => n + 10)}>{t('soreness.showMore')}</button>}
     </section>
   </div>;
 }

@@ -15,6 +15,12 @@ const entries=[
  entry('future','2026-10-24',[region('F','left',9)]),
 ];
 const before=JSON.stringify(entries);
+const recent=h.recentSorenessEntries([
+ {...entry('older','2026-10-22',[]),createdAt:'2026-10-23T20:00:00.000Z'},
+ {...entry('newer-first','2026-10-23',[]),createdAt:'2026-10-23T08:00:00.000Z'},
+ {...entry('newer-latest','2026-10-23',[]),createdAt:'2026-10-23T09:00:00.000Z'},
+]);
+assert.deepEqual(recent.map(item=>item.id),['newer-latest','newer-first','older'],'recent view sorts by observation date, then created time');
 assert.deepEqual(h.trendRange(7,today),{firstDay:'2026-10-17',lastDay:'2026-10-23'});
 assert.deepEqual(h.trendRange(30,today),{firstDay:'2026-09-24',lastDay:'2026-10-23'});
 assert.deepEqual(h.trendRange(90,today),{firstDay:'2026-07-26',lastDay:'2026-10-23'});

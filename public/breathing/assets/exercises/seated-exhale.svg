@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+<title id="title">坐姿橫膈膜呼吸：自然吐氣</title><desc id="desc">人物維持有背部支撐的坐姿、雙腳平放與雙手位置。綠色弧線朝下胸與腹部回收，表示吐氣時自然回到起始位置。</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M1 1 10 6 1 11" fill="none" stroke="#214d45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<style>.near{fill:#fff;stroke:#29312f;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round}.far{fill:#f2f5f4;stroke:#657371;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.detail{fill:none;stroke:#29312f;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.shade{fill:#dfe9ec}.chair{fill:#e7eddf;stroke:#647c70;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.label{font:600 29px -apple-system,BlinkMacSystemFont,'Noto Sans TC','PingFang TC',sans-serif;fill:#214d45}.motion{fill:none;stroke:#214d45;stroke-width:5;stroke-linecap:round;marker-end:url(#arrow)}</style>
+<rect width="640" height="420" rx="22" fill="#f6f7f2"/><path d="M42 372 598 372" fill="none" stroke="#c5d0bb" stroke-width="3"/><path d="M226 147 252 147 258 293 232 293Z M235 283 454 283 454 306 238 306Z" class="chair"/><path d="M251 303 248 374 M443 304 456 374" class="detail"/>
+<g data-part="person" data-construction="seated-breath-v1">
+ <path d="M350 271 C385 266 420 274 448 286 L456 303 C449 327 448 348 451 368 L433 369 C425 343 425 316 432 299 C405 296 378 296 351 299Z" class="far"/><path d="M430 365 453 365 480 373 Q486 379 477 382 L431 382Z" class="far"/>
+ <path d="M337 278 C374 272 410 281 439 294 L447 311 C440 333 440 350 443 370 L422 371 C413 344 415 318 421 306 C393 304 365 305 337 307Z" class="near"/><path d="M419 367 445 367 475 376 Q482 382 471 386 L419 386Z" class="near"/>
+ <path d="M300 252 C322 245 348 251 363 267 L359 308 C340 316 318 313 300 302Z" fill="#e8eef0" stroke="#29312f" stroke-width="2.35" stroke-linejoin="round"/>
+ <path d="M277 127 C299 116 334 116 356 130 C370 159 376 200 369 246 C353 263 329 267 303 257 C285 232 275 183 277 127Z" class="near"/><path d="M354 133 C370 166 374 205 367 245 C352 261 339 264 327 263 C341 225 342 175 333 120 C341 122 349 126 354 133Z" class="shade"/>
+ <path d="M298 109 329 110 336 133 Q315 145 294 130Z" class="near"/><path d="M282 56 Q299 37 325 43 Q346 49 352 71 L349 96 Q343 113 326 120 Q304 124 289 108 L281 92 Q273 82 282 56Z" class="near"/><path d="M279 72 Q271 53 284 40 L294 34 293 30 307 34 313 29 Q332 32 344 44 L352 59 352 75 346 78 342 61 Q327 48 313 54 Q297 59 286 54 L283 75Z" class="near"/>
+ <path d="M287 143 C276 154 275 170 284 186 L315 197 321 184 296 169 300 147Z" class="far"/><path d="M310 184 Q325 179 339 184 L337 199 Q321 204 312 196Z" class="far"/>
+ <path d="M354 145 C365 158 368 174 361 191 L332 212 323 199 347 178 342 151Z" class="near"/><path d="M320 198 Q335 193 348 201 L346 216 Q330 220 321 212Z" class="near"/>
+</g>
+<ellipse cx="340" cy="213" rx="42" ry="40" fill="#d9e8b8" opacity=".28"/><path class="motion" d="M285 184 Q304 180 323 191"/><path class="motion" d="M390 192 Q370 185 350 197"/><path class="motion" d="M390 252 Q374 236 353 227"/><text class="label" x="48" y="48">吐氣：自然回復</text><text class="label" x="428" y="86">軀幹穩定</text>
+</svg>

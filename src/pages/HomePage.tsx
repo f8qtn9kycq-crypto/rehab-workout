@@ -46,6 +46,10 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
           <ArrowRight size={20} aria-hidden="true" />
         </Link>
         <div className="space-y-2 border-t border-slate-200 pt-4">
+          <a href="/breathing/index.html" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-calm-700 px-4 py-3 font-bold text-calm-800">
+            {t('home.breathingEntry')}
+          </a>
+          <p className="text-sm leading-6 text-slate-600">{t('home.breathingHint')}</p>
           <Link to="/logs/new" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-calm-700 px-4 py-3 font-bold text-calm-800">
             <ClipboardList size={20} aria-hidden="true" />
             {t('manualWorkout.entry')}

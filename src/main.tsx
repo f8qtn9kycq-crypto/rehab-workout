@@ -38,6 +38,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/session/:exerciseId" element={<SessionPage />} />
             </Route>
             <Route path="/logs" element={<LogsPage />} />
+            <Route path="/logs/body-response" element={<SorenessMapPage />} />
             <Route path="/logs/soreness" element={<SorenessMapPage />} />
             <Route path="/logs/new" element={<ManualWorkoutPage />} />
             <Route path="/routine" element={<RoutinePage />} />

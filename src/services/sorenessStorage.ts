@@ -24,7 +24,17 @@ export interface NewSorenessRegion extends SorenessRegionFields {
   side: 'left' | 'right' | 'center';
 }
 export type SorenessRegion = LegacySorenessRegion | NewSorenessRegion;
-export interface SorenessEntry { id: string; date: string; createdAt: string; regions: SorenessRegion[] }
+export const bodyResponseSources = ['daily', 'guided-training', 'manual-workout', 'breathing', 'calf-guide'] as const;
+export type BodyResponseSource = typeof bodyResponseSources[number];
+export interface BodyResponseContext { source: BodyResponseSource; linkedRecordId?: string; label?: string }
+export function validBodyResponseContext(value: unknown): value is BodyResponseContext {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as BodyResponseContext;
+  if (!bodyResponseSources.includes(context.source)) return false;
+  if (context.linkedRecordId !== undefined && (typeof context.linkedRecordId !== 'string' || !/^(training:[^\s]{1,160}|manual:[^\s]{1,160}:\d+|breathing:[^\s]{1,160}|calf-guide:[^\s]{1,160})$/.test(context.linkedRecordId))) return false;
+  return context.label === undefined || (typeof context.label === 'string' && context.label.length <= 160);
+}
+export interface SorenessEntry { id: string; date: string; createdAt: string; regions: SorenessRegion[]; context?: BodyResponseContext }
 export interface NewSorenessEntry extends SorenessEntry { regions: NewSorenessRegion[] }
 interface LegacySorenessEntry extends SorenessEntry { regions: LegacySorenessRegion[] }
 interface SorenessV2Envelope { schemaVersion: 2 | 3; entries: NewSorenessEntry[]; deletedLegacyIds: string[]; importedLegacyEntries?: LegacySorenessEntry[] }
@@ -48,6 +58,9 @@ function validEntry(value: unknown, version: 1 | 2): value is SorenessEntry {
   const date = new Date(`${e.date}T12:00:00`);
   if (!Number.isFinite(date.getTime()) || localSorenessDate(date) !== e.date) return false;
   if (typeof e.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(e.createdAt) || !Number.isFinite(Date.parse(e.createdAt)) || new Date(e.createdAt).toISOString() !== e.createdAt) return false;
+  if (e.context !== undefined) {
+    if (version === 1 || !validBodyResponseContext(e.context)) return false;
+  }
   if (!Array.isArray(e.regions) || !e.regions.length || e.regions.length > (version === 1 ? 74 : 95)) return false;
   const keys = new Set<string>();
   for (const r of e.regions) {
@@ -137,8 +150,7 @@ export function deleteSorenessEntry(id: string): WriteResult {
   if (!result.ok) return { ok: false, error: result.error };
   const state = result.state;
   if (!state.entries.some(e => e.id === id)) return { ok: false, error: 'invalid' };
-  if ([...state.legacy, ...(state.v2.importedLegacyEntries ?? [])].some(e => e.id === id)) return write(state, state.v2.entries, [...state.v2.deletedLegacyIds, id]);
-  return write(state, state.v2.entries.filter(e => e.id !== id));
+  return write(state, state.v2.entries.filter(e => e.id !== id), [...state.v2.deletedLegacyIds, id]);
 }
 
 /** Visible-entry snapshots only. Source tombstones never delete destination data. */

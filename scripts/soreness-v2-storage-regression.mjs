@@ -56,7 +56,8 @@ assert.equal(s.saveSorenessEntry({ ...entry(), id: legacy[0].id }).error, 'inval
 reset(undefined, envelope([newRecord]));
 assert.deepEqual(s.readSorenessEntries().entries, [newRecord]);
 assert.equal(s.deleteSorenessEntry(newRecord.id).ok, true);
-assert.deepEqual(JSON.parse(data.get(s.SORENESS_V2_KEY)), envelope());
+assert.deepEqual(JSON.parse(data.get(s.SORENESS_V2_KEY)), { schemaVersion: 3, entries: [], deletedLegacyIds: [newRecord.id] });
+assert.equal(s.saveSorenessEntry({ ...entry(), id: newRecord.id }).error, 'invalid', 'deleted modern IDs cannot be reused');
 assert.equal(data.has(s.SORENESS_KEY), false);
 
 // A legacy delete is persisted independently of the untouched legacy array.
@@ -92,6 +93,11 @@ for (const regionId of ['jNeck', 'jThoracic', 'jLumbar']) {
 for (const patch of [{ view: undefined }, { view: null }, { view: 'FB' }, { side: 'center' }, { side: 'unknown' }, { severity: undefined }, { severity: null }, { severity: -1 }, { severity: 11 }, { severity: 0.5 }, { tissue: 'joint' }, { symptoms: ['weak'] }, { symptoms: ['sore', 'sore'] }, { note: 'a'.repeat(501) }]) assert.equal(s.validNewSorenessEntry(entry([{ ...region, ...patch }])), false, JSON.stringify(patch));
 assert.equal(s.validNewSorenessEntry(entry([{ ...region, severity: 0, note: 'a'.repeat(500) }])), true);
 assert.equal(s.validNewSorenessEntry(entry([{ ...region, severity: 10 }])), true);
+const linkedResponse = { ...entry(), context: { source: 'guided-training', linkedRecordId: 'training:session-1', label: '坐站訓練' } };
+assert.equal(s.validNewSorenessEntry(linkedResponse), true, 'explicit body-response source and exact link accepted');
+for (const context of [null, {}, { source: 'unknown' }, { source: 'guided-training', linkedRecordId: 'session-1' }, { source: 'guided-training', linkedRecordId: 'training:bad id' }, { source: 'guided-training', label: 'a'.repeat(161) }]) {
+  assert.equal(s.validNewSorenessEntry({ ...entry(), context }), false, `invalid response context ${JSON.stringify(context)}`);
+}
 assert.equal(s.validNewSorenessEntry(entry([region, legacyEntry().regions[0]])), false);
 assert.equal(s.validNewSorenessEntry(entry([])), false);
 const allLegacyRegions = anatomicalRegions.flatMap(r => ['left', 'right'].map(side => ({ regionId: r.id, tissue: r.tissue, side, severity: 0, symptoms: [] })));

@@ -17,6 +17,8 @@ const APP_STORAGE_KEYS = [
   'rehab.onboardingSeen.v1',
   'rehab.assessment.v1',
   'rehab.language.v1',
+  'cyfit-daily:v1:logs',
+  'cyfit-daily:v1:draft',
 ] as const;
 
 export type AppStorageKey = (typeof APP_STORAGE_KEYS)[number];

@@ -220,6 +220,7 @@ s.restoreSorenessBackup(backup([legacy])); unchanged(noAddProtected, noAddWrites
 const freshModern = { ...entry(), date: s.localSorenessDate() };
 assert.equal(s.saveSorenessEntry(freshModern).ok, true);
 assert.equal(s.deleteSorenessEntry(freshModern.id).ok, true);
+assert.deepEqual(s.restoreSorenessBackup(backup([freshModern])), { ok: true, added: 0, skipped: 1 }, 'deleted modern ID must not silently revive');
 assert.equal(JSON.parse(data.get(s.SORENESS_V2_KEY)).schemaVersion, 3, 'never downgrade protected envelope');
 reset(); s.restoreSorenessBackup(backup([modern]));
 assert.equal(JSON.parse(data.get(s.SORENESS_V2_KEY)).schemaVersion, 2, 'ordinary new-format-only restore remains v2 compatible');

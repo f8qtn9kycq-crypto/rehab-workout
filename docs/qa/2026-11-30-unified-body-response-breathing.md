@@ -24,6 +24,17 @@ Rehab-Workout 基準：`ca9b3dcf64153baee4b948eac33c5f6ff38afd74`
 - `git diff --check`：通過。
 - 新回歸涵蓋四來源排序、完整 ID 去重、零分、刪除防復活、呼吸資料驗證、七個 stable ID、安全門檻、圖檔與雙語入口。
 
+## PR review 修正
+
+修正前 exact head `d7d1ceead9a3141521641b871f96f1efc1c795f3` 的獨立 Tier 3 review 找到三項 P1；未發現 P0：
+
+- 呼吸休息紀錄可合法保存 `painBefore: null`，主站 reader 現在保留「未填」語意，不再把整批紀錄判為損壞。
+- 呼吸 writer 與 reader 共用 2,000 筆上限；到達上限時 writer 保留既有資料與草稿，提供匯出備份，不再先寫入 reader 會拒絕的資料。
+- tombstone 與可見紀錄容量分離；使用總追蹤 ID 上限，200 次刪除後仍可刪除，不丟棄 tombstone。
+- 單一身體反應來源讀取失敗只顯示該來源錯誤；其他正常來源仍可見。
+
+新增的 round-trip、容量、刪除與來源隔離回歸通過；完整 `npm test`、`npm run build`、`npm run audit:exercise-coverage` 與 `git diff --check` 均通過。
+
 ## 瀏覽器驗證
 
 本機 Vite 與自動化瀏覽器通過：
@@ -53,3 +64,12 @@ Rehab-Workout 基準：`ca9b3dcf64153baee4b948eac33c5f6ff38afd74`
 - 成果：完成三來源純 adapter；父代理擴充第四個呼吸來源並整合 UI、storage 與靜態模組。
 - 父代理驗證：檢查 diff，執行完整測試、build 與瀏覽器端到端流程。
 - 返工：第一次整合後新增呼吸來源與路由入口；原因是 P2 範圍由父代理後續完成，不是子任務缺陷。
+
+PR review 委派：
+
+- 指定模型：`gpt-6-astra`，推理 `high`；實際模型 NOT VERIFIED。
+- Repo／子任務風險：Tier 3／安全、LocalStorage、刪除、session 與 routing 唯讀審查。
+- 成果：在修正前 exact head 找到三項 P1、無 P0；父代理逐項重現、修正並新增回歸。
+- 父代理驗證：針對測試與完整測試、build、coverage audit、diff check 通過。
+- 返工原因：修正 reader／writer 契約、tombstone 容量及錯誤來源隔離。
+- 此委派不是 Claude 審查，也不是正式 GitHub `APPROVE`。

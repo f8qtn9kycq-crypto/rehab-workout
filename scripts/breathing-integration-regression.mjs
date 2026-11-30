@@ -10,6 +10,7 @@ async function load(entry) {
 
 const app = fs.readFileSync('public/breathing/app.js', 'utf8');
 const html = fs.readFileSync('public/breathing/index.html', 'utf8');
+const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);
 assert.match(app, /before!==null&&before<=3&&flags===false&&fit/);
@@ -18,6 +19,10 @@ assert.match(app, /linkedRecordId=\$\{encodeURIComponent\(`breathing:\$\{l\.id\}
 assert.match(app, /補記身體反應的精確位置/);
 assert.match(html, /href="\/">返回復健主站<\/a>/);
 assert.match(html, /七種手機友善/);
+assert.match(logsPage, /sorenessState\.error &&/);
+assert.match(logsPage, /breathingState\.error &&/);
+assert.doesNotMatch(logsPage, /sorenessState\.error \|\| breathingState\.error \?/,
+  '單一來源損壞不得隱藏其他正常身體反應');
 for (const file of ['side-roll-pose', 'diagonal-slide-setup', 'diagonal-slide-left', 'diagonal-slide-right', 'wall-kneel-setup', 'wall-kneel-hinge', 'supine-breath-pose', 'seated-breath-pose', 'supine-9090-supported-pose', 'supine-9090-hip-lift-pose']) {
   for (const extension of ['png', 'webp']) assert.equal(fs.existsSync(`public/breathing/assets/exercises/${file}.${extension}`), true, `${file}.${extension}`);
 }
@@ -30,6 +35,12 @@ assert.deepEqual(storage.readBreathingLogs(), { logs: [] });
 data.set(storage.BREATHING_LOGS_KEY, JSON.stringify([valid]));
 assert.deepEqual(storage.readBreathingLogs(), { logs: [valid] });
 assert.equal(storage.breathingLogTitle(valid, 'zh-TW'), '坐姿橫膈膜呼吸');
+const rest = { ...valid, id: 'rest-1', kind: 'rest', painBefore: null };
+data.set(storage.BREATHING_LOGS_KEY, JSON.stringify([valid, rest]));
+assert.deepEqual(storage.readBreathingLogs(), { logs: [valid, rest] }, 'writer 合法的未填開始疼痛休息紀錄必須可讀');
+assert.match(app, /latest\.length>=MAX_BREATHING_LOGS/);
+data.set(storage.BREATHING_LOGS_KEY, JSON.stringify(Array.from({ length: storage.MAX_BREATHING_LOGS + 1 }, (_, index) => ({ ...valid, id: `session-${index}` }))));
+assert.deepEqual(storage.readBreathingLogs(), { logs: [], error: 'corrupt' }, 'reader 與 writer 共用明確容量上限');
 for (const invalid of ['bad', JSON.stringify([{ ...valid, painAfter: 11 }]), JSON.stringify([valid, valid]), JSON.stringify([{ ...valid, queue: [{ move: 7, side: '', target: null }] }])]) {
   data.set(storage.BREATHING_LOGS_KEY, invalid);
   assert.deepEqual(storage.readBreathingLogs(), { logs: [], error: 'corrupt' });

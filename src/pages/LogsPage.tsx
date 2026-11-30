@@ -212,7 +212,9 @@ export default function LogsPage() {
 
       <section className="space-y-4" aria-labelledby="records-body-response-title">
         <SectionHeader id="records-body-response-title" title={t('bodyResponses.title')} subtitle={t('bodyResponses.subtitle')} icon={ClipboardCheck} />
-        {sorenessState.error || breathingState.error ? <p role="alert" className="card p-4 text-red-800">{sorenessState.error ? t(`soreness.errors.${sorenessState.error}`) : t('bodyResponses.breathingStorageError')}</p> : bodyResponses.length ? <div className="space-y-3">
+        {sorenessState.error && <p role="alert" className="card p-4 text-red-800">{t(`soreness.errors.${sorenessState.error}`)}</p>}
+        {breathingState.error && <p role="alert" className="card p-4 text-red-800">{t('bodyResponses.breathingStorageError')}</p>}
+        {bodyResponses.length ? <div className="space-y-3">
           {bodyResponses.slice(0, 10).map(record => <article key={record.id} data-body-response-id={record.id} className="card space-y-2 p-4">
             <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-calm-800"><span>{t(`bodyResponses.sources.${record.source}`)}</span><time dateTime={record.date}>{record.date}</time></p>
             <h3 className="text-lg font-black text-ink">{bodyResponseDetails(record)}</h3>

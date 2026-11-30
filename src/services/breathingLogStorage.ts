@@ -1,5 +1,6 @@
 export const BREATHING_LOGS_KEY = 'cyfit-daily:v1:logs';
 export const BREATHING_DRAFT_KEY = 'cyfit-daily:v1:draft';
+export const MAX_BREATHING_LOGS = 2000;
 
 export const breathingMoveIds = [
   'side-roll',
@@ -18,7 +19,7 @@ export interface BreathingLogEntry {
   mode?: 'routine' | 'single';
   date: string;
   endedAt: string;
-  painBefore?: number;
+  painBefore?: number | null;
   painAfter: number;
   queue?: { move: number; side: string; target: number | null }[];
 }
@@ -33,7 +34,7 @@ function validBreathingLog(value: unknown): value is BreathingLogEntry {
   if (typeof log.id !== 'string' || !/^[A-Za-z0-9._-]{1,160}$/.test(log.id)) return false;
   if (log.kind !== 'practice' && log.kind !== 'rest') return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(log.date ?? '') || !Number.isFinite(Date.parse(log.endedAt ?? ''))) return false;
-  if (!validPain(log.painAfter) || (log.painBefore !== undefined && !validPain(log.painBefore))) return false;
+  if (!validPain(log.painAfter) || (log.painBefore !== undefined && log.painBefore !== null && !validPain(log.painBefore))) return false;
   if (log.queue !== undefined && (!Array.isArray(log.queue) || log.queue.length > 20 || !log.queue.every(item => item
     && Number.isInteger(item.move) && item.move >= 0 && item.move < breathingMoveIds.length
     && typeof item.side === 'string' && item.side.length <= 80
@@ -48,7 +49,7 @@ export function readBreathingLogs(): { logs: BreathingLogEntry[]; error?: 'read-
   if (raw === null) return { logs: [] };
   try {
     const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value) || value.length > 200 || !value.every(validBreathingLog) || new Set(value.map(log => log.id)).size !== value.length) return { logs: [], error: 'corrupt' };
+    if (!Array.isArray(value) || value.length > MAX_BREATHING_LOGS || !value.every(validBreathingLog) || new Set(value.map(log => log.id)).size !== value.length) return { logs: [], error: 'corrupt' };
     return { logs: value };
   } catch { return { logs: [], error: 'corrupt' }; }
 }

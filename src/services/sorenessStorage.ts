@@ -4,6 +4,7 @@ import { sorenessRegions } from '../data/sorenessRegions';
 export const SORENESS_KEY = 'rehab.sorenessEntries.v1';
 export const SORENESS_V2_KEY = 'rehab.sorenessEntries.v2';
 export const MAX_ENTRIES = 200;
+export const MAX_TRACKED_IDENTITIES = 2000;
 export const MAX_NOTE = 500;
 export const symptoms = ['sore', 'pain', 'tight', 'sharp', 'numb'] as const;
 export type SorenessSymptom = typeof symptoms[number];
@@ -101,7 +102,7 @@ function readState(): ReadState {
     if (!Array.isArray(legacy) || legacy.length > MAX_ENTRIES || !legacy.every(validLegacySorenessEntry) || new Set(legacy.map(e => e.id)).size !== legacy.length) return { ok: false, error: 'corrupt' };
     if (!value || typeof value !== 'object') return { ok: false, error: 'corrupt' };
     const v2 = value as SorenessV2Envelope;
-    if ((v2.schemaVersion !== 2 && v2.schemaVersion !== 3) || !Array.isArray(v2.entries) || v2.entries.length > MAX_ENTRIES || !v2.entries.every(validNewSorenessEntry) || new Set(v2.entries.map(e => e.id)).size !== v2.entries.length || !Array.isArray(v2.deletedLegacyIds) || v2.deletedLegacyIds.length > MAX_ENTRIES || v2.deletedLegacyIds.some(id => typeof id !== 'string' || !uuid.test(id)) || new Set(v2.deletedLegacyIds).size !== v2.deletedLegacyIds.length) return { ok: false, error: 'corrupt' };
+    if ((v2.schemaVersion !== 2 && v2.schemaVersion !== 3) || !Array.isArray(v2.entries) || v2.entries.length > MAX_ENTRIES || !v2.entries.every(validNewSorenessEntry) || new Set(v2.entries.map(e => e.id)).size !== v2.entries.length || !Array.isArray(v2.deletedLegacyIds) || v2.deletedLegacyIds.length > MAX_TRACKED_IDENTITIES || v2.deletedLegacyIds.some(id => typeof id !== 'string' || !uuid.test(id)) || new Set(v2.deletedLegacyIds).size !== v2.deletedLegacyIds.length) return { ok: false, error: 'corrupt' };
     const imported = v2.importedLegacyEntries === undefined ? [] : v2.importedLegacyEntries;
     if (!Array.isArray(imported) || imported.length > MAX_ENTRIES || !imported.every(validLegacySorenessEntry) || new Set(imported.map(e => e.id)).size !== imported.length) return { ok: false, error: 'corrupt' };
     const legacyIds = new Set(legacy.map(e => e.id));
@@ -110,6 +111,7 @@ function readState(): ReadState {
     // 跨鍵重複也可能代表資料衝突；不可用覆蓋或 tombstone 掩蓋。
     if (v2.entries.some(e => legacyIds.has(e.id))) return { ok: false, error: 'corrupt' };
     const deleted = new Set(v2.deletedLegacyIds);
+    if (new Set([...legacy, ...imported, ...v2.entries].map(entry => entry.id).concat(v2.deletedLegacyIds)).size > MAX_TRACKED_IDENTITIES) return { ok: false, error: 'corrupt' };
     const entries = [...v2.entries, ...[...legacy, ...imported].filter(e => !deleted.has(e.id))];
     if (entries.length > MAX_ENTRIES) return { ok: false, error: 'corrupt' };
     return { ok: true, state: { legacy, v2, entries } };
@@ -128,7 +130,10 @@ function write(state: StorageState, entries: NewSorenessEntry[], deletedLegacyId
   const retained = deletedLegacyIds;
   // Imported legacy payloads stay in their own collection, including deleted IDs.
   // Never drop a real tombstone to make room: reject before the single atomic write.
-  if (retained.length > MAX_ENTRIES || (importedLegacyEntries?.length ?? 0) > MAX_ENTRIES) return { ok: false, error: 'capacity' };
+  if ((importedLegacyEntries?.length ?? 0) > MAX_ENTRIES) return { ok: false, error: 'capacity' };
+  const trackedIds = new Set([...state.legacy, ...entries, ...(importedLegacyEntries ?? [])].map(entry => entry.id));
+  for (const id of retained) trackedIds.add(id);
+  if (trackedIds.size > MAX_TRACKED_IDENTITIES) return { ok: false, error: 'capacity' };
   // Old v2 bundles reject schema 3 before writing, instead of dropping fields or tombstones.
   const schemaVersion = extendedSchemaRequired(state, importedLegacyEntries, retained) ? 3 : 2;
   const envelope: SorenessV2Envelope = { schemaVersion, entries, deletedLegacyIds: retained, ...(importedLegacyEntries ? { importedLegacyEntries } : {}) };

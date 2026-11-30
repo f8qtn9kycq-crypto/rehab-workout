@@ -109,7 +109,7 @@ assert.equal(s.validSorenessEntry(entry([...allLegacyRegions, allLegacyRegions[0
 for (const corrupt of ['bad', '{}', 'null', JSON.stringify([legacy[0], legacy[0]]), JSON.stringify([newRecord]), JSON.stringify([{ ...legacy[0], regions: [{ ...legacy[0].regions[0], severity: null }] }]), JSON.stringify(Array.from({ length: 201 }, legacyEntry))]) {
   reset(corrupt, envelope([newRecord])); expectBlocked('corrupt');
 }
-for (const corrupt of ['bad', '[]', 'null', envelope([legacy[0]]), { ...envelope(), schemaVersion: 1 }, { schemaVersion: 2, entries: [] }, envelope([newRecord, newRecord]), envelope([], ['bad']), envelope([], [legacy[0].id, legacy[0].id]), envelope([], Array.from({ length: 201 }, () => s.sorenessId())), envelope(Array.from({ length: 201 }, () => entry()))]) {
+for (const corrupt of ['bad', '[]', 'null', envelope([legacy[0]]), { ...envelope(), schemaVersion: 1 }, { schemaVersion: 2, entries: [] }, envelope([newRecord, newRecord]), envelope([], ['bad']), envelope([], [legacy[0].id, legacy[0].id]), envelope([], Array.from({ length: s.MAX_TRACKED_IDENTITIES + 1 }, () => s.sorenessId())), envelope(Array.from({ length: 201 }, () => entry()))]) {
   reset(legacy, corrupt); expectBlocked('corrupt');
 }
 reset(legacy, envelope([{ ...newRecord, id: legacy[0].id }], [legacy[0].id])); expectBlocked('corrupt');
@@ -153,10 +153,9 @@ assert.equal(s.saveSorenessEntry(replacement).ok, true);
 assert.equal(s.readSorenessEntries().entries.length, 200);
 assert.deepEqual(s.readSorenessEntries().entries, [replacement, ...fullLegacy.slice(1)]);
 const staleTombstones = Array.from({ length: 200 }, () => s.sorenessId());
-reset(legacy, envelope([], staleTombstones));
-const tombstoneCapacityBytes = bytes();
-assert.deepEqual(s.deleteSorenessEntry(legacy[0].id), { ok: false, error: 'capacity' });
-assert.deepEqual(bytes(), tombstoneCapacityBytes, 'preserve authoritative tombstones instead of pruning for capacity');
+reset(undefined, envelope([newRecord], staleTombstones));
+assert.deepEqual(s.deleteSorenessEntry(newRecord.id), { ok: true }, '200 個 tombstone 後仍可刪除現代紀錄');
+assert.equal(JSON.parse(data.get(s.SORENESS_V2_KEY)).deletedLegacyIds.length, 201);
 
 // Save/delete re-read current state, including externally added records.
 reset(legacy);

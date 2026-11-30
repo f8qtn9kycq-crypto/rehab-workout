@@ -35,9 +35,11 @@ Rehab-Workout 基準：`ca9b3dcf64153baee4b948eac33c5f6ff38afd74`
 - Records 顯示「呼吸練習後」、坐姿橫膈膜呼吸與 1/10。
 - 唯一 console error 是既有 `/favicon.ico` 404；未觀察到功能錯誤。
 
-## 未驗證與發布邊界
+## Preview、未驗證與發布邊界
 
-- 未部署 Vercel、未建立 PR、未推送、未合併。
+- 分支已推送；Vercel Git Preview check 已在 commit `314b5791df74abe732809112855d1c43917f8123` 成功。正式真人驗收必須改用 PR current head 與其 Preview。
+- 使用者本人驗收步驟見 `docs/qa/2026-11-30-unified-body-response-human-walkthrough.md`；目前為 Pending。
+- 未合併、未部署 production。
 - 未做實體手機、VoiceOver、真人 walkthrough、臨床或物理治療師審核。
 - 外部 YouTube 影片目前可播放性未重新逐支驗證。
 - 舊 Sites 尚未改唯讀或轉址；需在新站正式環境驗收後另行執行。

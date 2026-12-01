@@ -1,3 +1,5 @@
+import PracticeTopics from '../components/PracticeTopics';
+import { matchesPracticeTopic, parsePracticeTopic } from '../data/practiceTopics';
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, parseExerciseTaxonomy } from '../utils/exerciseTaxonomy';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -84,6 +86,7 @@ export default function ExercisesPage() {
   const favoritesOnly = searchParams.get('favorites') === '1';
   const purpose = parseExercisePurpose(searchParams.get('purpose'));
   const query = searchParams.get('q') ?? '';
+  const topic = parsePracticeTopic(searchParams.get('topic'));
   const taxonomy = parseExerciseTaxonomy(searchParams, purpose);
   const { t } = useI18n();
   const assessment = useMemo(() => getSavedAssessment(), []);
@@ -112,7 +115,7 @@ export default function ExercisesPage() {
     });
   }, [assessment, searchParams, setSearchParams]);
 
-  function handleFilterChange(nextFilters: ExerciseFilters, discovery = { purpose, query, taxonomy }): void {
+  function handleFilterChange(nextFilters: ExerciseFilters, discovery = { purpose, query, taxonomy, topic }): void {
     const visibleFilters = normalizeVisibleFilters(nextFilters);
     setFilters(visibleFilters);
     const nextSearchParams = new URLSearchParams();
@@ -120,6 +123,7 @@ export default function ExercisesPage() {
     if (favoritesOnly) nextSearchParams.set('favorites', '1');
     if (discovery.purpose !== 'all') nextSearchParams.set('purpose', discovery.purpose);
     if (discovery.query) nextSearchParams.set('q', discovery.query);
+    if (discovery.topic) nextSearchParams.set('topic', discovery.topic);
     if (discovery.taxonomy.strengthGroup !== 'all') nextSearchParams.set('group', discovery.taxonomy.strengthGroup);
     if (discovery.taxonomy.legPattern !== 'all') nextSearchParams.set('pattern', discovery.taxonomy.legPattern);
     if (discovery.taxonomy.rehabFunction !== 'all') nextSearchParams.set('function', discovery.taxonomy.rehabFunction);
@@ -130,7 +134,7 @@ export default function ExercisesPage() {
   }
 
   function handleDiscoveryChange(nextPurpose: typeof purpose, nextQuery: string): void {
-    handleFilterChange(filters, { purpose: nextPurpose, query: nextQuery, taxonomy: nextPurpose === purpose ? taxonomy : EMPTY_TAXONOMY });
+    handleFilterChange(filters, { purpose: nextPurpose, query: nextQuery, taxonomy: nextPurpose === purpose ? taxonomy : EMPTY_TAXONOMY, topic: nextPurpose === purpose ? topic : null });
   }
 
   function getFilteredExercises(nextFilters: ExerciseFilters) {
@@ -159,10 +163,11 @@ export default function ExercisesPage() {
   function visibleMatches(items: Exercise[]): Exercise[] {
     return items.filter(exercise => matchesExerciseDiscovery(exercise, purpose, query)
       && matchesExerciseTaxonomy(exercise.id, purpose, taxonomy)
+      && matchesPracticeTopic(exercise, topic)
       && (!favoritesOnly || favorites.ids.includes(exercise.id)));
   }
   const visibleExercises = visibleMatches(filtered);
-  const hasDiscoveryFilters = purpose !== 'all' || Boolean(query.trim()) || favoritesOnly;
+  const hasDiscoveryFilters = purpose !== 'all' || Boolean(query.trim()) || favoritesOnly || topic !== null;
   const discoveryEmpty = visibleExercises.length === 0 && hasDiscoveryFilters && !showHighPainWarning;
   const resultGroups = purpose === 'rehab'
     ? REHAB_DISCOVERY_GROUPS.map(group => ({
@@ -183,7 +188,7 @@ export default function ExercisesPage() {
     ])) as FilterAvailability['bodyArea'];
 
     return { bodyArea };
-  }, [assessment, assessmentEquipment, filters, logs, favoritesOnly, favorites.ids, purpose, query, taxonomy.strengthGroup, taxonomy.legPattern, taxonomy.rehabFunction]);
+  }, [assessment, assessmentEquipment, filters, logs, favoritesOnly, favorites.ids, purpose, query, topic, taxonomy.strengthGroup, taxonomy.legPattern, taxonomy.rehabFunction]);
 
   function clearExerciseFilters(): void {
     handleFilterChange({
@@ -195,7 +200,7 @@ export default function ExercisesPage() {
       noEquipmentOnly: false,
       duration: 'all',
       painSensitive: false,
-    }, { purpose: 'all', query: '', taxonomy: EMPTY_TAXONOMY });
+    }, { purpose: 'all', query: '', taxonomy: EMPTY_TAXONOMY, topic: null });
   }
 
   function tryBodyweightExercises(): void {
@@ -236,6 +241,11 @@ export default function ExercisesPage() {
         <h1 className="text-3xl font-bold text-ink">{t('exercises.title')}</h1>
         <p className="mt-2 text-slate-600">{t('exercises.subtitle')}</p>
       </div>
+      <PracticeTopics />
+      {topic && <div className="flex flex-wrap items-center gap-2" role="status">
+        <p className="font-semibold text-calm-800">{t('practiceTopics.active', { topic: t(`practiceTopics.labels.${topic}`) })}</p>
+        <button type="button" className="focus-ring min-h-11 rounded-md border border-calm-700 px-3 font-bold text-calm-800" onClick={() => handleFilterChange(filters, { purpose, query, taxonomy, topic: null })}>{t('practiceTopics.clear')}</button>
+      </div>}
       {filters.mode === 'recommended' && assessment?.bodyArea ? (
         <section className="rounded-lg border border-calm-100 bg-calm-50 p-4" aria-labelledby="starting-choices-title">
           <h2 id="starting-choices-title" className="text-lg font-bold text-calm-800">{t('exercises.startingTitle')}</h2>
@@ -255,7 +265,7 @@ export default function ExercisesPage() {
         {favorites.error && <p role="alert" className="text-red-800">{t('favorites.error')}</p>}
       </div>
       <ExerciseFilter filters={filters} availability={availability} onChange={handleFilterChange}
-        taxonomy={taxonomy} onTaxonomyChange={value => handleFilterChange(filters, { purpose, query, taxonomy: value })}
+        taxonomy={taxonomy} onTaxonomyChange={value => handleFilterChange(filters, { purpose, query, taxonomy: value, topic })}
         purpose={purpose} query={query} onDiscoveryChange={handleDiscoveryChange} onClear={clearExerciseFilters} />
       {resultGroups.filter(group => group.exercises.length > 0).map(group => <section key={group.id} className="space-y-3" aria-label={group.id === 'all' ? t('exercises.title') : t(`discovery.groups.${group.id}`)}>
         {group.id !== 'all' && <h2 className="text-xl font-bold text-ink">{t(`discovery.groups.${group.id}`)}</h2>}
@@ -267,7 +277,7 @@ export default function ExercisesPage() {
       {discoveryEmpty && <section className="card space-y-3 p-4" role="status">
         <p>{t(favoritesOnly ? 'favorites.empty' : 'discovery.empty')}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="focus-ring min-h-11 rounded-md border border-calm-700 px-3 font-bold text-calm-800" onClick={() => handleDiscoveryChange('all', '')}>{t('discovery.clear')}</button>
+          <button type="button" className="focus-ring min-h-11 rounded-md border border-calm-700 px-3 font-bold text-calm-800" onClick={() => handleFilterChange(filters, { purpose: 'all', query: '', taxonomy: EMPTY_TAXONOMY, topic: null })}>{t('discovery.clear')}</button>
           {filters.mode === 'recommended' && <button type="button" className="focus-ring min-h-11 rounded-md bg-calm-700 px-3 font-bold text-white" onClick={() => handleFilterChange({ ...filters, mode: 'all' })}>{t('discovery.viewAll')}</button>}
         </div>
       </section>}

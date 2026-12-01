@@ -1,4 +1,20 @@
 export default {
+  practiceTopics: {
+    "title": "Practice topics",
+    "hint": "Choose a topic to browse exercises or open breathing practice. Complete the safety check before starting.",
+    "labels": {
+        "breathing": "Breathing",
+        "calf": "Calf",
+        "hip": "Hip",
+        "shoulder": "Shoulder / neck",
+        "knee": "Knee",
+        "ankle": "Ankle",
+        "core": "Core",
+        "strength": "Strength"
+    },
+    "active": "Current topic: {topic}",
+    "clear": "Clear topic"
+},
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",
   "legsTitle": "Lower-body movement pattern",

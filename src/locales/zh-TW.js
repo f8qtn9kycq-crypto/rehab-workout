@@ -1,4 +1,20 @@
 export default {
+  practiceTopics: {
+    "title": "練習主題",
+    "hint": "選一個主題，查看動作或進入呼吸練習。開始練習仍需完成安全確認。",
+    "labels": {
+        "breathing": "呼吸",
+        "calf": "小腿",
+        "hip": "髖",
+        "shoulder": "肩／肩頸",
+        "knee": "膝",
+        "ankle": "踝",
+        "core": "核心",
+        "strength": "肌力"
+    },
+    "active": "目前主題：{topic}",
+    "clear": "清除主題"
+},
   taxonomy: {
   "strengthTitle": "肌力：依動作模式找",
   "legsTitle": "下肢動作模式",

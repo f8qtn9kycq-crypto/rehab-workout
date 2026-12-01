@@ -14,8 +14,6 @@ const expected = {
     continue: ['從最近一次訓練繼續', '如果今天仍覺得可控制、沒有警訊，可以重複最近一次動作。', '繼續訓練', '/session/ankle-circles'],
     start: ['從今天適合的動作開始', '選一個身體部位，用慢速度、可控制、低衝擊的方式開始。', '選擇動作', '/exercises'],
     manual: '補記已完成的訓練',
-    breathing: '呼吸與身體控制練習',
-    breathingHint: '七種練習沿用原有安全確認、圖解、影片與本機紀錄。',
     hint: '補記已經完成的訓練。現在要開始訓練，請先完成上方的安全檢查。',
   },
   en: {
@@ -25,8 +23,6 @@ const expected = {
     continue: ['Continue from your latest training', 'Repeat the last exercise only if today still feels controlled and safe.', 'Continue training', '/session/ankle-circles'],
     start: ['Start with today’s suitable exercises', 'Choose a body area and begin with slow, controlled, low-impact movement.', 'Choose exercises', '/exercises'],
     manual: 'Log a finished workout',
-    breathing: 'Breathing and body-control practice',
-    breathingHint: 'Seven practices keep the existing safety check, illustrations, videos, and local records.',
     hint: 'Record a workout you have already finished. To start training now, use the safety check above.',
   },
 };
@@ -91,15 +87,18 @@ export function render() {
     assert.equal(textContent(section.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), title, `${label}: primary heading`);
     assert.equal(textContent(section.match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? ''), body, `${label}: primary explanation`);
     const links = [...section.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
-    assert.equal(links.length, 3, `${label}: primary and secondary actions remain present`);
+    assert.equal(links.length, 2, `${label}: primary action and recording entry remain present`);
     assert.equal(links[0][1], href, `${label}: actual primary CTA href`);
     assert.equal(textContent(links[0][2]), cta, `${label}: actual primary CTA text`);
-    assert.equal(links[1][1], '/breathing/index.html', `${label}: breathing module route`);
-    assert.equal(textContent(links[1][2]), expected[language].breathing, `${label}: breathing action text`);
-    assert(textContent(section).includes(expected[language].breathingHint), `${label}: breathing explanation`);
-    assert.equal(links[2][1], '/logs/new', `${label}: secondary manual log route`);
-    assert.equal(textContent(links[2][2]), expected[language].manual, `${label}: secondary manual log text`);
+    assert.equal(links[1][1], '/logs/new', `${label}: secondary manual log route`);
+    assert.equal(textContent(links[1][2]), expected[language].manual, `${label}: secondary manual log text`);
     assert(textContent(section).includes(expected[language].hint), `${label}: manual log explanation`);
+    assert(!section.includes('/breathing/index.html'), `${label}: no special secondary breathing entry`);
+    const topics = html.match(/<section[^>]*aria-labelledby="practice-topics-title"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert(topics, `${label}: shared topics are present before the next-action section`);
+    assert(html.indexOf(topics) < html.indexOf(section));
+    assert.equal([...topics.matchAll(/<a\b/g)].length, 8, `${label}: all eight peer topics`);
+    assert(topics.includes('/breathing/index.html'));
     assert.deepEqual(writes, [], `${label}: render must not write storage`);
     assert.equal(JSON.stringify([...values]), before, `${label}: stored bytes preserved`);
     cases++;

@@ -14,6 +14,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExercisesPage from '../src/pages/ExercisesPage';
 export { exercises } from '../src/data/exercises';
+export * from '../src/data/practiceTopics';
 export { exercisePurposes } from '../src/data/exercisePurposes';
 export * from '../src/utils/exerciseDiscovery';
 export { getRecommendedExercises } from '../src/utils/recommendationEngine';
@@ -50,6 +51,18 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
   assert.equal(ids('rehab', 'bench press').length, 0, 'purpose and name intersect');
   assert.equal(JSON.stringify(exercises), snapshot, 'discovery never mutates canonical content');
 
+  const calfIds = ['knee-calf-raise', 'ankle-calf-raise', 'ankle-gastrocnemius-stretch', 'ankle-soleus-stretch', 'ankle-seated-soleus-raise'];
+  assert.deepEqual([...api.CALF_EXERCISE_IDS], calfIds, 'reviewed canonical membership, no free-text search');
+  for (const id of api.CALF_EXERCISE_IDS) assert.equal(exercises.filter(item => item.id === id).length, 1);
+  for (const value of [null, '', 'invalid', '__proto__', 'breathing', 'core']) assert.equal(api.parsePracticeTopic(value), null);
+  assert.equal(api.parsePracticeTopic('calf'), 'calf');
+  assert.equal(api.parsePracticeTopic('shoulder'), 'shoulder');
+  assert.equal(api.PRACTICE_TOPICS.length, 8);
+  assert.equal(new Set(api.PRACTICE_TOPICS.map(item => item.id)).size, 8);
+  for (const item of api.PRACTICE_TOPICS.filter(item => item.id !== 'breathing')) {
+    assert.equal(new URL(item.href, 'https://example.test').searchParams.get('mode'), 'all');
+  }
+
   let values;
   function seed(language, assessment = null, favorites = []) {
     values = new Map([['rehab.language.v1', language], ['rehab.trainingLogs.v2', '[]'], ['rehab.favoriteExercises.v1', JSON.stringify(favorites)]]);
@@ -72,6 +85,22 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
   for (const language of ['zh-TW', 'en']) {
     seed(language);
     assert.deepEqual(renderedIds('/exercises?mode=all').ids.sort(), ids('all').sort());
+    assert.deepEqual(renderedIds('/exercises?mode=all&bodyArea=all&topic=calf').ids.sort(), [...calfIds].sort());
+    assert.deepEqual(renderedIds('/exercises?mode=all&bodyArea=all&topic=shoulder').ids.sort(), exercises.filter(item => ['shoulder', 'shoulder_neck'].includes(item.bodyArea)).map(item => item.id).sort());
+    assert.equal(renderedIds('/exercises?mode=all&bodyArea=all&topic=invalid').ids.length, 47, 'invalid topic falls back to all');
+    const labels = language === 'en' ? ['Breathing', 'Calf', 'Hip', 'Shoulder / neck', 'Knee', 'Ankle', 'Core', 'Strength'] : ['呼吸', '小腿', '髖', '肩／肩頸', '膝', '踝', '核心', '肌力'];
+    const topicSection = renderedIds('/exercises?mode=all').html.match(/<section[^>]*aria-labelledby="practice-topics-title"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert(topicSection);
+    const topicLinks = [...topicSection.matchAll(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
+    assert.equal(topicLinks.length, 8, 'one equal-level link per practice topic');
+    assert.deepEqual(topicLinks.map(link => link[1].replaceAll('&amp;', '&')), api.PRACTICE_TOPICS.map(item => item.href));
+    assert.deepEqual(topicLinks.map(link => link[2]), labels);
+    const cardClasses = [...topicSection.matchAll(/<a[^>]*class="([^"]*)"/g)].map(item => item[1]);
+    assert.equal(new Set(cardClasses).size, 1, 'all cards have identical visual weight');
+    for (const item of api.PRACTICE_TOPICS.filter(item => item.id !== 'breathing')) {
+      assert(renderedIds(item.href).ids.length > 0, `nonempty topic: ${item.id}`);
+    }
+    assert.deepEqual(renderedIds('/exercises?mode=all&bodyArea=all&topic=calf&purpose=strength').ids.sort(), [...calfIds].filter(id => matchesExercisePurpose(id, 'strength')).sort(), 'topic and purpose intersect');
     const rehab = renderedIds('/exercises?mode=all&purpose=rehab');
     assert.deepEqual(rehab.ids.sort(), ids('rehab').sort());
     assert(rehab.html.includes(language === 'en' ? 'Care and relaxation' : '照護與放鬆'));
@@ -87,6 +116,7 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
 
     const assessment = { bodyArea: 'shoulder', mode: 'beginner', pain: 1, equipment: ['bodyweight'] };
     seed(language, assessment);
+    for (const item of api.PRACTICE_TOPICS.filter(item => item.id !== 'breathing')) assert(renderedIds(item.href).ids.length > 0, 'saved assessment does not narrow topic browsing');
     assert.equal(renderedIds('/exercises?mode=all&bodyArea=all').ids.length, 47, 'explicit all areas overrides browsing default without changing assessment');
     const filters = { mode: 'recommended', bodyArea: 'shoulder', type: 'all', level: 'all', equipment: [], noEquipmentOnly: false, duration: 'all', painSensitive: false };
     const recommended = api.getRecommendedExercises(exercises, filters, { assessment, assessmentEquipment: ['bodyweight'], logs: [] });
@@ -96,10 +126,19 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     const recommendedStrength = renderedIds('/exercises?purpose=strength').ids;
     assert.deepEqual(recommendedStrength, recommended.filter(item => matchesExerciseDiscovery(item, 'strength', '')).map(item => item.id), 'purpose only narrows the original recommendation order');
     assert(recommendedStrength.every(id => !exercises.find(item => item.id === id).catalogOnly), 'catalog-only cannot leak through purpose');
+    const ankleAssessment = { ...assessment, bodyArea: 'ankle' };
+    seed(language, ankleAssessment);
+    const ankleRecommended = api.getRecommendedExercises(exercises, { ...filters, bodyArea: 'ankle' }, { assessment: ankleAssessment, assessmentEquipment: ['bodyweight'], logs: [] });
+    assert.deepEqual(renderedIds('/exercises?topic=calf').ids, ankleRecommended.filter(item => calfIds.includes(item.id)).map(item => item.id), 'topic only narrows existing recommendations in original order');
+    seed(language, null, ['knee-calf-raise', 'catalog-bench-press']);
+    assert.deepEqual(renderedIds('/exercises?mode=all&bodyArea=all&topic=calf&favorites=1').ids, ['knee-calf-raise'], 'topic intersects favorites');
+    seed(language);
+    assert.deepEqual(renderedIds('/exercises?mode=all&bodyArea=all&topic=calf&q=bench%20press').ids, [], 'topic intersects search');
     seed(language, { ...assessment, pain: 6 });
     assert.equal(renderedIds('/exercises?purpose=strength').ids.length, 0);
+    assert.equal(renderedIds('/exercises?topic=calf').ids.length, 0, 'topic never widens recommended safety eligibility');
   }
-  console.log('Exercise discovery Pass: 47 curated IDs, dual-purpose overlap, care/mobility, bilingual name search, actual Library SSR intersections, deduplication, unchanged recommendation order/eligibility, pain stop and storage bytes.');
+  console.log('Exercise discovery Pass: 47 curated IDs, dual-purpose overlap, care/mobility, bilingual name search, actual Library SSR intersections, deduplication, unchanged recommendation order/eligibility, pain stop, shared bilingual practice topics, exact calf membership, invalid-topic fallback and unchanged storage bytes.');
 } finally {
   globalThis.window = originalWindow;
   rmSync(temporary, { recursive: true, force: true });

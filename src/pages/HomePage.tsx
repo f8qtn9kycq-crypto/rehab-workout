@@ -1,3 +1,4 @@
+import PracticeTopics from '../components/PracticeTopics';
 import HomeSavedPlans from '../components/HomeSavedPlans';
 import { useState } from 'react';
 import TodayGoalPlan from '../components/TodayGoalPlan';
@@ -34,6 +35,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
 
   return (
     <div className="page space-y-5">
+      <PracticeTopics />
       <section className="card mx-auto max-w-xl space-y-6 p-5 sm:p-6" aria-labelledby="home-next-action-title">
         <div className="inline-flex min-h-11 items-center gap-2 rounded-md bg-calm-100 px-3 font-semibold text-calm-700">
           <ShieldCheck size={20} aria-hidden="true" />
@@ -46,10 +48,6 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
           <ArrowRight size={20} aria-hidden="true" />
         </Link>
         <div className="space-y-2 border-t border-slate-200 pt-4">
-          <a href="/breathing/index.html" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-calm-700 px-4 py-3 font-bold text-calm-800">
-            {t('home.breathingEntry')}
-          </a>
-          <p className="text-sm leading-6 text-slate-600">{t('home.breathingHint')}</p>
           <Link to="/logs/new" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-calm-700 px-4 py-3 font-bold text-calm-800">
             <ClipboardList size={20} aria-hidden="true" />
             {t('manualWorkout.entry')}

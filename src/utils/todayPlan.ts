@@ -1,7 +1,10 @@
 import { quickExerciseGroups } from '../data/manualWorkoutOptions';
 import { localDate } from '../services/activityStorage';
 import type { RecordsPresentation } from './recordsPresentation';
-export const PLAN_NAMES = ['lower', 'push', 'pull', 'cycling', 'cycling', 'cycling', 'cycling'];
+export const PLAN_NAMES = ['lower', 'push', 'pull', 'cycling', 'cycling', 'cycling', 'cycling'] as const;
+export function plannedActivitiesToday(days: number[], today = new Date()) {
+  return days.flatMap((day, index) => day === (today.getDay() + 6) % 7 ? [PLAN_NAMES[index]] : []);
+}
 export function buildTodayPlan(days: number[], records: RecordsPresentation, today = new Date()) {
   const items = records.days.find(day => day.date === localDate(today))?.items ?? [];
   const focuses = new Set<string>();
@@ -14,7 +17,7 @@ export function buildTodayPlan(days: number[], records: RecordsPresentation, tod
     }
   }
   return {
-    planned: days.flatMap((day, index) => day === (today.getDay() + 6) % 7 ? [PLAN_NAMES[index]] : []),
+    planned: plannedActivitiesToday(days, today),
     focuses: [...focuses],
     sources: (['training', 'manual', 'activity'] as const).map(source => ({ source, count: items.filter(item => item.source === source).length })),
   };

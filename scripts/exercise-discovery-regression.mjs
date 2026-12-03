@@ -71,6 +71,26 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
   }
   for (const language of ['zh-TW', 'en']) {
     seed(language);
+    const landing = renderedIds('/exercises');
+    assert.equal(landing.ids.length, 0, 'topic index does not show unrelated results');
+    assert(!landing.html.includes('type="search"'), 'search is progressively disclosed');
+    const topicLabels = language === 'en'
+      ? ['Breathing', 'Calf relief', 'Shoulder', 'Hip', 'Knee', 'Ankle', 'Core', 'Strength']
+      : ['呼吸練習', '小腿放鬆', '肩', '髖', '膝', '踝', '核心', '肌力'];
+    const topicTargets = ['/breathing/index.html', '/calf-self-massage-guide.html',
+      ...['shoulder', 'hip', 'knee', 'ankle'].map(area => `/exercises?mode=all&amp;bodyArea=${area}`),
+      '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=core',
+      '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength'];
+    const topicLinks = [...landing.html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+    assert.deepEqual(topicLinks.slice(0, 8).map(match => match.slice(1)), topicTargets.map((target, index) => [target, topicLabels[index]]));
+    for (const group of ['core', 'push', 'pull', 'legs']) {
+      const results = renderedIds(`/exercises?mode=all&bodyArea=all&purpose=strength&group=${group}`);
+      assert.deepEqual(results.ids.sort(), Object.entries(exercisePurposes)
+        .filter(([, info]) => info.strengthGroups?.includes(group)).map(([id]) => id).sort());
+      assert(!results.html.includes('id="library-topics-title"'), 'deep link skips the topic index');
+      assert.match(results.html, /<details[^>]*><summary[^>]*>/);
+      assert.doesNotMatch(results.html, /<details[^>]* open=/);
+    }
     assert.deepEqual(renderedIds('/exercises?mode=all').ids.sort(), ids('all').sort());
     const rehab = renderedIds('/exercises?mode=all&purpose=rehab');
     assert.deepEqual(rehab.ids.sort(), ids('rehab').sort());

@@ -1,6 +1,6 @@
 import { readManualDrafts } from '../services/manualWorkoutDraftStorage';
 import ActivityTracking from '../components/ActivityTracking';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FunctionalOutcomeCheckIn from '../components/FunctionalOutcomeCheckIn';
 import ProgressSummary from '../components/ProgressSummary';
 import TrainingLog from '../components/TrainingLog';
@@ -41,6 +41,15 @@ function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title:
 export default function LogsPage() {
   const { language, t } = useI18n();
   const location = useLocation();
+  const cyclingSection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash !== '#records-cycling') return;
+    const frame = requestAnimationFrame(() => {
+      cyclingSection.current?.scrollIntoView({ block: 'start' });
+      cyclingSection.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash]);
   const [logs, setLogs] = useState(() => getLogs());
   const [outcomes, setOutcomes] = useState(() => getOutcomeEntries());
   const [activities, setActivities] = useState(() => readActivities().activities);
@@ -259,7 +268,7 @@ export default function LogsPage() {
         <FunctionalOutcomeCheckIn outcomes={outcomes} onSave={saveOutcome} />
       </section>
 
-      <section id="records-cycling" className="space-y-4" aria-label={t('activities.cycling')}><ActivityTracking initialKind="cycling" activities={activities} onActivitiesChange={() => setActivities(readActivities().activities)} /></section>
+      <section id="records-cycling" ref={cyclingSection} tabIndex={-1} className="scroll-mt-20 space-y-4" aria-label={t('activities.cycling')}><ActivityTracking initialKind="cycling" activities={activities} onActivitiesChange={() => setActivities(readActivities().activities)} /></section>
 
       <section className="space-y-4" aria-labelledby="records-history-title">
         <SectionHeader id="records-history-title" title={t('records.history.title')} subtitle={t('records.history.subtitle')} icon={History} />

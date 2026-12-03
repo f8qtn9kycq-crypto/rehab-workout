@@ -1,65 +1,93 @@
-import HomeSavedPlans from '../components/HomeSavedPlans';
-import { useState } from 'react';
-import TodayGoalPlan from '../components/TodayGoalPlan';
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Wind, Footprints } from 'lucide-react';
 import ActivityTracking from '../components/ActivityTracking';
-import { ArrowRight, ClipboardList, ShieldCheck } from 'lucide-react';
-import { Navigate, Link } from 'react-router-dom';
+import HomeSavedPlans from '../components/HomeSavedPlans';
+import TodayGoalPlan from '../components/TodayGoalPlan';
 import { onboardingStorageKey } from '../data/safety';
 import { getSavedAssessment } from '../services/assessmentStorage';
+import { readSavedActivityPlan } from '../services/activityStorage';
 import { useI18n } from '../services/i18n';
-import { getLogs } from '../services/logService';
 import { safeGetItem } from '../services/localStorageService';
-import { getOutcomeEntries } from '../services/outcomeStorage';
-import { getNextAction, hasRecentOutcome } from '../utils/homeNextAction';
 import { canEnterSession, getSafetyStatus, isSafetyGateCurrentForToday } from '../utils/safety';
+import { plannedActivitiesToday } from '../utils/todayPlan';
+
+const primaryClass = 'focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 py-3 text-center font-bold text-white';
+const practiceClass = 'focus-ring flex min-h-12 items-center gap-2 rounded-lg border border-calm-100 bg-white px-3 py-2 font-bold text-calm-800';
 
 export default function HomePage({ demo = false }: { demo?: boolean }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const [search] = useSearchParams();
   const [, setSummaryVersion] = useState(0);
-  const seenOnboarding = safeGetItem(onboardingStorageKey);
-  if (!seenOnboarding && !demo) return <Navigate to="/onboarding" replace />;
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const onboarded = Boolean(safeGetItem(onboardingStorageKey)) || demo;
 
+  const plan = readSavedActivityPlan();
+  const scheduled = plan.status === 'saved' ? plannedActivitiesToday(plan.days) : [];
+  const activities = scheduled.map(key => ({ key, name: t(`activities.planNames.${key}`) }));
   const safety = getSafetyStatus();
-  const safetyReady = isSafetyGateCurrentForToday(safety) && canEnterSession(safety);
-  const hasAssessment = Boolean(getSavedAssessment());
-  const logs = getLogs();
-  const outcomes = getOutcomeEntries();
-  const latestLog = logs[0];
-  const nextAction = getNextAction({
-    safetyReady,
-    hasAssessment,
-    latestLog,
-    hasRecentOutcomeEntry: hasRecentOutcome(outcomes, latestLog?.bodyArea),
-  });
+  const current = isSafetyGateCurrentForToday(safety);
+  const safetyReady = current && canEnterSession(safety);
+  const assessmentReady = Boolean(getSavedAssessment());
+  const state = plan.status === 'saved' ? (activities.length ? 'scheduled' : 'rest') : plan.status;
+  const hasWorkout = state === 'scheduled';
+
+  const showPreview = onboarded && hasWorkout && safetyReady && assessmentReady && search.get('today') === 'preview';
+  useEffect(() => { if (showPreview) previewHeading.current?.focus(); }, [showPreview]);
+
+  if (!onboarded) return <Navigate to="/onboarding" replace />;
+  if (showPreview) {
+    return <div className="page">
+      <section className="card mx-auto max-w-xl space-y-3 p-4" aria-labelledby="today-preview-title">
+        <h1 id="today-preview-title" tabIndex={-1} ref={previewHeading} className="text-2xl font-bold text-ink">{t('todayEntry.previewTitle')}</h1>
+        <p>{t('todayEntry.previewNote')}</p>
+        <ul className="space-y-2">
+          {activities.map(({ key, name }, index) => (
+            <li key={index} className="rounded-lg border border-calm-100 bg-calm-50 p-3">
+              <h2 className="font-bold">{name}</h2>
+              <p className="text-sm">{t(key === 'cycling' ? 'todayEntry.cyclingNote' : 'todayEntry.strengthNote')}</p>
+              <Link
+                className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline"
+                to={key === 'cycling' ? '/logs#records-cycling' : `/exercises?mode=all&bodyArea=all&purpose=strength&group=${key === 'lower' ? 'legs' : key}`}
+              >{t(key === 'cycling' ? 'todayEntry.cyclingRecord' : 'todayEntry.movePicker', { activity: name })}</Link>
+            </li>
+          ))}
+        </ul>
+        <Link to="/" className="focus-ring inline-flex min-h-11 items-center font-bold underline">{t('todayEntry.back')}</Link>
+      </section>
+    </div>;
+  }
+
+  let next = { to: '/routine#weekly-schedule', label: 'todayEntry.schedule', note: `todayEntry.${state}Note` };
+  if (hasWorkout) {
+    if (!safetyReady) next = { to: '/safety', label: current && safety.blocked ? 'todayEntry.recheck' : 'todayEntry.check', note: current && safety.blocked ? 'todayEntry.blockedNote' : 'todayEntry.safetyNote' };
+    else if (!assessmentReady) next = { to: '/assessment', label: 'home.nextAction.assessment.cta', note: 'home.nextAction.assessment.body' };
+    else next = { to: '/?today=preview', label: 'todayEntry.preview', note: 'todayEntry.readyNote' };
+  }
 
   return (
-    <div className="page space-y-5">
-      <section className="card mx-auto max-w-xl space-y-6 p-5 sm:p-6" aria-labelledby="home-next-action-title">
-        <div className="inline-flex min-h-11 items-center gap-2 rounded-md bg-calm-100 px-3 font-semibold text-calm-700">
-          <ShieldCheck size={20} aria-hidden="true" />
-          {t('home.safetyFirst')}
-        </div>
-        <h1 id="home-next-action-title" className="text-3xl font-bold leading-relaxed text-ink">{t(nextAction.titleKey)}</h1>
-        <p className="text-lg leading-8 text-slate-600">{t(nextAction.bodyKey)}</p>
-        <Link to={nextAction.href} className="focus-ring inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-md bg-calm-700 px-4 py-3 text-lg font-bold text-white">
-          {t(nextAction.ctaKey)}
-          <ArrowRight size={20} aria-hidden="true" />
-        </Link>
-        <div className="space-y-2 border-t border-slate-200 pt-4">
-          <a href="/breathing/index.html" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-calm-700 px-4 py-3 font-bold text-calm-800">
-            {t('home.breathingEntry')}
-          </a>
-          <p className="text-sm leading-6 text-slate-600">{t('home.breathingHint')}</p>
-          <Link to="/logs/new" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-calm-700 px-4 py-3 font-bold text-calm-800">
-            <ClipboardList size={20} aria-hidden="true" />
-            {t('manualWorkout.entry')}
-          </Link>
-          <p className="text-sm leading-6 text-slate-600">{t('home.quickLogHint')}</p>
+    <div className="page mx-auto max-w-xl space-y-4">
+      <section className="card space-y-2 border-calm-100 bg-calm-50 p-4" aria-labelledby="home-next-action-title">
+        <div className="font-bold text-calm-700">{t('todayEntry.label')}</div>
+        <h1 id="home-next-action-title" className="text-2xl font-bold text-ink">
+          {t(`todayEntry.${state}`, { activities: activities.map(({ name }) => name).join(language === 'zh-TW' ? '、' : ', ') })}
+        </h1>
+        <p className="text-slate-700">{t(next.note)}</p>
+        <Link to={next.to} state={next.to === '/safety' && assessmentReady ? { from: '/' } : undefined} className={primaryClass}>{t(next.label)}</Link>
+      </section>
+      <section className="space-y-2" aria-labelledby="today-practices-title">
+        <h2 id="today-practices-title" className="font-bold text-ink">{t('todayEntry.practices')}</h2>
+        <div className="grid grid-cols-2 gap-2">
+          <a href="/breathing/index.html" className={practiceClass}><Wind size={18} className="shrink-0" aria-hidden="true" />{t('todayEntry.breathing')}</a>
+          <a href="/calf-self-massage-guide.html" className={practiceClass}><Footprints size={18} className="shrink-0" aria-hidden="true" />{t('todayEntry.calf')}</a>
         </div>
       </section>
-      {!demo && <HomeSavedPlans /> }
-      {!demo && <TodayGoalPlan />}
-      {!demo && <details className="mx-auto max-w-xl">
+      {!demo && <details className="space-y-4">
+        <summary className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold text-calm-800">{t('todayEntry.more')}</summary>
+        <HomeSavedPlans />
+        <TodayGoalPlan />
+      </details>}
+      {!demo && <details>
         <summary className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold text-calm-800">{t('home.activityDetails')}</summary>
         <div className="mt-3"><ActivityTracking onActivitiesChange={() => setSummaryVersion(value => value + 1)} /></div>
       </details>}

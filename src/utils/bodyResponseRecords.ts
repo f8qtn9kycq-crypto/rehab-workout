@@ -33,7 +33,7 @@ export function buildBodyResponseRecords(
   manualWorkouts: readonly ManualWorkout[],
   breathingLogs: readonly BreathingLogEntry[] = [],
 ): BodyResponseRecord[] {
-  const linkedIds = new Set(sorenessEntries.map(entry => entry.context?.linkedRecordId ?? entry.linkedRecordId).filter((id): id is string => typeof id === 'string'));
+  const linkedIds = new Set(sorenessEntries.map(entry => entry.context?.manualExerciseLink ?? entry.context?.linkedRecordId ?? entry.linkedRecordId).filter((id): id is string => typeof id === 'string'));
   const records: BodyResponseRecord[] = sorenessEntries.map(entry => ({
     id: `soreness:${entry.id}`, source: 'soreness', date: entry.date, createdAt: entry.createdAt, entry,
   }));
@@ -44,9 +44,12 @@ export function buildBodyResponseRecords(
   }
   for (const workout of manualWorkouts) {
     workout.exercises.forEach((exercise, exerciseIndex) => {
-      // 手動紀錄沒有獨立 exercise record ID；使用已存快照中的位置，不能用 catalog ID 或名稱合併。
-      const id = `manual:${workout.id}:${exerciseIndex}`;
-      if (linkedIds.has(id) || typeof exercise.painAfter !== 'number' || !Number.isFinite(exercise.painAfter)) return;
+      // A legacy ordinal identifies a row for rendering, not a stable association.
+      const stableId = exercise.instanceId && /^[a-zA-Z0-9_-]{1,64}$/.test(workout.id)
+        ? `manual-instance:${workout.id}:${exercise.instanceId}`
+        : undefined;
+      const id = stableId ?? `manual:${workout.id}:${exerciseIndex}`;
+      if ((stableId && linkedIds.has(stableId)) || typeof exercise.painAfter !== 'number' || !Number.isFinite(exercise.painAfter)) return;
       records.push({ id, source: 'manual', date: workout.date, createdAt: workout.createdAt, workout, exercise, exerciseIndex, painAfter: exercise.painAfter, bodyArea: exercise.bodyArea });
     });
   }

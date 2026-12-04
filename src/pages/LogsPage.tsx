@@ -111,8 +111,10 @@ export default function LogsPage() {
     if (record.source === 'soreness') return '/logs/body-response';
     const search = new URLSearchParams({
       source: record.source === 'training' ? 'guided-training' : record.source === 'manual' ? 'manual-workout' : 'breathing',
-      linkedRecordId: record.id,
+      ...(record.source === 'manual' && record.id.startsWith('manual-instance:')
+        ? { manualExerciseLink: record.id } : { linkedRecordId: record.id }),
       label: bodyResponseDetails(record),
+      observedOn: record.date,
     });
     return `/logs/body-response?${search.toString()}`;
   }

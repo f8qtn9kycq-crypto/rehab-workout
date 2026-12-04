@@ -4,8 +4,12 @@ import { BODY_AREAS, type BodyArea } from '../types/rehab';
 
 export const MANUAL_WORKOUT_KEY = 'rehab.manualWorkouts.v1';
 export interface ManualSet { equipmentId?: string; equipment?: string; grip?: string; weightKg?: number; reps?: number; durationSeconds?: number; holdSeconds?: number; warmup?: boolean }
-export interface ManualExercise { notes?: string; recordOnly?: true; name: string; equipment: string; sets: ManualSet[]; exerciseId?: string; equipmentId?: string; bodyArea?: BodyArea; kind?: 'strength' | 'mobility'; painBefore?: number; painAfter?: number; effort?: number }
+export interface ManualExercise { instanceId?: string; notes?: string; recordOnly?: true; name: string; equipment: string; sets: ManualSet[]; exerciseId?: string; equipmentId?: string; bodyArea?: BodyArea; kind?: 'strength' | 'mobility'; painBefore?: number; painAfter?: number; effort?: number }
 export interface ManualWorkout { id: string; date: string; createdAt: string; exercises: ManualExercise[]; cyclingMinutes?: number }
+
+export function validManualInstanceId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
+}
 
 function validDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -20,7 +24,8 @@ export function validManualWorkout(value: unknown): value is ManualWorkout {
     && typeof workout.createdAt === 'string' && Number.isFinite(Date.parse(workout.createdAt))
     && (workout.cyclingMinutes === undefined || (Number.isInteger(workout.cyclingMinutes) && workout.cyclingMinutes >= 1 && workout.cyclingMinutes <= 1440))
     && Array.isArray(workout.exercises) && workout.exercises.length >= 1 && workout.exercises.length <= 12
-    && workout.exercises.every(exercise => typeof exercise.name === 'string' && exercise.name.trim().length > 0 && exercise.name.length <= 100
+    && new Set(workout.exercises.flatMap(exercise => exercise?.instanceId === undefined ? [] : [exercise.instanceId])).size === workout.exercises.filter(exercise => exercise?.instanceId !== undefined).length
+    && workout.exercises.every(exercise => exercise && (exercise.instanceId === undefined || validManualInstanceId(exercise.instanceId)) && typeof exercise.name === 'string' && exercise.name.trim().length > 0 && exercise.name.length <= 100
       && (exercise.notes === undefined || (typeof exercise.notes === 'string' && exercise.notes.length <= 2000))
       && typeof exercise.equipment === 'string' && exercise.equipment.length <= 100
       && (exercise.exerciseId === undefined || (typeof exercise.exerciseId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(exercise.exerciseId)))
@@ -68,7 +73,7 @@ export function manualWorkoutId(): string {
 
 /** Copy recorded doses only. Current symptoms and today's notes must be entered anew. */
 export function copyManualExercises(workout: ManualWorkout): ManualExercise[] {
-  return workout.exercises.map(({ painBefore, painAfter, effort, notes, ...exercise }) => ({
+  return workout.exercises.map(({ instanceId, painBefore, painAfter, effort, notes, ...exercise }) => ({
     ...exercise, sets: exercise.sets.map(set => ({ ...set })),
   }));
 }

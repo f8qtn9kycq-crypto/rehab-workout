@@ -35,8 +35,8 @@ assert.equal(records.find(record => record.source === 'breathing').log, breathin
 assert.equal(JSON.stringify(inputs), snapshot, '輸入包含巢狀資料不變');
 assert.deepEqual(buildBodyResponseRecords([], [], [], []), []);
 
-for (const linkedRecordId of ['training:t1', 'manual:m1:0']) {
-  const linked = buildBodyResponseRecords([{ ...soreness, context: { source: 'guided-training', linkedRecordId } }], [log], [workout]);
+for (const linkedRecordId of ['training:t1', 'manual-instance:m1:row-1']) {
+  const linked = buildBodyResponseRecords([{ ...soreness, context: linkedRecordId.startsWith('manual-instance:') ? { source: 'manual-workout', manualExerciseLink: linkedRecordId } : { source: 'guided-training', linkedRecordId } }], [log], [{ ...workout, exercises: workout.exercises.map((item, index) => ({ ...item, instanceId: `row-${index + 1}` })) }]);
   assert.equal(linked.some(record => record.id === linkedRecordId), false, '詳細已連結紀錄取代對應粗略紀錄');
   assert.equal(linked.filter(record => record.source === 'soreness').length, 1);
   assert.equal(linked.length, 3);
@@ -54,3 +54,19 @@ const ordered = buildBodyResponseRecords([
 assert.deepEqual(ordered.map(record => record.id), ['soreness:later-created', 'soreness:new-observation', 'soreness:old-observation'], '觀察日期優先，再比較建立時間而非時區字串');
 assert.equal(buildBodyResponseRecords([], [{ ...log, painAfter: undefined }, { ...log, painAfter: NaN }], []).length, 0, '不製造缺少分數的粗略紀錄');
 console.log('身體反應呈現模型回歸通過：四來源、精準連結去重、獨立 ID、日期排序、零分與輸入不變。');
+
+const projectionBuild = await build({configFile:false, logLevel:'silent', build:{lib:{entry:'src/services/manualWorkoutDraftStorage.ts',formats:['es']}, minify:false, write:false}});
+const projectionCode = projectionBuild[0].output.find(item => item.type === 'chunk').code;
+const {projectManualDraft} = await import(`data:text/javascript;base64,${Buffer.from(projectionCode).toString('base64')}`);
+const abc = ['A', 'B', 'C'].map(name => ({ ...exercise, name, id: `instance-${name}`, painBefore: 0, sets: [{ id: `set-${name}`, reps: 8, completed: true }] }));
+const draft = { id: 'linked-old-workout', date: '2026-11-25', createdAt: '2026-11-25T08:00:00Z', exercises: abc };
+const linkedB = { ...soreness, context: { source: 'manual-workout', manualExerciseLink: 'manual-instance:linked-old-workout:instance-B', label: 'B' }};
+const legacyB = { ...linkedB, context: { source: 'manual-workout', label: 'B', linkedRecordId: 'manual:linked-old-workout:1' }};
+const rows = (edits, map) => buildBodyResponseRecords([map], [], [projectManualDraft({ ...draft, exercises: edits })]).filter(row => row.source === 'manual').map(row => row.exercise.name);
+assert.deepEqual(rows(abc, linkedB), ['A','C']);
+assert.deepEqual(rows(abc.slice(1), linkedB), ['C'], 'deleting A leaves B linked and C visible');
+assert.deepEqual(rows([{ ...abc[0], sets: [{ ...abc[0].sets[0], completed: false }] }, ...abc.slice(1)], linkedB), ['C'], 'unchecking A preserves B identity');
+assert.deepEqual(rows([abc[2], abc[1], abc[0]], linkedB), ['C','A'], 'reordering does not affect association');
+assert.deepEqual(rows([{ ...abc[1], name: 'Replacement', id: 'new-instance' }, abc[2]], linkedB), ['Replacement','C'], 'replacement is not suppressed by the retired instance');
+assert.deepEqual(rows(abc.slice(1), legacyB), ['B','C'], 'legacy ambiguous ordinal never hides another record');
+console.log('補記動作連結回歸：刪除／取消完成／調序／替換與舊位置連結。');

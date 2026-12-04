@@ -32,15 +32,20 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
   const state = plan.status === 'saved' ? (activities.length ? 'scheduled' : 'rest') : plan.status;
   const hasWorkout = state === 'scheduled';
 
-  const showPreview = onboarded && hasWorkout && safetyReady && assessmentReady && search.get('today') === 'preview';
-  useEffect(() => { if (showPreview) previewHeading.current?.focus(); }, [showPreview]);
+  const view = search.get('today');
+  const showPlan = onboarded && hasWorkout && view === 'plan';
+  const showPreview = onboarded && hasWorkout && safetyReady && assessmentReady && view === 'preview';
+  const showToday = showPlan || showPreview;
+  const todayHeadingId = showPlan ? 'today-plan-title' : 'today-preview-title';
+  useEffect(() => { if (showToday) previewHeading.current?.focus(); }, [view, showToday]);
 
   if (!onboarded) return <Navigate to="/onboarding" replace />;
-  if (showPreview) {
+  if (showToday) {
     return <div className="page">
-      <section className="card mx-auto max-w-xl space-y-3 p-4" aria-labelledby="today-preview-title">
-        <h1 id="today-preview-title" tabIndex={-1} ref={previewHeading} className="text-2xl font-bold text-ink">{t('todayEntry.previewTitle')}</h1>
-        <p>{t('todayEntry.previewNote')}</p>
+      <section className="card mx-auto max-w-xl space-y-3 p-4" aria-labelledby={todayHeadingId}>
+        <h1 id={todayHeadingId} tabIndex={-1} ref={previewHeading} className="text-2xl font-bold text-ink">{t(showPlan ? 'todayEntry.planTitle' : 'todayEntry.previewTitle')}</h1>
+        <p>{t(showPlan ? 'todayEntry.readOnlyNote' : 'todayEntry.previewNote')}</p>
+        {showPlan && current && safety.blocked && <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">{t('todayEntry.blockedNote')}</p>}
         <ul className="space-y-2">
           {activities.map(({ key, name }, index) => (
             <li key={index} className="rounded-lg border border-calm-100 bg-calm-50 p-3">
@@ -53,6 +58,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
             </li>
           ))}
         </ul>
+        {showPlan && !assessmentReady && <div><Link to="/assessment" className="focus-ring inline-flex min-h-11 items-center font-bold underline">{t('home.nextAction.assessment.cta')}</Link></div>}
         <Link to="/" className="focus-ring inline-flex min-h-11 items-center font-bold underline">{t('todayEntry.back')}</Link>
       </section>
     </div>;
@@ -60,7 +66,8 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
 
   let next = { to: '/routine#weekly-schedule', label: 'todayEntry.schedule', note: `todayEntry.${state}Note` };
   if (hasWorkout) {
-    if (!safetyReady) next = { to: '/safety', label: current && safety.blocked ? 'todayEntry.recheck' : 'todayEntry.check', note: current && safety.blocked ? 'todayEntry.blockedNote' : 'todayEntry.safetyNote' };
+    if (view === null) next = { to: '/?today=plan', label: 'todayEntry.planTitle', note: 'todayEntry.readOnlyNote' };
+    else if (!safetyReady) next = { to: '/safety', label: current && safety.blocked ? 'todayEntry.recheck' : 'todayEntry.check', note: current && safety.blocked ? 'todayEntry.blockedNote' : 'todayEntry.safetyNote' };
     else if (!assessmentReady) next = { to: '/assessment', label: 'home.nextAction.assessment.cta', note: 'home.nextAction.assessment.body' };
     else next = { to: '/?today=preview', label: 'todayEntry.preview', note: 'todayEntry.readyNote' };
   }

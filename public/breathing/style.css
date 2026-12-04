@@ -13,3 +13,15 @@
 @media(max-width:760px){.supine-card{grid-template-columns:78px minmax(0,1fr)}.variant-row{align-items:flex-start;flex-direction:column}.variant-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.variant-switcher{grid-template-columns:1fr}.variant-switcher button{min-height:56px}.supine-guide .guide-number{margin-bottom:4px}}
 .figure-visual,#figure-canvas{position:relative;width:100%;aspect-ratio:640/420;background:#f6f7f2;overflow:hidden}.figure-visual picture,#figure-canvas picture{display:block;width:100%;height:100%}.figure-visual img,#figure-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain}.motion-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.motion-overlay path:not([d^="M1 1"]){fill:none;stroke:#214d45;stroke-width:5;stroke-linecap:round}.equipment-overlay>rect{fill:#fff;fill-opacity:.94;stroke:#cbd5c8;stroke-width:3}.equipment-overlay .thigh{stroke:#46524e;stroke-width:7}.equipment-overlay .roller rect{fill:#c6904d;stroke:#805f33;stroke-width:3}.equipment-overlay .roller ellipse{fill:#e1b06a;stroke:#805f33;stroke-width:3}#figure-motion{position:absolute;inset:0;pointer-events:none}#figure-stage.is-zoomed #figure-canvas{width:200%}#figure-stage.is-zoomed #figure-image{width:100%;max-height:none}
 .rehab-home{display:inline-flex;min-height:44px;align-items:center;font-size:.8rem;font-weight:700;white-space:nowrap}.body-response-link{display:inline-flex;min-height:44px;align-items:center;font-weight:700}@media(max-width:760px){.rehab-home{font-size:.72rem}.top-note{display:none}}
+
+/* Keep choices before secondary context and let buttons wrap at narrow widths. */
+.practice-entry h1{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:8px}
+.practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.practice-entry-actions>*,.practice-choice{min-width:0;min-height:48px;text-align:center}
+.practice-choice{display:grid;place-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--green);font-weight:650;text-decoration:none}
+.practice-entry-note{margin-top:12px}
+#single-practices{scroll-margin-top:12px}
+.practice-insights{grid-template-columns:1fr 1fr}
+.practice-insights .hero{min-height:0}
+.practice-insights .hero h2{color:#fff;margin:0}
+@media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}.practice-insights{grid-template-columns:1fr}}

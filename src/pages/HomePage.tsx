@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Wind, Footprints } from 'lucide-react';
+import { Wind, Dumbbell, HeartPulse } from 'lucide-react';
 import ActivityTracking from '../components/ActivityTracking';
 import HomeSavedPlans from '../components/HomeSavedPlans';
 import TodayGoalPlan from '../components/TodayGoalPlan';
@@ -13,7 +13,7 @@ import { canEnterSession, getSafetyStatus, isSafetyGateCurrentForToday } from '.
 import { plannedActivitiesToday } from '../utils/todayPlan';
 
 const primaryClass = 'focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 py-3 text-center font-bold text-white';
-const practiceClass = 'focus-ring flex min-h-12 items-center gap-2 rounded-lg border border-calm-100 bg-white px-3 py-2 font-bold text-calm-800';
+const practiceClass = 'focus-ring flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-calm-100 bg-white px-1 py-2 text-center text-sm font-bold text-calm-800';
 
 export default function HomePage({ demo = false }: { demo?: boolean }) {
   const { t, language } = useI18n();
@@ -77,9 +77,10 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
       </section>
       <section className="space-y-2" aria-labelledby="today-practices-title">
         <h2 id="today-practices-title" className="font-bold text-ink">{t('todayEntry.practices')}</h2>
-        <div className="grid grid-cols-2 gap-2">
-          <a href="/breathing/index.html" className={practiceClass}><Wind size={18} className="shrink-0" aria-hidden="true" />{t('todayEntry.breathing')}</a>
-          <a href="/calf-self-massage-guide.html" className={practiceClass}><Footprints size={18} className="shrink-0" aria-hidden="true" />{t('todayEntry.calf')}</a>
+        <div className="grid grid-cols-3 gap-2">
+          <Link to="/exercises?mode=all&bodyArea=all&purpose=rehab" className={practiceClass}><HeartPulse size={18} aria-hidden="true" />{t('todayEntry.rehab')}</Link>
+          <Link to="/exercises?mode=all&bodyArea=all&purpose=strength" className={practiceClass}><Dumbbell size={18} aria-hidden="true" />{t('todayEntry.strength')}</Link>
+          <a href="/breathing/index.html" className={practiceClass}><Wind size={18} aria-hidden="true" />{t('todayEntry.breathe')}</a>
         </div>
       </section>
       {!demo && <details className="space-y-4">

@@ -532,7 +532,10 @@ export default {
       "cyclingRecord": "Go to Records to log a ride",
       "cyclingNote": "The schedule does not start or log this ride.",
       "back": "Back to Home",
-      "practices": "Short practices",
+      "practices": "Browse by practice",
+      "rehab": "Rehab",
+      "strength": "Strength",
+      "breathe": "Breathing",
       "breathing": "Breathing practice",
       "calf": "Calf release",
       "more": "My plans and weekly progress"

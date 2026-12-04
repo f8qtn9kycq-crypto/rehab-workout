@@ -60,7 +60,12 @@ export function render(path = '/') {
       assert(section.includes(title), title);
       assert.deepEqual([...section.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [href]);
       const practices = html.match(/<section\b[^>]*aria-labelledby="today-practices-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
-      assert.deepEqual([...practices.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), ['/breathing/index.html','/calf-self-massage-guide.html']);
+      assert.deepEqual([...practices.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [
+        '/exercises?mode=all&amp;bodyArea=all&amp;purpose=rehab',
+        '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength',
+        '/breathing/index.html',
+      ]);
+      for (const label of zh ? ['復健', '肌力', '呼吸'] : ['Rehab', 'Strength', 'Breathing']) assert(practices.includes(`>${label}</a>`), label);
       assert(!html.includes('href="/logs/new"'));
       assert(!html.includes('href="/session/ankle-circles"'));
     }

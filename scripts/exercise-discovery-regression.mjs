@@ -94,6 +94,10 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     assert.deepEqual(renderedIds('/exercises?mode=all').ids.sort(), ids('all').sort());
     const rehab = renderedIds('/exercises?mode=all&purpose=rehab');
     assert.deepEqual(rehab.ids.sort(), ids('rehab').sort());
+    const calfPath = 'href="/calf-self-massage-guide.html"';
+    assert(rehab.html.includes(calfPath), 'rehab browse keeps the calf shortcut above results');
+    assert(!renderedIds('/exercises?mode=all&purpose=rehab&favorites=1').html.includes(calfPath), 'favorite-only results do not add an unfiltered shortcut');
+    assert(!renderedIds('/exercises?mode=all&purpose=strength').html.includes(calfPath), 'strength results do not display the rehab shortcut');
     assert(rehab.html.includes(language === 'en' ? 'Care and relaxation' : '照護與放鬆'));
     assert(rehab.html.includes('aria-pressed="true"'));
     assert.deepEqual(renderedIds('/exercises?mode=all&purpose=strength&q=squat').ids.sort(), ids('strength', 'squat').sort());

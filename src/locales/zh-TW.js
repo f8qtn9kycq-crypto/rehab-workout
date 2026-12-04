@@ -532,7 +532,10 @@ export default {
       "cyclingRecord": "前往紀錄補記單車",
       "cyclingNote": "排程只顯示已安排單車，不會開始訓練或自動補記。",
       "back": "回首頁",
-      "practices": "短練習",
+      "practices": "依練習選擇",
+      "rehab": "復健",
+      "strength": "肌力",
+      "breathe": "呼吸",
       "breathing": "呼吸練習",
       "calf": "小腿放鬆",
       "more": "我的計畫與本週進度"

@@ -356,7 +356,8 @@ section('routine builder and education pages remain reachable', () => {
   if ((source.homePage.match(/to=\{next.to\}/g) ?? []).length !== 1) fail('home must keep exactly one primary Today link');
   if (source.homePage.includes('to="/logs/new"')) fail('retrospective Quick Log belongs in Records');
   assertIncludes(source.homePage, 'href="/breathing/index.html"', 'breathing is a Today practice shortcut');
-  assertIncludes(source.homePage, 'href="/calf-self-massage-guide.html"', 'calf is a Today practice shortcut');
+  assertIncludes(source.homePage, 'to="/exercises?mode=all&bodyArea=all&purpose=rehab"', 'rehab directly opens existing browse results');
+  assertIncludes(source.homePage, 'to="/exercises?mode=all&bodyArea=all&purpose=strength"', 'strength directly opens existing browse results');
   assertMatch(source.homePage, /<details[^>]*>[\s\S]*<ActivityTracking[^\n]*\/>[\s\S]*<\/details>/, 'activity form stays behind native disclosure');
   assertIncludes(source.weeklyRoutineBuilder, 'weeklyRoutines', 'routine definitions');
   assertIncludes(source.weeklyRoutineBuilder, "to={`/session/${exercise.id}`}", 'routine starts existing session route');

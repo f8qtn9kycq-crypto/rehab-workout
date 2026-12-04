@@ -244,7 +244,9 @@ export default function ExercisesPage() {
     ? t(`discovery.bodyAreas.${topicBodyArea}`)
     : purpose === 'strength'
       ? taxonomy.strengthGroup === 'all' ? t('libraryTopics.strength') : t(`taxonomy.groups.${taxonomy.strengthGroup}`)
-      : null;
+      : purpose === 'rehab' ? t('discovery.purposes.rehab') : null;
+  const showCalfShortcut = purpose === 'rehab' && filters.mode === 'all'
+    && filters.bodyArea === 'all' && !query.trim() && taxonomy.rehabFunction === 'all' && !favoritesOnly;
 
   const emptyMessage = (() => {
     if (showHighPainWarning) return t('exercises.painStopEmpty');
@@ -294,6 +296,11 @@ export default function ExercisesPage() {
           {t('exercises.painStopEmpty')}
         </div>
       ) : null}
+      {showCalfShortcut && (
+        <a href="/calf-self-massage-guide.html" className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-calm-200 bg-white px-3 py-2 font-bold text-calm-800">
+          {t('libraryTopics.calf')}
+        </a>
+      )}
       {!showTopicIndex && <>
       <details className="card p-3">
         <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>

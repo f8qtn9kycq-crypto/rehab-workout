@@ -199,3 +199,12 @@ assert.equal(data.has(s.SORENESS_KEY), false);
 assert.equal(data.has(s.SORENESS_V2_KEY), false);
 assert.equal(data.get('other-app'), 'leave-me');
 console.log('PASS: soreness v2 compatibility, 95 paths, tombstones, capacity, atomic failure preservation, retry, clock rollback and clear-data');
+
+const today = '2026-12-04';
+for (const invalid of [null, '', '2026-11-31', '2026-12-05', 'yesterday']) assert.equal(s.initialObservationDate(invalid, today), today);
+assert.equal(s.initialObservationDate('2026-11-25', today), '2026-11-25');
+const exactManual = { source: 'manual-workout', manualExerciseLink: 'manual-instance:workout-1:exercise-2' };
+assert.equal(s.validBodyResponseContext(exactManual), true);
+assert.equal(s.validBodyResponseContext({ ...exactManual, source: 'daily' }), false);
+assert.equal(s.validBodyResponseContext({ ...exactManual, linkedRecordId: 'manual:workout-1:1' }), false);
+assert.equal(s.validBodyResponseContext({ source: 'manual-workout', linkedRecordId: 'manual:workout-1:1' }), true);

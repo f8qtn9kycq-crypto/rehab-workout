@@ -1,6 +1,6 @@
 import { localDate } from './activityStorage';
 import { safeSetItem } from './localStorageService';
-import { manualWorkoutId, snapshotSetEquipment, readManualWorkouts, validManualWorkout, type ManualExercise, type ManualSet, type ManualWorkout, type ManualWorkoutSaveResult, MANUAL_WORKOUT_KEY } from './manualWorkoutStorage';
+import { manualWorkoutId, snapshotSetEquipment, readManualWorkouts, validManualInstanceId, validManualWorkout, type ManualExercise, type ManualSet, type ManualWorkout, type ManualWorkoutSaveResult, MANUAL_WORKOUT_KEY } from './manualWorkoutStorage';
 
 export const MANUAL_DRAFT_KEY = 'rehab.manualWorkoutDrafts.v1';
 export type DoseMode = 'reps' | 'durationSeconds' | 'holdSeconds';
@@ -45,9 +45,9 @@ export function readManualDrafts(): { drafts: ManualWorkoutDraft[]; error: boole
   } catch { return { drafts: [], error: true }; }
 }
 export function projectManualDraft(draft: ManualWorkoutDraft): ManualWorkout | null {
-  const exercises = draft.exercises.flatMap(({ id, legacy, previousNotes, doseMode, sets, painBefore, painAfter, ...exercise }) => {
+  const exercises = draft.exercises.flatMap(({ id, instanceId, legacy, previousNotes, doseMode, sets, painBefore, painAfter, ...exercise }) => {
     const completed = sets.filter(set => set.completed).map(({ id, completed, ...set }) => set);
-    return completed.length ? [{ ...exercise, sets: completed, ...(painBefore !== undefined && painAfter !== undefined ? { painBefore, painAfter } : {}) }] : [];
+    return completed.length ? [{ ...exercise, ...(validManualInstanceId(id) ? { instanceId: id } : {}), sets: completed, ...(painBefore !== undefined && painAfter !== undefined ? { painBefore, painAfter } : {}) }] : [];
   });
   if (!exercises.length) return null;
   return { id: draft.id, date: draft.date, createdAt: draft.createdAt, exercises,

@@ -27,12 +27,15 @@ export interface NewSorenessRegion extends SorenessRegionFields {
 export type SorenessRegion = LegacySorenessRegion | NewSorenessRegion;
 export const bodyResponseSources = ['daily', 'guided-training', 'manual-workout', 'breathing', 'calf-guide'] as const;
 export type BodyResponseSource = typeof bodyResponseSources[number];
-export interface BodyResponseContext { source: BodyResponseSource; linkedRecordId?: string; label?: string }
+export interface BodyResponseContext { source: BodyResponseSource; linkedRecordId?: string; manualExerciseLink?: string; label?: string }
 export function validBodyResponseContext(value: unknown): value is BodyResponseContext {
   if (!value || typeof value !== 'object') return false;
   const context = value as BodyResponseContext;
   if (!bodyResponseSources.includes(context.source)) return false;
   if (context.linkedRecordId !== undefined && (typeof context.linkedRecordId !== 'string' || !/^(training:[^\s]{1,160}|manual:[^\s]{1,160}:\d+|breathing:[^\s]{1,160}|calf-guide:[^\s]{1,160})$/.test(context.linkedRecordId))) return false;
+  // Additive metadata: older readers can still read the observation and show both rows.
+  if (context.manualExerciseLink !== undefined && (context.source !== 'manual-workout' || context.linkedRecordId !== undefined
+    || typeof context.manualExerciseLink !== 'string' || !/^manual-instance:[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_-]{1,64}$/.test(context.manualExerciseLink))) return false;
   return context.label === undefined || (typeof context.label === 'string' && context.label.length <= 160);
 }
 export interface SorenessEntry { id: string; date: string; createdAt: string; regions: SorenessRegion[]; context?: BodyResponseContext }
@@ -44,6 +47,11 @@ export type WriteResult = { ok: true } | { ok: false; error: StorageError };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function localSorenessDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+export function initialObservationDate(value: string | null, today = localSorenessDate()): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return today;
+  const parsed = new Date(`${value}T12:00:00`);
+  return Number.isFinite(parsed.getTime()) && localSorenessDate(parsed) === value ? value : today;
 }
 export function sorenessId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();

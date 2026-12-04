@@ -69,8 +69,9 @@ export function render(path = '/') {
       assert(!html.includes('href="/logs/new"'));
       assert(!html.includes('href="/session/ankle-circles"'));
     }
-    checkHome(render(), zh ? '今日：' : 'Today:', '/?today=preview');
-    checkHome(render({ safety: { ...currentSafety, safetyDate: '2000-01-01' } }), zh ? '先做安全確認' : 'Start safety check', '/safety');
+    checkHome(render(), zh ? '查看今日安排' : 'View today’s plan', '/?today=plan');
+    const stale = { ...currentSafety, safetyDate: '2000-01-01' };
+    checkHome(render({ safety: stale, path: '/?today=preview' }), zh ? '先做安全確認' : 'Start safety check', '/safety');
     const blocked = { ...currentSafety, blocked: true, redFlags: ['acute-severe-pain'] };
     checkHome(render({ safety: blocked, path: '/?today=preview' }), zh ? '查看安全確認' : 'View safety check', '/safety');
     checkHome(render({ assessment: false, path: '/?today=preview' }), zh ? '確認今天狀況' : 'Check today’s condition', '/assessment');
@@ -84,9 +85,30 @@ export function render(path = '/') {
     assert(preview.includes('href="/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=push"'));
     assert.equal((preview.match(/href="\/logs#records-cycling"/g) ?? []).length, 2);
     assert(!preview.includes('href="/session/'));
+    const noSafety = { completed: false, blocked: false, redFlags: [] };
+    for (const safety of [noSafety, stale, currentSafety, blocked]) {
+      for (const assessment of [true, false]) {
+        const home = render({ safety, assessment });
+        checkHome(home, zh ? '查看今日安排' : 'View today’s plan', '/?today=plan');
+        const plan = render({ plan: JSON.stringify(many), safety, assessment, path: '/?today=plan' });
+        const section = plan.match(/<section\b[^>]*aria-labelledby="today-plan-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+        const destinations = [...section.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
+        assert.deepEqual(destinations, [
+          '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=push',
+          '/logs#records-cycling', '/logs#records-cycling', ...(assessment ? [] : ['/assessment']), '/',
+        ]);
+        assert(section.includes(zh ? '安全確認' : 'safety check'));
+        if (safety === blocked) assert(section.includes(zh ? '安全確認未通過' : 'The safety check did not pass'));
+        assert(!plan.includes('href="/session/'));
+      }
+    }
+    checkHome(render({ plan: JSON.stringify(off), path: '/?today=plan' }), zh ? '今天休息' : 'Rest day', '/routine#weekly-schedule');
+    checkHome(render({ plan: null, path: '/?today=plan' }), zh ? '尚未設定課表' : 'No saved schedule', '/routine#weekly-schedule');
+    checkHome(render({ plan: 'corrupt', path: '/?today=plan' }), zh ? '暫時讀不到課表' : 'Schedule unavailable', '/routine#weekly-schedule');
     assert.equal(render({ onboarded: false }), '');
+    assert.equal(render({ onboarded: false, path: '/?today=plan' }), '');
   }
-  console.log('Today A regression passed: bilingual first-run, safety, unassigned/saved/corrupt schedule, multiple activities, peer practices and storage preservation.');
+  console.log('Today plan regression passed: read-only states, exact browse destinations, legacy guarded preview, no storage writes and first-run protection.');
 } finally {
   if (originalWindow === undefined) delete globalThis.window;
   else globalThis.window = originalWindow;

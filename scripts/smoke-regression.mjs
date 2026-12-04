@@ -331,7 +331,10 @@ section('first-run onboarding stays focused on safe start basics', () => {
   assertIncludes(source.onboardingFlow, "navigate('/safety')", 'onboarding starts with safety');
   assertIncludes(source.onboardingFlow, "t('onboarding.steps')", 'steps remain localized');
   if (source.onboardingFlow.includes('BodyAreaSelector')) fail('onboarding should not require an early body-area choice');
-  assertIncludes(source.safetyGate, "t('safety.whyBody')", 'safety explains why questions are required');
+  assertIncludes(source.redFlagChecklist, "t('safety.whyBody')", 'safety disclosure explains why questions are required');
+  assertIncludes(source.redFlagChecklist, "t('safety.fullDetails')", 'full warning copy has a visible disclosure');
+  assertIncludes(source.redFlagChecklist, 'aria-describedby={`${flag.id}-description`}', 'checkboxes retain exact described-by reference');
+  assertIncludes(source.redFlagChecklist, 'id={`${flag.id}-description`}', 'exact explanation labels keep the IDs');
   assertIncludes(source.sessionPage, 'isSafetyGateCurrentForToday(safety)', 'session checks current safety');
   assertIncludes(englishOnboarding, 'Start safety check', 'English single CTA');
   assertIncludes(zhOnboarding, '開始安全確認', 'zh-TW single CTA');

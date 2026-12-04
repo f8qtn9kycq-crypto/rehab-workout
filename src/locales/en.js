@@ -724,6 +724,19 @@ export default {
     noneOfAboveDescription: 'None of these priority safety concerns apply to me today.',
     redFlagGroup: 'Safety symptoms checklist',
     redFlagInstruction: 'Select any symptoms that apply today, or choose None of the above.',
+    compactTitle: 'Safety check',
+    compactInstruction: 'Select all that apply, or select none.',
+    fullDetails: 'Full details',
+    redFlagShort: {
+      'acute-severe-pain': 'Small movements worsen it',
+      'neuro-symptoms': 'Arm or leg symptoms',
+      'systemic-symptoms': 'Whole-body changes',
+      'recent-trauma': 'Recent impact or sprain',
+      'cannot-bear-weight': 'Pain prevents standing or walking',
+      'visible-deformity': 'Unusual angle or unevenness',
+      'warm-red-swollen': 'Heat, redness or rapid swelling',
+      'pop-instability': 'Unsteady afterward',
+    },
     redFlags: {
       'acute-severe-pain': {
         label: 'Sudden severe pain',

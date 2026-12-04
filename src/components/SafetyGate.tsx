@@ -25,42 +25,35 @@ export default function SafetyGate() {
   }
 
   return (
-    <section className="card space-y-5 p-4">
-      <div>
-        <h1 className="text-2xl font-bold text-ink">{t('safety.title')}</h1>
-        <p className="mt-2 text-slate-600">{t('safety.subtitle')}</p>
-      </div>
-      <div className="rounded-lg border border-calm-100 bg-calm-50 p-3">
-        <h2 className="font-bold text-calm-800">{t('safety.whyTitle')}</h2>
-        <p className="mt-1 text-sm leading-6 text-calm-700">{t('safety.whyBody')}</p>
-      </div>
+    <section className="card mx-auto max-w-2xl space-y-1 p-2.5 sm:p-4">
+      <h1 className="pr-[5.75rem] text-xl font-bold leading-tight text-ink sm:pr-0">{t('safety.compactTitle')}</h1>
       <RedFlagChecklist
         selected={selected}
         noneSelected={noneSelected}
         onChange={setSelected}
         onNoneChange={setNoneSelected}
       />
-      {blocked ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-          {t('safety.blocked')}
-        </div>
-      ) : !noneSelected ? (
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
-          {t('safety.selectRequired')}
-        </div>
-      ) : (
-        <div className="rounded-lg border border-calm-100 bg-calm-50 p-4 text-calm-700">
-          {t('safety.ready')}
-        </div>
-      )}
       <button
         type="button"
         onClick={submit}
         disabled={!hasSafetyChoice}
-        className="focus-ring min-h-11 w-full rounded-md bg-calm-700 px-4 py-3 font-bold text-white disabled:bg-slate-300"
+        className="focus-ring min-h-11 w-full rounded-md bg-calm-700 px-3 py-2 font-bold text-white disabled:bg-slate-300"
       >
         {blocked ? t('safety.blockedAction') : t('safety.readyAction')}
       </button>
+      {blocked ? (
+        <div role="status" className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-sm leading-tight text-red-800">
+          {t('safety.blocked')}
+        </div>
+      ) : !noneSelected ? (
+        <div role="status" className="sr-only">
+          {t('safety.selectRequired')}
+        </div>
+      ) : (
+        <div role="status" className="rounded-md border border-calm-100 bg-calm-50 px-2 py-1 text-sm leading-tight text-calm-800">
+          {t('safety.ready')}
+        </div>
+      )}
     </section>
   );
 }

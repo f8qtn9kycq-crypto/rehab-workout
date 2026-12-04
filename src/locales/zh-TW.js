@@ -724,6 +724,19 @@ export default {
     noneOfAboveDescription: '我今天沒有上述任何需要優先留意的狀況。',
     redFlagGroup: '安全症狀檢查',
     redFlagInstruction: '請勾選今天有出現的狀況；若都沒有，請選擇「無以上狀況」。',
+    compactTitle: '開始前安全確認',
+    compactInstruction: '請勾選符合狀況，或選「無以上狀況」。',
+    fullDetails: '完整警訊',
+    redFlagShort: {
+      'acute-severe-pain': '小動作就更痛',
+      'neuro-symptoms': '手腳感覺或力量異常',
+      'systemic-symptoms': '全身不適或不明變化',
+      'recent-trauma': '最近撞擊或扭傷',
+      'cannot-bear-weight': '痛到無法站或走',
+      'visible-deformity': '角度異常或左右不對稱',
+      'warm-red-swollen': '局部熱、紅，或腫脹加快',
+      'pop-instability': '有聲響，之後關節不穩',
+    },
     redFlags: {
       'acute-severe-pain': {
         label: '急性劇痛',

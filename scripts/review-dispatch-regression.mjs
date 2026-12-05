@@ -91,6 +91,9 @@ try {
     metadata: { ...meta, draft: true, labels: [] }, shouldPost: true, reads: 2 }), /^<!-- chatgpt-pm-synthesis-request:/);
   run('legacy closed issue_comment ignored', { env: { GITHUB_EVENT_NAME: 'issue_comment' }, metadata: { ...meta, state: 'closed' }, reads: 1 });
   run('publish requires result', { job: 1, code: 1, reads: 0 });
+  run('publish rejects whitespace-only result', { job: 1, env: { SYNTHESIS_RESULT: ' \t\n' }, code: 1, reads: 0 });
+  run('publish requires trigger reason', { job: 1, env: { SYNTHESIS_RESULT: 'result', TRIGGER_REASON: '' }, code: 1, reads: 0 });
+  run('publish rejects whitespace-only trigger reason', { job: 1, env: { SYNTHESIS_RESULT: 'result', TRIGGER_REASON: ' \t\n' }, code: 1, reads: 0 });
   run('publish refuses stale SHA', { job: 1, env: { SYNTHESIS_RESULT: 'result', EXPECTED_HEAD_SHA: next }, code: 1, reads: 1 });
   run('publish rechecks exact head', { job: 1, env: { SYNTHESIS_RESULT: 'result' }, latest: { ...meta, head: { sha: next } }, code: 1, reads: 2 });
   const result = 'literal result\nwith shell-like text $() and backticks';

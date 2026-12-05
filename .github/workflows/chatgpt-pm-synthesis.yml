@@ -192,8 +192,12 @@ jobs:
             echo "::error::head_sha must be a full commit SHA."
             exit 1
           fi
-          if [[ -z "$SYNTHESIS_RESULT" ]]; then
-            echo "::error::result must not be empty."
+          if ! [[ "$SYNTHESIS_RESULT" =~ [^[:space:]] ]]; then
+            echo "::error::result must not be blank."
+            exit 1
+          fi
+          if ! [[ "$TRIGGER_REASON" =~ [^[:space:]] ]]; then
+            echo "::error::trigger_reason must not be blank."
             exit 1
           fi
 

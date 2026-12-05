@@ -24,10 +24,6 @@
 .practice-insights .hero h2{color:#fff;margin:0}
 @media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}.practice-insights{grid-template-columns:1fr}}
 
-.practice-set{margin-top:.5rem}
-.practice-set summary{display:flex;align-items:center;min-height:44px;cursor:pointer}
-.practice-set summary::before{content:"▸";margin-right:.5rem}
-.practice-set[open] summary::before{content:"▾"}
 
 .posture-list{display:grid;gap:12px;margin:12px 0}
 .posture-group{min-width:0;padding:14px}

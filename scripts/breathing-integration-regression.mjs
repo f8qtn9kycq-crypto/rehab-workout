@@ -20,10 +20,14 @@ assert.match(app, /label:'坐姿',indices:\[4\][\s\S]*label:'仰躺',indices:sup
 assert.match(app, /class="posture-glyph"[^>]+aria-hidden="true" focusable="false"/);
 assert.match(app, /<h2 id="posture-\$\{group\.id\}">\$\{postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
 assert.match(app, /器材：\$\{m\.equipment\}/);
-assert.match(todayView, /id="single-practices"[\s\S]*\$\{postureList\(\)\}<\/div>\$\{optionalSet\}/);
+assert.match(todayView, /id="single-practices"[\s\S]*\$\{postureList\(\)\}<\/div><div class="two-col practice-insights">/);
 assert.match(app, /const supineVariants=\[3,5,6\]/);
 assert.match(app, /const queue=\[\{move:0,side:'左側躺',target:15\},\{move:0,side:'右側躺',target:15\},\{move:1,side:'左右交替',target:20\},\{move:2,side:'維持姿勢呼吸',target:15\}\]/);
-assert.match(todayView, /<details class="card practice-set"><summary>也可連做 3 個動作<\/summary>[\s\S]*id="begin">選這組練習/);
+assert.doesNotMatch(app, /practice-set|選這組練習|也可連做|開始這組練習/);
+assert.match(app, /move===null&&!draft/);
+assert.match(app, /\(plannedMove!==null\|\|!!draft\)&&before!==null/);
+assert.match(app, /const selectedQueue=draft\?null:queueForMove\(plannedMove\)/);
+assert.doesNotMatch(app, /mode:\s*'routine'|plannedMove===null\?queue\.map/);
 assert.doesNotMatch(app, /原有一輪/);
 for (const [tab, label] of [['today', '練習'], ['guide', '圖解'], ['history', '紀錄']]) assert.ok(html.includes(`data-tab="${tab}">${label}</button>`));
 assert.match(todayView, /draft[\s\S]*id="begin">確認狀況，繼續上次[\s\S]*id="finish-draft"/);

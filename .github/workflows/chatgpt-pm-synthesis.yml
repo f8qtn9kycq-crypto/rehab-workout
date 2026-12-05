@@ -1,38 +1,34 @@
 name: ChatGPT PM synthesis
 
 on:
-  pull_request_target:
-    types:
-      - opened
-      - edited
-      - labeled
-      - reopened
-      - synchronize
-      - ready_for_review
   issue_comment:
     types:
       - created
   workflow_dispatch:
     inputs:
+      operation:
+        description: Record a Tier 3 request or publish a PM synthesis result
+        type: choice
+        default: publish
+        options: [publish, request-tier3]
       pull_request_number:
-        description: Pull request number to receive the synthesis result
+        description: Positive pull request number (no leading zeros)
         required: true
         type: string
       head_sha:
-        description: Exact PR head SHA reviewed by ChatGPT
+        description: Full current pull request head SHA
         required: true
         type: string
       result:
-        description: ChatGPT PM synthesis result to publish verbatim
-        required: true
+        description: ChatGPT PM synthesis result to publish verbatim (required for publish)
+        required: false
         type: string
       trigger_reason:
         description: Why synthesis was required or triggered
-        required: true
+        required: false
         type: string
 
 permissions:
-  contents: read
   # Timeline comments on pull requests accept this narrower permission. Using
   # issues:write here produced HTTP 403 for the repository GITHUB_TOKEN.
   pull-requests: write
@@ -41,10 +37,11 @@ jobs:
   request:
     name: Request exact-head AI reviews
     concurrency:
-      group: ai-review-request-${{ github.repository }}-${{ github.event.issue.number || github.event.pull_request.number }}
+      group: ai-review-request-${{ github.repository }}-${{ github.event.issue.number || inputs.pull_request_number }}
       cancel-in-progress: false
     if: >-
-      (github.event_name == 'pull_request_target') ||
+      (github.event_name == 'workflow_dispatch' && inputs.operation == 'request-tier3' &&
+       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
       (github.event_name == 'issue_comment' &&
        github.event.issue.pull_request != null &&
        contains(github.event.comment.body, 'ChatGPT PM synthesis'))
@@ -53,54 +50,86 @@ jobs:
       - name: Record exact-head request
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-          COMMENT_BODY: ${{ github.event.comment.body }}
+          PR_NUMBER: ${{ github.event.issue.number || inputs.pull_request_number }}
+          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}
         shell: bash
         run: |
           set -euo pipefail
 
-          pr_json="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
-          head_sha="$(jq -r '.head.sha' <<<"$pr_json")"
-          state="$(jq -r '.state' <<<"$pr_json")"
-
-          if [[ "$state" != "open" ]]; then
-            echo "PR #$PR_NUMBER is not open; no synthesis request recorded."
-            exit 0
+          if ! [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::pull_request_number must be a positive number without leading zeros."
+            exit 1
           fi
 
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request_target" ]]; then
-            is_tier_3="$(jq -r '
-              ([.labels[].name] | any(. == "risk:tier-3")) or
-              ((.body // "") | test("(?im)^\\s*- \\[x\\] Tier 3:"))
-            ' <<<"$pr_json")"
-            if [[ "$is_tier_3" != "true" ]]; then
-              echo "PR #$PR_NUMBER is not marked Tier 3; no AI review request created."
-              exit 0
+          request_kind="synthesis"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            if ! [[ "$EXPECTED_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::head_sha must be a full commit SHA."
+              exit 1
             fi
-
-            marker="<!-- tier3-ai-review-request: head_sha=$head_sha -->"
             request_kind="tier3"
+          fi
+
+          pr_endpoint="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"
+          comments_endpoint="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          validate_metadata() {
+            if ! jq -e '.state == "open"' >/dev/null <<<"$1"; then
+              echo "::error::PR #$PR_NUMBER is not open."
+              return 1
+            fi
+            if [[ "$request_kind" == "tier3" ]]; then
+              if ! jq -e '.draft == false' >/dev/null <<<"$1"; then
+                echo "::error::PR #$PR_NUMBER is a draft or draft status is unavailable."
+                return 1
+              fi
+              if ! jq -e '
+                (any(.labels[]?; .name == "risk:tier-3")) or
+                ((.body // "") | test("(?im)^\\s*- \\[x\\] Tier 3:"))
+              ' >/dev/null <<<"$1"; then
+                echo "::error::PR #$PR_NUMBER is not marked Tier 3."
+                return 1
+              fi
+            fi
+          }
+
+          pr_json="$(gh api "$pr_endpoint")"
+          if ! validate_metadata "$pr_json"; then
+            if [[ "$request_kind" == "synthesis" ]]; then exit 0; fi
+            exit 1
+          fi
+          head_sha="$(jq -er '.head.sha | strings | select(test("^[0-9a-f]{40}$"))' <<<"$pr_json")"
+          if [[ "$request_kind" == "tier3" && "$head_sha" != "$EXPECTED_HEAD_SHA" ]]; then
+            echo "::error::Stale request: expected $EXPECTED_HEAD_SHA but PR head is $head_sha."
+            exit 1
+          fi
+
+          if [[ "$request_kind" == "tier3" ]]; then
+            marker="<!-- tier3-ai-review-request: head_sha=$head_sha -->"
           else
             marker="<!-- chatgpt-pm-synthesis-request: head_sha=$head_sha -->"
-            request_kind="synthesis"
           fi
 
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate --jq ".[] | select(.body | contains(\"$marker\")) | .id" | head -n 1)"
+          existing="$(gh api "$comments_endpoint" --paginate |
+            jq -sr --arg marker "$marker" '
+              [ .[][] | select(.user.login == "github-actions[bot]" and
+                ((.body // "") | split("\n")[0]) == $marker) | .id ][0] // empty
+            ')"
           if [[ -n "$existing" ]]; then
-            echo "Exact-head $request_kind request already exists for $head_sha."
+            echo "Exact-head $request_kind request already exists for $head_sha (comment $existing)."
             exit 0
           fi
 
           if [[ "$request_kind" == "tier3" ]]; then
-            body="$(jq -rn --arg marker "$marker" --arg sha "$head_sha" --arg pr "$PR_NUMBER" --arg event "$GITHUB_EVENT_NAME" '
+            body="$(jq -rn --arg marker "$marker" --arg sha "$head_sha" --arg pr "$PR_NUMBER" '
               [
                 $marker,
-                "@claude Please perform the required Tier 3 review for PR #\($pr) at exact head `\($sha)`.",
+                "Tier 3 review coordination recorded for PR #\($pr).",
                 "",
                 "ChatGPT PM synthesis requested for PR #\($pr).",
                 "",
                 "- Exact head SHA: `\($sha)`",
-                "- Trigger: \($event)",
+                "- Trigger: maintenance workflow dispatch (`request-tier3`)",
+                "- Claude: pending a separately verified dispatch/result. This comment does not launch Claude.",
                 "- Claude scope: full current diff, safety/session/storage/routing risk, regressions, and P0/P1 findings.",
                 "- ChatGPT scope: product impact, validation, current-head checks, review/thread state, mergeability, blockers, and recommendation.",
                 "- Result publication: use the exact-head publish path; reject the result if the head changes.",
@@ -125,14 +154,22 @@ jobs:
             ')"
           fi
 
+          latest="$(gh api "$pr_endpoint")"
+          validate_metadata "$latest"
+          if [[ "$(jq -r '.head.sha' <<<"$latest")" != "$head_sha" ]]; then
+            echo "::error::PR head changed before posting. Re-dispatch using the current head."
+            exit 1
+          fi
+
           jq -n --arg body "$body" '{body: $body}' |
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --input - >/dev/null
+            gh api "$comments_endpoint" --input - >/dev/null
 
   publish:
     name: Publish synthesis result
     # Only the trusted default-branch definition may publish review results.
     if: >-
       github.event_name == 'workflow_dispatch' &&
+      inputs.operation == 'publish' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     steps:
@@ -155,8 +192,12 @@ jobs:
             echo "::error::head_sha must be a full commit SHA."
             exit 1
           fi
-          if [[ -z "$SYNTHESIS_RESULT" ]]; then
-            echo "::error::result must not be empty."
+          if ! [[ "$SYNTHESIS_RESULT" =~ [^[:space:]] ]]; then
+            echo "::error::result must not be blank."
+            exit 1
+          fi
+          if ! [[ "$TRIGGER_REASON" =~ [^[:space:]] ]]; then
+            echo "::error::trigger_reason must not be blank."
             exit 1
           fi
 
@@ -188,6 +229,12 @@ jobs:
               $result
             ] | join("\n")
           ')"
+
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+          if ! jq -e --arg sha "$EXPECTED_HEAD_SHA" '.state == "open" and .head.sha == $sha' >/dev/null <<<"$latest"; then
+            echo "::error::PR closed or head changed before publishing."
+            exit 1
+          fi
 
           jq -n --arg body "$body" '{body: $body}' |
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --input - >/dev/null

@@ -157,13 +157,16 @@ function postureList(){
 }
 function today(){
  const action=draft
-  ? '<p class="note">保留了上次未結束的進度。續練前仍需重新確認身體狀況。</p><div class="practice-entry-actions"><button class="primary" id="begin">確認狀況，繼續上次</button><button class="text-btn" id="finish-draft">結束上次練習並補記</button></div>'
+  ? '<div class="practice-entry-actions"><button class="primary" id="begin">確認狀況，繼續上次</button><button class="text-btn" id="finish-draft">結束並補記</button></div>'
   : '<a class="primary choose-practice" href="#single-practices">選一項練習</a>';
  const todayStatus=logs.some(log=>log.date===dateKey())?'今天已有紀錄':'今天尚未記錄';
- return `<section class="card practice-entry" aria-labelledby="practice-entry-title">
-  <h1 id="practice-entry-title">日常練習</h1>
-  <p class="small muted">依姿勢選動作，開始前會確認身體狀況。</p>
-  ${action}
+ return `<section class="hero practice-entry" aria-labelledby="practice-entry-title">
+  <div class="hero-copy">
+   <div class="eyebrow">日常練習</div>
+   <h1 id="practice-entry-title">慢一點，<br>感受每一次呼吸。</h1>
+   ${action}
+  </div>
+  <div class="hero-art" aria-hidden="true"><div class="orb"></div></div>
  </section>
  <details class="card practice-rhythm" id="recent-rhythm">
   <summary><strong>最近七天</strong><span class="small muted">${todayStatus}</span></summary>

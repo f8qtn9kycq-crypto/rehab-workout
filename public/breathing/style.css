@@ -14,14 +14,55 @@
 .figure-visual,#figure-canvas{position:relative;width:100%;aspect-ratio:640/420;background:#f6f7f2;overflow:hidden}.figure-visual picture,#figure-canvas picture{display:block;width:100%;height:100%}.figure-visual img,#figure-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain}.motion-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.motion-overlay path:not([d^="M1 1"]){fill:none;stroke:#214d45;stroke-width:5;stroke-linecap:round}.equipment-overlay>rect{fill:#fff;fill-opacity:.94;stroke:#cbd5c8;stroke-width:3}.equipment-overlay .thigh{stroke:#46524e;stroke-width:7}.equipment-overlay .roller rect{fill:#c6904d;stroke:#805f33;stroke-width:3}.equipment-overlay .roller ellipse{fill:#e1b06a;stroke:#805f33;stroke-width:3}#figure-motion{position:absolute;inset:0;pointer-events:none}#figure-stage.is-zoomed #figure-canvas{width:200%}#figure-stage.is-zoomed #figure-image{width:100%;max-height:none}
 .rehab-home{display:inline-flex;min-height:44px;align-items:center;font-size:.8rem;font-weight:700;white-space:nowrap}.body-response-link{display:inline-flex;min-height:44px;align-items:center;font-weight:700}@media(max-width:760px){.rehab-home{font-size:.72rem}.top-note{display:none}}
 
-/* Keep choices before secondary context and let buttons wrap at narrow widths. */
-.practice-entry h1{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:8px}
-.practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.practice-entry-actions>*,.practice-choice{min-width:0;min-height:48px;text-align:center}
-.practice-choice{display:grid;place-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--green);font-weight:650;text-decoration:none}
-.practice-entry-note{margin-top:12px}
+/* Match the reference's original stacked cover at every width. */
+.hero.practice-entry{grid-template-columns:1fr;min-height:0}
+.hero.practice-entry .hero-copy{padding:30px 26px}
+.hero.practice-entry h1{font-family:"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",Georgia,serif;font-size:2rem}
+.hero.practice-entry p{font-size:.9rem;max-width:290px;margin-top:18px}
+.hero.practice-entry .hero-art{height:86px}
+.hero.practice-entry .orb{width:175px;height:175px;transform:translateY(28px)}
+.hero.practice-entry .orb:before{inset:0 30px}
+.hero.practice-entry .orb:after{inset:0 60px}
+.hero.practice-entry .orb span{font-family:"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",Georgia,serif;font-size:14px;transform:translateY(-23px);padding:5px 10px}
+.practice-controls{margin-top:10px}
+.practice-controls :is(a,button):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
+.practice-entry-actions>*{min-width:0;min-height:44px;text-align:center}
 #single-practices{scroll-margin-top:12px}
-.practice-insights{grid-template-columns:1fr 1fr}
-.practice-insights .hero{min-height:0}
-.practice-insights .hero h2{color:#fff;margin:0}
-@media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}.practice-insights{grid-template-columns:1fr}}
+@media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}}
+#practice-picker{width:min(25rem,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:10px 12px 12px;box-sizing:border-box;overscroll-behavior:contain}
+#practice-picker .dialog-head{margin:0 0 4px;min-height:44px}
+#practice-picker .dialog-head h2{font-size:1.2rem;line-height:1.3}
+#practice-picker .icon-btn{min-width:44px;min-height:44px}
+.picker-group h3{display:flex;align-items:center;gap:6px;font-size:.9rem;line-height:1.35;margin:0 0 2px}
+.posture-glyph{flex:none;display:block;width:24px;height:20px;color:#214d45;background:#e8eee1;border-radius:5px}
+.picker-group ul{list-style:none;margin:0;padding:0}
+.picker-group li+li{margin-top:2px}
+.picker-group [data-picker-move]{display:flex;width:100%;min-height:44px;justify-content:space-between;align-items:center;gap:6px;padding:5px 9px;font-size:.88rem;line-height:1.35;text-align:left}
+.picker-group .picker-thumb{display:block;flex:none;width:40px;height:26px;object-fit:contain;border-radius:5px;background:#eef1e9}
+.picker-group .picker-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.picker-group .picker-arrow{flex:none;font-size:1.12rem}
+.picker-detail p{margin:8px 0 12px}
+.picker-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.picker-detail button{min-height:44px}
+.picker-detail #practice-picker-back{margin-top:8px}
+
+.picker-detail-image{display:block;overflow:hidden;border-radius:12px;background:var(--paper);margin:4px 0 12px}
+.picker-detail-image img{display:block;width:100%;height:auto;max-height:min(200px,36dvh);object-fit:contain}
+
+.inline-postures{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:10px;align-items:start}
+.inline-postures .posture-left{display:grid;gap:10px;min-width:0}
+.inline-postures .posture-right{min-width:0}
+.inline-postures .picker-group{min-width:0;padding:9px;border-radius:15px;background:#eef2e9}
+.inline-postures .picker-group h3{margin:0 0 5px}
+.inline-postures .picker-group li+li{margin-top:5px}
+@media(max-width:375px){.inline-postures,.inline-postures .posture-left{gap:8px}.inline-postures .picker-group{padding:7px}.inline-postures [data-picker-move]{padding-inline:6px;font-size:.81rem}.inline-postures .picker-thumb{width:28px;height:20px}}
+
+/* Opt-in side-by-side comparison: same groups, less visible labeling. */
+.inline-postures.compact-image-postures .picker-thumb{width:32px;height:24px}
+.inline-postures.compact-image-postures .picker-group{padding:7px}
+.inline-postures.compact-image-postures [data-picker-move]{gap:5px;padding-inline:6px}
+@media(max-width:350px){.inline-postures.compact-image-postures .picker-thumb{width:28px;height:22px}}
+
+/* Opt-in A comparison: change only the three posture glyphs. */
+.inline-postures.larger-posture-icons .posture-glyph{width:28px;height:24px}

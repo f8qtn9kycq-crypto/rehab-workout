@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import BodyMapSelector from '../components/BodyMapSelector';
 import PainScale from '../components/PainScale';
+import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
 import { ASSESSMENT_EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { saveAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
@@ -55,6 +56,8 @@ export default function AssessmentPage() {
           <h1 className="text-2xl font-bold text-ink">{t('assessment.title')}</h1>
           <p className="mt-2 text-slate-600">{t('assessment.subtitle')}</p>
         </div>
+
+        <PracticeCategoryLinks headingId="assessment-practice-options" />
 
         {step === 'condition' ? (
           <>

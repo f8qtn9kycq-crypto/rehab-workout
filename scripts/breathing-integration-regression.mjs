@@ -97,3 +97,10 @@ console.log('呼吸整合回歸通過：七個 stable ID、安全門檻、20 組
 
 assert.match(app, /alignedPosturePicker=!imagePicker&&pickerMode!=='original-icons'/);
 assert.match(app, /alignedPosturePicker\?' aligned-postures'/);
+
+assert.doesNotMatch(app, /觀看 CYFIT 來源影片|CYFIT 兆佑原影片/);
+const guideSourceFooter = app.slice(app.indexOf('function guideSources'), app.indexOf('function week'));
+assert.deepEqual([...guideSourceFooter.matchAll(/<a [^>]+>([^<]+)<\/a>/g)].map(match => match[1]), [
+  '側躺前後滾動／四足跪對側滑動／跪姿推牆呼吸', '一般仰躺呼吸', '腹式呼吸（補充）',
+  '90/90 支撐式呼吸', '90/90 骨盆抬升式呼吸', '坐姿橫膈膜呼吸',
+]);

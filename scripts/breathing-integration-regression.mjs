@@ -104,3 +104,9 @@ assert.deepEqual([...guideSourceFooter.matchAll(/<a [^>]+>([^<]+)<\/a>/g)].map(m
   '側躺前後滾動／四足跪對側滑動／跪姿推牆呼吸', '一般仰躺呼吸', '腹式呼吸（補充）',
   '90/90 支撐式呼吸', '90/90 骨盆抬升式呼吸', '坐姿橫膈膜呼吸',
 ]);
+
+assert.match(app, /function guideReferences\(m,index\)/);
+assert.equal((app.match(/\$\{guideReferences\(m,i\)\}/g) ?? []).length, 2);
+
+assert.match(app, /kind:'一分鐘跟練',id:'5OUMtx7jevA',start:158/);
+assert.doesNotMatch(app, /原有參考/);

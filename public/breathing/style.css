@@ -73,3 +73,5 @@
 .inline-postures.aligned-postures .picker-group ul{display:flex;flex-direction:column}
 .inline-postures.aligned-postures .picker-group li{display:flex;flex:1 0 auto}
 .inline-postures.aligned-postures .posture-glyph{width:28px;height:24px}
+
+.guide-references{margin:12px 0 14px}.guide-references .actions{margin-top:5px}.guide-references .source-list{margin-top:10px;overflow-wrap:anywhere}

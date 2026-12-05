@@ -27,9 +27,11 @@ assert.match(html, /<dialog id="practice-picker" aria-labelledby="practice-picke
 assert.match(app, /pickerShortNames=\[[^\]]*90\/90 小腿放椅上','90\/90 腳踩牆'\]/);
 assert.match(app, /const frame=illustrations\[i\]\.frames\[0\]/);
 assert.match(app, /src="\$\{assetUrl\(frame\.webp\|\|frame\.file\)\}" width="40" height="26" decoding="async" alt=""/);
-assert.match(app, /simplePicker=pickerMode==='simple', imagePicker=pickerMode==='images'/);
-assert.match(app, /simplePicker&&i===5\?'90\/90 椅上支撐'/);
-assert.match(app, /\$\{simplePicker\?pickerDetailImage\(i\):''\}/);
+assert.match(app, /detailImagePicker=pickerMode==='simple', imagePicker=pickerMode==='images'/);
+assert.match(app, /const label=imagePicker\?pickerShortNames\[i\]:m\.name/);
+assert.match(app, /<span class="picker-arrow" aria-hidden="true">›<\/span>/);
+assert.doesNotMatch(app, /picker-simple/);
+assert.match(app, /\$\{detailImagePicker\?pickerDetailImage\(i\):''\}/);
 assert.match(app, /data-picker-move="\$\{i\}"/);
 assert.match(app, /closePracticePicker\(false\)/);
 assert.match(todayView, /class="hero practice-entry"[\s\S]*<h1 id="practice-entry-title">感受每一次呼吸。<\/h1>[\s\S]*class="hero-art" aria-hidden="true"><div class="orb"/);

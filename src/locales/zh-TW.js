@@ -593,6 +593,7 @@ export default {
     },
   },
   weeklyRoutine: {
+    examplesDisclosure: '查看範例課表',
     title: '本週訓練計畫',
     subtitle: '選一個短計畫，從既有保守動作開始；開始訓練前仍會經過安全檢查。',
     recovery5: '5 分鐘恢復',

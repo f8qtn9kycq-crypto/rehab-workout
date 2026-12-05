@@ -4,6 +4,7 @@ import { sorenessRegions } from '../data/sorenessRegions';
 export const SORENESS_KEY = 'rehab.sorenessEntries.v1';
 export const SORENESS_V2_KEY = 'rehab.sorenessEntries.v2';
 export const MAX_ENTRIES = 200;
+export const MAX_TRACKED_IDENTITIES = 2000;
 export const MAX_NOTE = 500;
 export const symptoms = ['sore', 'pain', 'tight', 'sharp', 'numb'] as const;
 export type SorenessSymptom = typeof symptoms[number];
@@ -24,7 +25,20 @@ export interface NewSorenessRegion extends SorenessRegionFields {
   side: 'left' | 'right' | 'center';
 }
 export type SorenessRegion = LegacySorenessRegion | NewSorenessRegion;
-export interface SorenessEntry { id: string; date: string; createdAt: string; regions: SorenessRegion[] }
+export const bodyResponseSources = ['daily', 'guided-training', 'manual-workout', 'breathing', 'calf-guide'] as const;
+export type BodyResponseSource = typeof bodyResponseSources[number];
+export interface BodyResponseContext { source: BodyResponseSource; linkedRecordId?: string; manualExerciseLink?: string; label?: string }
+export function validBodyResponseContext(value: unknown): value is BodyResponseContext {
+  if (!value || typeof value !== 'object') return false;
+  const context = value as BodyResponseContext;
+  if (!bodyResponseSources.includes(context.source)) return false;
+  if (context.linkedRecordId !== undefined && (typeof context.linkedRecordId !== 'string' || !/^(training:[^\s]{1,160}|manual:[^\s]{1,160}:\d+|breathing:[^\s]{1,160}|calf-guide:[^\s]{1,160})$/.test(context.linkedRecordId))) return false;
+  // Additive metadata: older readers can still read the observation and show both rows.
+  if (context.manualExerciseLink !== undefined && (context.source !== 'manual-workout' || context.linkedRecordId !== undefined
+    || typeof context.manualExerciseLink !== 'string' || !/^manual-instance:[a-zA-Z0-9_-]{1,64}:[a-zA-Z0-9_-]{1,64}$/.test(context.manualExerciseLink))) return false;
+  return context.label === undefined || (typeof context.label === 'string' && context.label.length <= 160);
+}
+export interface SorenessEntry { id: string; date: string; createdAt: string; regions: SorenessRegion[]; context?: BodyResponseContext }
 export interface NewSorenessEntry extends SorenessEntry { regions: NewSorenessRegion[] }
 interface LegacySorenessEntry extends SorenessEntry { regions: LegacySorenessRegion[] }
 interface SorenessV2Envelope { schemaVersion: 2 | 3; entries: NewSorenessEntry[]; deletedLegacyIds: string[]; importedLegacyEntries?: LegacySorenessEntry[] }
@@ -33,6 +47,11 @@ export type WriteResult = { ok: true } | { ok: false; error: StorageError };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function localSorenessDate(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+export function initialObservationDate(value: string | null, today = localSorenessDate()): string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value > today) return today;
+  const parsed = new Date(`${value}T12:00:00`);
+  return Number.isFinite(parsed.getTime()) && localSorenessDate(parsed) === value ? value : today;
 }
 export function sorenessId(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -48,6 +67,9 @@ function validEntry(value: unknown, version: 1 | 2): value is SorenessEntry {
   const date = new Date(`${e.date}T12:00:00`);
   if (!Number.isFinite(date.getTime()) || localSorenessDate(date) !== e.date) return false;
   if (typeof e.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(e.createdAt) || !Number.isFinite(Date.parse(e.createdAt)) || new Date(e.createdAt).toISOString() !== e.createdAt) return false;
+  if (e.context !== undefined) {
+    if (version === 1 || !validBodyResponseContext(e.context)) return false;
+  }
   if (!Array.isArray(e.regions) || !e.regions.length || e.regions.length > (version === 1 ? 74 : 95)) return false;
   const keys = new Set<string>();
   for (const r of e.regions) {
@@ -88,7 +110,7 @@ function readState(): ReadState {
     if (!Array.isArray(legacy) || legacy.length > MAX_ENTRIES || !legacy.every(validLegacySorenessEntry) || new Set(legacy.map(e => e.id)).size !== legacy.length) return { ok: false, error: 'corrupt' };
     if (!value || typeof value !== 'object') return { ok: false, error: 'corrupt' };
     const v2 = value as SorenessV2Envelope;
-    if ((v2.schemaVersion !== 2 && v2.schemaVersion !== 3) || !Array.isArray(v2.entries) || v2.entries.length > MAX_ENTRIES || !v2.entries.every(validNewSorenessEntry) || new Set(v2.entries.map(e => e.id)).size !== v2.entries.length || !Array.isArray(v2.deletedLegacyIds) || v2.deletedLegacyIds.length > MAX_ENTRIES || v2.deletedLegacyIds.some(id => typeof id !== 'string' || !uuid.test(id)) || new Set(v2.deletedLegacyIds).size !== v2.deletedLegacyIds.length) return { ok: false, error: 'corrupt' };
+    if ((v2.schemaVersion !== 2 && v2.schemaVersion !== 3) || !Array.isArray(v2.entries) || v2.entries.length > MAX_ENTRIES || !v2.entries.every(validNewSorenessEntry) || new Set(v2.entries.map(e => e.id)).size !== v2.entries.length || !Array.isArray(v2.deletedLegacyIds) || v2.deletedLegacyIds.length > MAX_TRACKED_IDENTITIES || v2.deletedLegacyIds.some(id => typeof id !== 'string' || !uuid.test(id)) || new Set(v2.deletedLegacyIds).size !== v2.deletedLegacyIds.length) return { ok: false, error: 'corrupt' };
     const imported = v2.importedLegacyEntries === undefined ? [] : v2.importedLegacyEntries;
     if (!Array.isArray(imported) || imported.length > MAX_ENTRIES || !imported.every(validLegacySorenessEntry) || new Set(imported.map(e => e.id)).size !== imported.length) return { ok: false, error: 'corrupt' };
     const legacyIds = new Set(legacy.map(e => e.id));
@@ -97,6 +119,7 @@ function readState(): ReadState {
     // 跨鍵重複也可能代表資料衝突；不可用覆蓋或 tombstone 掩蓋。
     if (v2.entries.some(e => legacyIds.has(e.id))) return { ok: false, error: 'corrupt' };
     const deleted = new Set(v2.deletedLegacyIds);
+    if (new Set([...legacy, ...imported, ...v2.entries].map(entry => entry.id).concat(v2.deletedLegacyIds)).size > MAX_TRACKED_IDENTITIES) return { ok: false, error: 'corrupt' };
     const entries = [...v2.entries, ...[...legacy, ...imported].filter(e => !deleted.has(e.id))];
     if (entries.length > MAX_ENTRIES) return { ok: false, error: 'corrupt' };
     return { ok: true, state: { legacy, v2, entries } };
@@ -115,7 +138,10 @@ function write(state: StorageState, entries: NewSorenessEntry[], deletedLegacyId
   const retained = deletedLegacyIds;
   // Imported legacy payloads stay in their own collection, including deleted IDs.
   // Never drop a real tombstone to make room: reject before the single atomic write.
-  if (retained.length > MAX_ENTRIES || (importedLegacyEntries?.length ?? 0) > MAX_ENTRIES) return { ok: false, error: 'capacity' };
+  if ((importedLegacyEntries?.length ?? 0) > MAX_ENTRIES) return { ok: false, error: 'capacity' };
+  const trackedIds = new Set([...state.legacy, ...entries, ...(importedLegacyEntries ?? [])].map(entry => entry.id));
+  for (const id of retained) trackedIds.add(id);
+  if (trackedIds.size > MAX_TRACKED_IDENTITIES) return { ok: false, error: 'capacity' };
   // Old v2 bundles reject schema 3 before writing, instead of dropping fields or tombstones.
   const schemaVersion = extendedSchemaRequired(state, importedLegacyEntries, retained) ? 3 : 2;
   const envelope: SorenessV2Envelope = { schemaVersion, entries, deletedLegacyIds: retained, ...(importedLegacyEntries ? { importedLegacyEntries } : {}) };
@@ -137,8 +163,7 @@ export function deleteSorenessEntry(id: string): WriteResult {
   if (!result.ok) return { ok: false, error: result.error };
   const state = result.state;
   if (!state.entries.some(e => e.id === id)) return { ok: false, error: 'invalid' };
-  if ([...state.legacy, ...(state.v2.importedLegacyEntries ?? [])].some(e => e.id === id)) return write(state, state.v2.entries, [...state.v2.deletedLegacyIds, id]);
-  return write(state, state.v2.entries.filter(e => e.id !== id));
+  return write(state, state.v2.entries.filter(e => e.id !== id), [...state.v2.deletedLegacyIds, id]);
 }
 
 /** Visible-entry snapshots only. Source tombstones never delete destination data. */

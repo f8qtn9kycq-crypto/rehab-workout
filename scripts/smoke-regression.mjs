@@ -41,6 +41,7 @@ const files = {
   mobileNav: 'src/components/MobileBottomNav.tsx',
   desktopNav: 'src/components/DesktopNav.tsx',
   onboardingFlow: 'src/components/OnboardingFlow.tsx',
+  practiceCategoryLinks: 'src/components/PracticeCategoryLinks.tsx',
   weeklyRoutineBuilder: 'src/components/WeeklyRoutineBuilder.tsx',
   educationPage: 'src/pages/EducationPage.tsx',
   localeEn: 'src/locales/en.js',
@@ -328,10 +329,26 @@ section('first-run onboarding stays focused on safe start basics', () => {
   const zhOnboarding = source.localeZh.match(/onboarding:\s*\{[\s\S]*?\n  \},/)?.[0] ?? '';
 
   assertIncludes(source.onboardingFlow, '<ol', 'onboarding presents the original ordered steps');
+  assertIncludes(source.onboardingFlow, 'headingId="onboarding-practice-options"', 'new users can choose a practice without assessing first');
+  assertIncludes(source.assessmentPage, 'headingId="assessment-practice-options"', 'assessment has a visible browse exit');
+  for (const path of ['purpose=rehab', 'purpose=strength', 'href="/breathing/index.html"']) {
+    assertIncludes(source.practiceCategoryLinks, path, 'existing practice destination');
+  }
+  if (/safeSetItem|localStorage|\/session\//.test(source.practiceCategoryLinks)) fail('practice browse must not write or open a session');
+  for (const icon of ['HeartPulse', 'Dumbbell', 'Wind']) {
+    const decorative = `<${icon} size={18} aria-hidden="true" />`;
+    assertIncludes(source.practiceCategoryLinks, decorative, 'browse uses the same decorative icon as Home');
+    assertIncludes(source.homePage, decorative, 'Home uses the same decorative icon as onboarding and assessment');
+  }
+
+
   assertIncludes(source.onboardingFlow, "navigate('/safety')", 'onboarding starts with safety');
   assertIncludes(source.onboardingFlow, "t('onboarding.steps')", 'steps remain localized');
   if (source.onboardingFlow.includes('BodyAreaSelector')) fail('onboarding should not require an early body-area choice');
-  assertIncludes(source.safetyGate, "t('safety.whyBody')", 'safety explains why questions are required');
+  assertIncludes(source.redFlagChecklist, "t('safety.whyBody')", 'safety disclosure explains why questions are required');
+  assertIncludes(source.redFlagChecklist, "t('safety.fullDetails')", 'full warning copy has a visible disclosure');
+  assertIncludes(source.redFlagChecklist, 'aria-describedby={`${flag.id}-description`}', 'checkboxes retain exact described-by reference');
+  assertIncludes(source.redFlagChecklist, 'id={`${flag.id}-description`}', 'exact explanation labels keep the IDs');
   assertIncludes(source.sessionPage, 'isSafetyGateCurrentForToday(safety)', 'session checks current safety');
   assertIncludes(englishOnboarding, 'Start safety check', 'English single CTA');
   assertIncludes(zhOnboarding, '開始安全確認', 'zh-TW single CTA');
@@ -353,9 +370,11 @@ section('routine builder and education pages remain reachable', () => {
   assertIncludes(source.mobileNav, "to: '/routine'", 'routine reachable from mobile More');
   assertIncludes(source.desktopNav, "to: '/routine'", 'routine reachable on desktop');
   if (source.homePage.includes('WeeklyRoutineBuilder') || source.homePage.includes('home.summaryLabel')) fail('home must not render routine or summary clutter');
-  if ((source.homePage.match(/to=\{nextAction.href\}/g) ?? []).length !== 1) fail('home must keep exactly one primary next-action link');
-  assertIncludes(source.homePage, 'to="/logs/new"', 'retrospective Quick Log is reachable directly from Today');
-  assertIncludes(source.homePage, "t('home.quickLogHint')", 'Quick Log explains record-only boundary');
+  if ((source.homePage.match(/to=\{next.to\}/g) ?? []).length !== 1) fail('home must keep exactly one primary Today link');
+  if (source.homePage.includes('to="/logs/new"')) fail('retrospective Quick Log belongs in Records');
+  assertIncludes(source.homePage, 'href="/breathing/index.html"', 'breathing is a Today practice shortcut');
+  assertIncludes(source.homePage, 'to="/exercises?mode=all&bodyArea=all&purpose=rehab"', 'rehab directly opens existing browse results');
+  assertIncludes(source.homePage, 'to="/exercises?mode=all&bodyArea=all&purpose=strength"', 'strength directly opens existing browse results');
   assertMatch(source.homePage, /<details[^>]*>[\s\S]*<ActivityTracking[^\n]*\/>[\s\S]*<\/details>/, 'activity form stays behind native disclosure');
   assertIncludes(source.weeklyRoutineBuilder, 'weeklyRoutines', 'routine definitions');
   assertIncludes(source.weeklyRoutineBuilder, "to={`/session/${exercise.id}`}", 'routine starts existing session route');

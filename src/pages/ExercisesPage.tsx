@@ -1,6 +1,6 @@
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, parseExerciseTaxonomy } from '../utils/exerciseTaxonomy';
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import ExerciseCard from '../components/ExerciseCard';
 import { REHAB_DISCOVERY_GROUPS } from '../data/exercisePurposes';
 import { getExercisePurposeInfo, matchesExerciseDiscovery, parseExercisePurpose } from '../utils/exerciseDiscovery';
@@ -21,6 +21,17 @@ import { shouldStopForPain, shouldUseRecoveryMode } from '../utils/painRules';
 import { getRecommendedExercises } from '../utils/recommendationEngine';
 
 const validEquipment = EQUIPMENT_OPTIONS.map((item) => item.id);
+const libraryTopics = [
+  { id: 'breath', target: '/breathing/index.html', module: true },
+  { id: 'calf', target: '/calf-self-massage-guide.html', module: true },
+  ...(['shoulder', 'hip', 'knee', 'ankle'] as const).map(id => ({
+    id, target: `/exercises?mode=all&bodyArea=${id}`, module: false,
+  })),
+  { id: 'core', target: '/exercises?mode=all&bodyArea=all&purpose=strength&group=core', module: false },
+  { id: 'strength', target: '/exercises?mode=all&bodyArea=all&purpose=strength', module: false },
+] as const;
+const libraryFilterParams = ['mode', 'bodyArea', 'favorites', 'purpose', 'q', 'group', 'pattern', 'function'];
+const topicClass = 'focus-ring flex min-h-11 min-w-0 items-center rounded-lg border border-calm-200 bg-white px-3 py-2 font-bold text-calm-800 hover:bg-calm-50';
 const deprecatedFilterParams = ['type', 'level', 'equipment', 'noEquipment', 'duration', 'painSensitive'];
 
 function getBodyAreaParam(value: string | null): BodyArea | 'all' {
@@ -81,6 +92,15 @@ export default function ExercisesPage() {
     return () => { window.removeEventListener('rehab:favorites', refresh); window.removeEventListener('storage', refresh); };
   }, []);
   const [searchParams, setSearchParams] = useSearchParams();
+  const showTopicIndex = !libraryFilterParams.some(key => searchParams.has(key));
+  const previousTopicIndex = useRef(showTopicIndex);
+  const libraryTitleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (previousTopicIndex.current !== showTopicIndex) {
+      previousTopicIndex.current = showTopicIndex;
+      libraryTitleRef.current?.focus();
+    }
+  }, [showTopicIndex]);
   const favoritesOnly = searchParams.get('favorites') === '1';
   const purpose = parseExercisePurpose(searchParams.get('purpose'));
   const query = searchParams.get('q') ?? '';
@@ -219,6 +239,15 @@ export default function ExercisesPage() {
     });
   }
 
+  const topicBodyArea = getBodyAreaParam(searchParams.get('bodyArea'));
+  const resultsTopic = topicBodyArea !== 'all'
+    ? t(`discovery.bodyAreas.${topicBodyArea}`)
+    : purpose === 'strength'
+      ? taxonomy.strengthGroup === 'all' ? t('libraryTopics.strength') : t(`taxonomy.groups.${taxonomy.strengthGroup}`)
+      : purpose === 'rehab' ? t('discovery.purposes.rehab') : null;
+  const showCalfShortcut = purpose === 'rehab' && filters.mode === 'all'
+    && filters.bodyArea === 'all' && !query.trim() && taxonomy.rehabFunction === 'all' && !favoritesOnly;
+
   const emptyMessage = (() => {
     if (showHighPainWarning) return t('exercises.painStopEmpty');
     if (filters.mode === 'recommended' && !assessment && filters.bodyArea === 'all') {
@@ -233,10 +262,28 @@ export default function ExercisesPage() {
   return (
     <div className="page space-y-5">
       <div>
-        <h1 className="text-3xl font-bold text-ink">{t('exercises.title')}</h1>
-        <p className="mt-2 text-slate-600">{t('exercises.subtitle')}</p>
+        <h1 ref={libraryTitleRef} tabIndex={-1} className="text-3xl font-bold text-ink">{t('exercises.title')}{resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
+        {!showTopicIndex && <Link to="/exercises" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('libraryTopics.back')}</Link>}
       </div>
-      {filters.mode === 'recommended' && assessment?.bodyArea ? (
+      {showTopicIndex && (
+        <section className="space-y-3" aria-labelledby="library-topics-title">
+          <h2 id="library-topics-title" className="text-lg font-bold text-ink">{t('libraryTopics.title')}</h2>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {libraryTopics.map(({ id, target, module }) => (
+              <li key={id} className="min-w-0">
+                {module ? <a href={target} className={topicClass}>{t(`libraryTopics.${id}`)}</a>
+                  : <Link to={target} className={topicClass}>{t(`libraryTopics.${id}`)}</Link>}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link to="/exercises?mode=recommended" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('exercises.recommendedMode')}</Link>
+            <Link to="/exercises?mode=all&bodyArea=all" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('libraryTopics.browseAll')}</Link>
+            <Link to="/exercises?mode=all&bodyArea=all&favorites=1" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('favorites.show')}</Link>
+          </div>
+        </section>
+      )}
+      {!showTopicIndex && filters.mode === 'recommended' && assessment?.bodyArea ? (
         <section className="rounded-lg border border-calm-100 bg-calm-50 p-4" aria-labelledby="starting-choices-title">
           <h2 id="starting-choices-title" className="text-lg font-bold text-calm-800">{t('exercises.startingTitle')}</h2>
           <p className="mt-1 text-sm leading-6 text-calm-700">
@@ -249,6 +296,14 @@ export default function ExercisesPage() {
           {t('exercises.painStopEmpty')}
         </div>
       ) : null}
+      {showCalfShortcut && (
+        <a href="/calf-self-massage-guide.html" className="focus-ring inline-flex min-h-11 items-center rounded-lg border border-calm-200 bg-white px-3 py-2 font-bold text-calm-800">
+          {t('libraryTopics.calf')}
+        </a>
+      )}
+      {!showTopicIndex && <>
+      <details className="card p-3">
+        <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>
       <div className="space-y-2">
         <button type="button" aria-pressed={favoritesOnly} onClick={() => { const next = !favoritesOnly; const params = new URLSearchParams(searchParams); if (next) params.set('favorites', '1'); else params.delete('favorites'); setSearchParams(params, { replace: true }); }} className="focus-ring min-h-11 rounded-md border border-calm-700 px-4 py-2 font-bold text-calm-800">{t(favoritesOnly ? 'favorites.showAll' : 'favorites.show')}</button>
         <p className="text-sm leading-6">{t('favorites.hint')}</p>
@@ -257,6 +312,7 @@ export default function ExercisesPage() {
       <ExerciseFilter filters={filters} availability={availability} onChange={handleFilterChange}
         taxonomy={taxonomy} onTaxonomyChange={value => handleFilterChange(filters, { purpose, query, taxonomy: value })}
         purpose={purpose} query={query} onDiscoveryChange={handleDiscoveryChange} onClear={clearExerciseFilters} />
+      </details>
       {resultGroups.filter(group => group.exercises.length > 0).map(group => <section key={group.id} className="space-y-3" aria-label={group.id === 'all' ? t('exercises.title') : t(`discovery.groups.${group.id}`)}>
         {group.id !== 'all' && <h2 className="text-xl font-bold text-ink">{t(`discovery.groups.${group.id}`)}</h2>}
         {group.id === 'care' && <p className="text-sm leading-6 text-slate-600">{t('discovery.careHint')}</p>}
@@ -307,6 +363,7 @@ export default function ExercisesPage() {
       ) : !discoveryEmpty && filtered.length === 0 ? (
         <div className="card p-5 text-slate-600">{emptyMessage}</div>
       ) : null}
+      </>}
     </div>
   );
 }

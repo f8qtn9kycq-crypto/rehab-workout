@@ -189,6 +189,12 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
     navigate('/logs');
   }
 
+  function addBodyResponse(): void {
+    if (!savedLog) return;
+    const search = new URLSearchParams({ source: 'guided-training', linkedRecordId: `training:${savedLog.id}`, label: exercise.title });
+    navigate(`/logs/body-response?${search.toString()}`);
+  }
+
   function openExitDialog(trigger: HTMLButtonElement | null): void {
     lastExitTriggerRef.current = trigger;
     setExitDialogOpen(true);
@@ -374,6 +380,9 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
           ) : null}
           <SavedRoutineReturnLink exerciseId={exercise.id} />
           <div>
+            <button type="button" onClick={addBodyResponse} className="focus-ring mb-2 min-h-12 w-full rounded-md border border-calm-600 px-4 py-3 font-bold text-calm-800">
+              {t('session.savedAddBodyResponse')}
+            </button>
             <button
               type="button"
               onClick={needsOutcomeCheckIn ? addOutcomeNow : returnHome}

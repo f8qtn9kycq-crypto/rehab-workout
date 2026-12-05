@@ -19,7 +19,7 @@ assert.doesNotMatch(todayView, /最近七天|recent-rhythm/);
 assert.match(app.slice(app.indexOf('function history(){'), app.indexOf('function render()')), /最近七天[\s\S]*\$\{week\(\)\}/);
 assert.match(app, /label:'坐',indices:\[4\][\s\S]*label:'躺',indices:\[\.\.\.supineVariants,0\][\s\S]*label:'跪',indices:\[1,2\]/);
 assert.match(app, /class="posture-glyph"[^>]+fill="currentColor" aria-hidden="true" focusable="false"/);
-assert.match(app, /<h3 id="posture-\$\{group\.id\}">\$\{postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
+assert.match(app, /<h3 id="posture-\$\{group\.id\}">\$\{simplePicker\?\x27\x27:postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
 assert.match(app, /器材：\$\{m\.equipment\}/);
 assert.match(todayView, /id="open-practice-picker" aria-haspopup="dialog" aria-controls="practice-picker"/);
 assert.match(todayView, /id="single-practices" tabindex="-1"/);
@@ -27,6 +27,9 @@ assert.match(html, /<dialog id="practice-picker" aria-labelledby="practice-picke
 assert.match(app, /pickerShortNames=\[[^\]]*90\/90 小腿放椅上','90\/90 腳踩牆'\]/);
 assert.match(app, /const frame=illustrations\[i\]\.frames\[0\]/);
 assert.match(app, /src="\$\{assetUrl\(frame\.webp\|\|frame\.file\)\}" width="40" height="26" decoding="async" alt=""/);
+assert.match(app, /simplePicker=pickerMode==='simple', imagePicker=pickerMode==='images'/);
+assert.match(app, /simplePicker&&i===5\?'90\/90 椅上支撐'/);
+assert.match(app, /\$\{simplePicker\?pickerDetailImage\(i\):''\}/);
 assert.match(app, /data-picker-move="\$\{i\}"/);
 assert.match(app, /closePracticePicker\(false\)/);
 assert.match(todayView, /class="hero practice-entry"[\s\S]*<h1 id="practice-entry-title">感受每一次呼吸。<\/h1>[\s\S]*class="hero-art" aria-hidden="true"><div class="orb"/);

@@ -149,17 +149,18 @@ function postureGlyph(id){
  return `<svg class="posture-glyph" width="36" height="30" viewBox="-3 -2 38 32" fill="currentColor" aria-hidden="true" focusable="false">${postureGlyphs[id]}</svg>`;
 }
 const pickerShortNames=['側躺滾動','四足跪滑動','跪姿推牆','仰躺呼吸','坐姿呼吸','90/90 小腿放椅上','90/90 腳踩牆'];
-const textOnlyPicker=new URLSearchParams(window.location.search).get('picker')!=='images';
+const pickerMode=new URLSearchParams(window.location.search).get('picker');
+const simplePicker=pickerMode==='simple', imagePicker=pickerMode==='images';
 function pickerRow(i){
  const m=moves[i];
  const frame=illustrations[i].frames[0];
- const label=textOnlyPicker?m.name:pickerShortNames[i];
- const image=textOnlyPicker?'':`<img class="picker-thumb" src="${assetUrl(frame.webp||frame.file)}" width="40" height="26" decoding="async" alt="">`;
+ const label=simplePicker&&i===5?'90/90 椅上支撐':simplePicker||imagePicker?pickerShortNames[i]:m.name;
+ const image=!imagePicker?'':`<img class="picker-thumb" src="${assetUrl(frame.webp||frame.file)}" width="40" height="26" decoding="async" alt="">`;
  const accessible=label===m.name?m.name:`${label}，${m.name}`;
- return `<li><button type="button" data-picker-move="${i}" aria-label="${esc(accessible)}">${image}<span class="picker-name">${label}</span><span class="picker-arrow" aria-hidden="true">›</span></button></li>`;
+ return `<li><button type="button" data-picker-move="${i}" aria-label="${esc(accessible)}">${image}<span class="picker-name">${label}</span>${simplePicker?'':'<span class="picker-arrow" aria-hidden="true">›</span>'}</button></li>`;
 }
 function postureList(){
- return `<div class="picker-groups">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`).join('')}</div>`;
+ return `<div class="picker-groups${simplePicker?' picker-simple':''}">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${simplePicker?'':postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`).join('')}</div>`;
 }
 let pickerTrigger=null, pickerMove=null;
 function showPracticePicker(trigger){
@@ -172,11 +173,15 @@ function showPracticePicker(trigger){
  dlg.showModal();
  $('#practice-picker-title').focus();
 }
+function pickerDetailImage(i){
+ const f=illustrations[i].frames[0];
+ return `<picture class="picker-detail-image">${f.webp?`<source type="image/webp" srcset="${assetUrl(f.webp)}">`:''}<img src="${assetUrl(f.file)}" width="${f.width}" height="${f.height}" alt="${esc(f.alt)}" decoding="async"></picture>`;
+}
 function pickPractice(i){
  const m=moves[i];if(!m)return;
  pickerMove=i;
  $('#practice-picker-title').textContent=m.name;
- $('#practice-picker-content').innerHTML=`<div class="picker-detail"><p>器材：${m.equipment}</p><div class="picker-detail-actions"><button type="button" data-detail="${i}">圖解</button><button type="button" class="primary" data-practice="${i}">開始</button></div><button type="button" class="text-btn" id="practice-picker-back">返回動作清單</button></div>`;
+ $('#practice-picker-content').innerHTML=`<div class="picker-detail">${simplePicker?pickerDetailImage(i):''}<p>器材：${m.equipment}</p><div class="picker-detail-actions"><button type="button" data-detail="${i}">圖解</button><button type="button" class="primary" data-practice="${i}">開始</button></div><button type="button" class="text-btn" id="practice-picker-back">返回動作清單</button></div>`;
  $('#practice-picker-title').focus();
 }
 function backToPracticeList(){

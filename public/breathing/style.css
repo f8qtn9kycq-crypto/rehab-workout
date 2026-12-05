@@ -14,16 +14,22 @@
 .figure-visual,#figure-canvas{position:relative;width:100%;aspect-ratio:640/420;background:#f6f7f2;overflow:hidden}.figure-visual picture,#figure-canvas picture{display:block;width:100%;height:100%}.figure-visual img,#figure-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain}.motion-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.motion-overlay path:not([d^="M1 1"]){fill:none;stroke:#214d45;stroke-width:5;stroke-linecap:round}.equipment-overlay>rect{fill:#fff;fill-opacity:.94;stroke:#cbd5c8;stroke-width:3}.equipment-overlay .thigh{stroke:#46524e;stroke-width:7}.equipment-overlay .roller rect{fill:#c6904d;stroke:#805f33;stroke-width:3}.equipment-overlay .roller ellipse{fill:#e1b06a;stroke:#805f33;stroke-width:3}#figure-motion{position:absolute;inset:0;pointer-events:none}#figure-stage.is-zoomed #figure-canvas{width:200%}#figure-stage.is-zoomed #figure-image{width:100%;max-height:none}
 .rehab-home{display:inline-flex;min-height:44px;align-items:center;font-size:.8rem;font-weight:700;white-space:nowrap}.body-response-link{display:inline-flex;min-height:44px;align-items:center;font-weight:700}@media(max-width:760px){.rehab-home{font-size:.72rem}.top-note{display:none}}
 
-/* Keep choices before secondary context and let buttons wrap at narrow widths. */
-.practice-entry h1{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:8px}
-.practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.practice-entry-actions>*{min-width:0;min-height:48px;text-align:center}
+/* The practice action stays above the optional history overview. */
+.practice-entry{padding:14px 16px}
+.practice-entry h1{font-size:clamp(1.65rem,4vw,2.35rem);margin:0 0 4px}
+.practice-entry p{margin:4px 0;line-height:1.5}
+.choose-practice{display:inline-flex;min-height:44px;align-items:center;justify-content:center;margin-top:8px;padding:6px 12px;border-radius:10px;font-weight:700;text-decoration:none}
+.practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.practice-entry-actions>*{min-width:0;min-height:44px;text-align:center}
+.practice-rhythm{margin-top:10px;padding:0 12px}
+.practice-rhythm summary{display:flex;min-height:48px;align-items:center;gap:8px;cursor:pointer}
+.practice-rhythm summary::-webkit-details-marker{display:none}
+.practice-rhythm summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);flex:none;margin:0 3px 0 0}
+.practice-rhythm[open] summary::before{transform:rotate(45deg)}
+.practice-rhythm summary .muted{margin-left:auto}
+.rhythm-expanded{padding-bottom:8px}
 #single-practices{scroll-margin-top:12px}
-.practice-insights{grid-template-columns:1fr 1fr}
-.practice-insights .hero{min-height:0}
-.practice-insights .hero h2{color:#fff;margin:0}
-@media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}.practice-insights{grid-template-columns:1fr}}
-
+@media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}}
 
 .posture-list{display:grid;gap:12px;margin:12px 0}
 .posture-group{min-width:0;padding:14px}

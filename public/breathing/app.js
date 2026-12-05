@@ -156,10 +156,20 @@ function postureList(){
  return `<div class="posture-list">${postureGroups.map(group=>`<section class="card posture-group" aria-labelledby="posture-${group.id}"><h2 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}${group.indices.length>1?` <span class="small muted">（${group.indices.length} 種）</span>`:''}</span></h2><ul>${group.indices.map(postureRow).join('')}</ul></section>`).join('')}</div>`;
 }
 function today(){
- const resume=draft
+ const action=draft
   ? '<p class="note">保留了上次未結束的進度。續練前仍需重新確認身體狀況。</p><div class="practice-entry-actions"><button class="primary" id="begin">確認狀況，繼續上次</button><button class="text-btn" id="finish-draft">結束上次練習並補記</button></div>'
-  : '';
- return `<section class="card practice-entry" aria-labelledby="practice-entry-title"><h1 id="practice-entry-title">呼吸練習</h1><p class="muted">依姿勢選動作。開始前會確認身體狀況。</p>${resume}</section><div id="single-practices" tabindex="-1">${postureList()}</div><div class="two-col practice-insights"><aside class="card"><span class="eyebrow">YOUR RHYTHM / 最近七天</span><h2>每一種狀態，都值得記下</h2>${week()}<p class="small muted">${logs.filter(l=>l.date===dateKey()).length?'今天已有紀錄。休息也可以，不必補做。':'今天還沒有紀錄。練習或休息，由身體決定。'}</p><button class="text-btn" data-tab="history">查看我的紀錄</button></aside><section class="hero"><div class="hero-copy"><div class="eyebrow">DAILY PRACTICE / 日常練習</div><h2>慢一點，<br>感受每一次呼吸。</h2><p>把影片變成隨手可用的練習筆記。<br>看懂動作，再跟著自己的節奏做。</p></div><div class="hero-art" aria-hidden="true"><div class="orb"><span>慢慢來</span></div><div class="art-note">以舒適為先 · 不必趕進度</div></div></section></div>${footer()}`;
+  : '<a class="primary choose-practice" href="#single-practices">選一項練習</a>';
+ const todayStatus=logs.some(log=>log.date===dateKey())?'今天已有紀錄':'今天尚未記錄';
+ return `<section class="card practice-entry" aria-labelledby="practice-entry-title">
+  <h1 id="practice-entry-title">日常練習</h1>
+  <p class="small muted">依姿勢選動作，開始前會確認身體狀況。</p>
+  ${action}
+ </section>
+ <details class="card practice-rhythm" id="recent-rhythm">
+  <summary><strong>最近七天</strong><span class="small muted">${todayStatus}</span></summary>
+  <div class="rhythm-expanded">${week()}<button class="text-btn" data-tab="history">查看我的紀錄</button></div>
+ </details>
+ <div id="single-practices" tabindex="-1">${postureList()}</div>${footer()}`;
 }
 function sourceLinks(m){return m.officialSources?.length?`<p class="small source-list">文字來源：${m.officialSources.map(source=>`<a href="${source.url}" target="_blank" rel="noopener noreferrer">${source.label}</a>`).join(' · ')}</p>`:'';}
 function videoButton(m,index,extraClass=''){if(m.sourceVideo){const chinese=['f4ehQ7dtsIs','5OUMtx7jevA'].includes(m.sourceVideo.id);return `<button class="${extraClass}" data-video="${index}">▶ ${chinese?'中文':'參考'}影片 ${Math.floor(m.sourceVideo.start/60)}:${String(m.sourceVideo.start%60).padStart(2,'0')}</button>`;}if(Number.isInteger(m.time))return `<button class="${extraClass}" data-video="${index}">▶ 原影片 ${Math.floor(m.time/60)}:${String(m.time%60).padStart(2,'0')} 示範</button>`;return '';}

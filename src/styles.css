@@ -153,6 +153,10 @@ button,
   }
 }
 
+@media (max-width: 374px) {
+  .page.safety-page { padding: 12px 10px var(--mobile-page-padding-bottom); }
+}
+
 .card {
   border: 1px solid #e2e8f0;
   border-radius: 8px;

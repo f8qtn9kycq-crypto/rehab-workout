@@ -110,3 +110,6 @@ assert.equal((app.match(/\$\{guideReferences\(m,i\)\}/g) ?? []).length, 2);
 
 assert.match(app, /kind:'一分鐘跟練',id:'5OUMtx7jevA',start:158/);
 assert.doesNotMatch(app, /原有參考/);
+
+assert.doesNotMatch(app, /原影片|原有參考/);
+assert.match(app, /data-video="\$\{index\}">▶ \$\{m.name\}/);

@@ -207,15 +207,14 @@ function today(){
 function sourceLinks(m){
  return m.officialSources?.length?`<p class="small source-list"><strong>文字來源：</strong>${m.officialSources.map(source=>`<a href="${source.url}" target="_blank" rel="noopener noreferrer">${source.label}</a>`).join(' · ')}</p>`:'';
 }
-function videoButton(m,index,extraClass=''){if(m.sourceVideo){const chinese=['f4ehQ7dtsIs','5OUMtx7jevA'].includes(m.sourceVideo.id);return `<button class="${extraClass}" data-video="${index}">▶ ${chinese?'中文':'參考'}影片 ${Math.floor(m.sourceVideo.start/60)}:${String(m.sourceVideo.start%60).padStart(2,'0')}</button>`;}if(Number.isInteger(m.time))return `<button class="${extraClass}" data-video="${index}">▶ 原影片 ${Math.floor(m.time/60)}:${String(m.time%60).padStart(2,'0')} 示範</button>`;return '';}
-function guideVideoButton(m,index){
+function videoButton(m,index,extraClass=''){
  const start=m.sourceVideo?.start??m.time;
  if(!Number.isInteger(start))return '';
- return `<button type="button" data-video="${index}">▶ 示範影片 ${Math.floor(start/60)}:${String(start%60).padStart(2,'0')}</button>`;
+ return `<button type="button" class="${extraClass}" data-video="${index}">▶ ${m.name} ${Math.floor(start/60)}:${String(start%60).padStart(2,'0')}</button>`;
 }
 function supplementalVideoList(m,index){if(!m.supplementalVideos?.length)return '';const buttons=m.supplementalVideos.map((video,videoIndex)=>`<button data-supplemental-video="${index}:${videoIndex}">▶ ${video.kind} ${Math.floor(video.start/60)}:${String(video.start%60).padStart(2,'0')}</button>`).join('');if(m.supplementalVideos.length===1)return buttons;return `<details class="video-sources"><summary>其他專業影片（${m.supplementalVideos.length}）</summary><div class="source-video-list">${buttons}</div></details>`;}
 function guideReferences(m,index){
- const video=guideVideoButton(m,index);
+ const video=videoButton(m,index);
  const reference=m.referenceVideo?`<button type="button" data-reference-video="${index}">▶ 姿勢參考影片 ${m.referenceVideo.duration}</button>`:'';
  const supplementary=supplementalVideoList(m,index);
  const caution=m.referenceVideo?'<p class="small muted">參考影片只協助辨識側躺與腿部位置，不表示兩支影片的目的或操作完全相同。</p>':'';
@@ -249,7 +248,7 @@ function finish(reason=''){session.paused=true;session.stoppedEarly=session.kind
 function exportLogs(data=logs){const blob=new Blob([JSON.stringify({version:1,sourceVideo:VIDEO,exportedAt:new Date().toISOString(),logs:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`日常練習-${dateKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function save(){if(after===null)return;const record={...session,date:dateKey(),endedAt:new Date().toISOString(),painAfter:after,notes:$('#notes').value.trim()};let next=[...logs.filter(l=>l.id!==record.id),record];try{const latest=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(latest)||latest.some(l=>!l||typeof l.id!=='string')||(latest.length>=MAX_BREATHING_LOGS&&!latest.some(l=>l.id===record.id)))throw new Error('invalid stored logs');next=[...latest.filter(l=>l.id!==record.id),record];localStorage.setItem(KEY,JSON.stringify(next));}catch{$('#save-error').innerHTML='<p class="note warning">儲存失敗，進度仍保留在畫面。請匯出備份，或釋放空間後再按儲存。</p><button id="export-pending">匯出含這次紀錄的備份</button>';$('#export-pending').onclick=()=>exportLogs(next);return;}logs=next;try{const stored=JSON.parse(localStorage.getItem(DRAFT)||'null');if(stored?.id===record.id)localStorage.removeItem(DRAFT);}catch{}session=null;draft=null;if(releaseSessionLock){releaseSessionLock();releaseSessionLock=null;}view='history';render();window.scrollTo(0,0);notify('已儲存。今天的練習到這裡就好。');}
 function showVideo({id,title,start=0,end=null},trigger){videoTrigger=trigger;if(session&&view==='session'){session.paused=true;persistDraft();updateCounter();}$('#video-title').textContent=title;$('#video-link').href=`https://www.youtube.com/watch?v=${id}${start?`&t=${start}s`:''}`;$('#video-frame').innerHTML=`<iframe title="${esc(title)}" src="https://www.youtube-nocookie.com/embed/${id}?${start?`start=${start}&`:''}${end?`end=${end}&`:''}playsinline=1&rel=0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;$('#video-dialog').showModal();$('#close-video').focus();}
-function openVideo(index,trigger){const m=index==='all'?null:moves[Number(index)],video=m?.sourceVideo;if(video){showVideo({id:video.id,title:video.title,start:video.start,end:video.end},trigger);return;}showVideo({id:VIDEO,title:m?m.name+'｜原影片示範':'CYFIT 兆佑｜完整原影片',start:m?.time||0,end:m?.end||null},trigger);}
+function openVideo(index,trigger){const m=index==='all'?null:moves[Number(index)],video=m?.sourceVideo;if(video){showVideo({id:video.id,title:video.title,start:video.start,end:video.end},trigger);return;}showVideo({id:VIDEO,title:m?m.name+'｜動作示範':'側躺前後滾動／四足跪對側滑動／跪姿推牆呼吸',start:m?.time||0,end:m?.end||null},trigger);}
 function openSupplementalVideo(value,trigger){const [moveIndex,videoIndex]=value.split(':').map(Number),video=moves[moveIndex]?.supplementalVideos?.[videoIndex];if(video)showVideo(video,trigger);}
 function openReferenceVideo(index,trigger){const m=moves[Number(index)],ref=m?.referenceVideo;if(!ref)return;showVideo({id:ref.id,title:`${m.name}｜姿勢參考影片`},trigger);}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-supplemental-video]');if(!b||b.disabled)return;e.stopImmediatePropagation();openSupplementalVideo(b.dataset.supplementalVideo,b);},true);

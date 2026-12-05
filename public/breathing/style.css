@@ -57,3 +57,9 @@
 .inline-postures .picker-group h3{margin:0 0 5px}
 .inline-postures .picker-group li+li{margin-top:5px}
 @media(max-width:375px){.inline-postures,.inline-postures .posture-left{gap:8px}.inline-postures .picker-group{padding:7px}.inline-postures [data-picker-move]{padding-inline:6px;font-size:.81rem}.inline-postures .picker-thumb{width:28px;height:20px}}
+
+/* Opt-in side-by-side comparison: same groups, less visible labeling. */
+.inline-postures.compact-image-postures .picker-thumb{width:32px;height:24px}
+.inline-postures.compact-image-postures .picker-group{padding:7px}
+.inline-postures.compact-image-postures [data-picker-move]{gap:5px;padding-inline:6px}
+@media(max-width:350px){.inline-postures.compact-image-postures .picker-thumb{width:28px;height:22px}}

@@ -151,21 +151,22 @@ function postureGlyph(id){
 }
 const pickerShortNames=['側躺滾動','四足跪滑動','跪姿推牆','仰躺呼吸','坐姿呼吸','90/90 小腿放椅上','90/90 腳踩牆'];
 const pickerMode=new URLSearchParams(window.location.search).get('picker');
-const imagePicker=pickerMode==='images';
+const compactImagePicker=pickerMode==='compact-image';
+const imagePicker=pickerMode==='images'||compactImagePicker;
 function pickerRow(i){
  const m=moves[i];
  const frame=illustrations[i].frames[0];
- const label=imagePicker?pickerShortNames[i]:m.name;
+ const label=compactImagePicker&&i===5?'90/90 椅上':imagePicker?pickerShortNames[i]:m.name;
  const image=!imagePicker?'':`<img class="picker-thumb" src="${assetUrl(frame.webp||frame.file)}" width="40" height="26" decoding="async" alt="">`;
  const accessible=label===m.name?m.name:`${label}，${m.name}`;
- return `<li><button type="button" data-picker-move="${i}" aria-label="${esc(accessible)}" aria-haspopup="dialog" aria-controls="practice-picker">${image}<span class="picker-name">${label}</span><span class="picker-arrow" aria-hidden="true">›</span></button></li>`;
+ return `<li><button type="button" data-picker-move="${i}" aria-label="${esc(accessible)}" aria-haspopup="dialog" aria-controls="practice-picker">${image}<span class="picker-name">${label}</span>${compactImagePicker?'':'<span class="picker-arrow" aria-hidden="true">›</span>'}</button></li>`;
 }
 function postureBlock(group){
- return `<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`;
+ return `<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}"${compactImagePicker?' class="sr-only"':''}>${compactImagePicker?'':postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`;
 }
 function postureList(){
  const [seated,lying,kneeling]=postureGroups;
- return `<div class="inline-postures" role="region" aria-label="依姿勢找動作"><div class="posture-left">${postureBlock(seated)}${postureBlock(kneeling)}</div><div class="posture-right">${postureBlock(lying)}</div></div>`;
+ return `<div class="inline-postures${compactImagePicker?' compact-image-postures':''}" role="region" aria-label="依姿勢找動作"><div class="posture-left">${postureBlock(seated)}${postureBlock(kneeling)}</div><div class="posture-right">${postureBlock(lying)}</div></div>`;
 }
 let pickerTrigger=null;
 function pickerDetailImage(i){

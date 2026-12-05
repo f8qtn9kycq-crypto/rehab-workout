@@ -202,8 +202,7 @@ function today(){
  return `<section class="hero practice-entry" aria-labelledby="practice-entry-title">
   <div class="hero-copy">
    <div class="eyebrow">DAILY PRACTICE / 日常練習</div>
-   <h1 id="practice-entry-title">慢一點，<br>感受每一次呼吸。</h1>
-   <p>把影片變成隨手可用的練習筆記。<br>看懂動作，再跟著自己的節奏做。</p>
+   <h1 id="practice-entry-title">感受每一次呼吸。</h1>
   </div>
   <div class="hero-art" aria-hidden="true"><div class="orb"><span>慢慢來</span></div></div>
  </section>

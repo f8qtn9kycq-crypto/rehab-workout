@@ -148,8 +148,18 @@ const postureGlyphs={
 function postureGlyph(id){
  return `<svg class="posture-glyph" width="36" height="30" viewBox="-3 -2 38 32" fill="currentColor" aria-hidden="true" focusable="false">${postureGlyphs[id]}</svg>`;
 }
+const pickerShortNames=['側躺滾動','四足跪滑動','跪姿推牆','仰躺呼吸','坐姿呼吸','90/90 小腿放椅上','90/90 腳踩牆'];
+const textOnlyPicker=new URLSearchParams(window.location.search).get('picker')!=='images';
+function pickerRow(i){
+ const m=moves[i];
+ const frame=illustrations[i].frames[0];
+ const label=textOnlyPicker?m.name:pickerShortNames[i];
+ const image=textOnlyPicker?'':`<img class="picker-thumb" src="${assetUrl(frame.webp||frame.file)}" width="40" height="26" decoding="async" alt="">`;
+ const accessible=label===m.name?m.name:`${label}，${m.name}`;
+ return `<li><button type="button" data-picker-move="${i}" aria-label="${esc(accessible)}">${image}<span class="picker-name">${label}</span><span class="picker-arrow" aria-hidden="true">›</span></button></li>`;
+}
 function postureList(){
- return `<div class="picker-groups">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(i=>`<li><button type="button" data-picker-move="${i}">${moves[i].name}<span aria-hidden="true">›</span></button></li>`).join('')}</ul></section>`).join('')}</div>`;
+ return `<div class="picker-groups">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`).join('')}</div>`;
 }
 let pickerTrigger=null, pickerMove=null;
 function showPracticePicker(trigger){

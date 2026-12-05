@@ -41,7 +41,9 @@
 .picker-group ul{list-style:none;margin:0;padding:0}
 .picker-group li+li{margin-top:2px}
 .picker-group [data-picker-move]{display:flex;width:100%;min-height:44px;justify-content:space-between;align-items:center;gap:6px;padding:5px 9px;font-size:.88rem;line-height:1.35;text-align:left}
-.picker-group [data-picker-move] span{flex:none;font-size:1.12rem}
+.picker-group .picker-thumb{display:block;flex:none;width:40px;height:26px;object-fit:contain;border-radius:5px;background:#eef1e9}
+.picker-group .picker-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.picker-group .picker-arrow{flex:none;font-size:1.12rem}
 .picker-detail p{margin:8px 0 12px}
 .picker-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .picker-detail button{min-height:44px}

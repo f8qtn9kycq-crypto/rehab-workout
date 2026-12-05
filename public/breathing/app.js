@@ -148,31 +148,56 @@ const postureGlyphs={
 function postureGlyph(id){
  return `<svg class="posture-glyph" width="36" height="30" viewBox="-3 -2 38 32" fill="currentColor" aria-hidden="true" focusable="false">${postureGlyphs[id]}</svg>`;
 }
-function postureRow(i){
- const m=moves[i];
- return `<li class="posture-row"><div><h3>${m.name}</h3><p class="small muted">器材：${m.equipment}</p></div><div class="posture-actions"><button data-detail="${i}" aria-label="圖解：${m.name}">圖解</button><button class="primary" data-practice="${i}" aria-label="開始：${m.name}">開始</button></div></li>`;
-}
 function postureList(){
- return `<div class="posture-list">${postureGroups.map(group=>`<section class="card posture-group" aria-labelledby="posture-${group.id}"><h2 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}${group.indices.length>1?` <span class="small muted">（${group.indices.length} 種）</span>`:''}</span></h2><ul>${group.indices.map(postureRow).join('')}</ul></section>`).join('')}</div>`;
+ return `<div class="picker-groups">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(i=>`<li><button type="button" data-picker-move="${i}">${moves[i].name}<span aria-hidden="true">›</span></button></li>`).join('')}</ul></section>`).join('')}</div>`;
 }
+let pickerTrigger=null, pickerMove=null;
+function showPracticePicker(trigger){
+ if(draft)return;
+ pickerTrigger=trigger;
+ pickerMove=null;
+ const dlg=$('#practice-picker');
+ $('#practice-picker-title').textContent='選一項練習';
+ $('#practice-picker-content').innerHTML=postureList();
+ dlg.showModal();
+ $('#practice-picker-title').focus();
+}
+function pickPractice(i){
+ const m=moves[i];if(!m)return;
+ pickerMove=i;
+ $('#practice-picker-title').textContent=m.name;
+ $('#practice-picker-content').innerHTML=`<div class="picker-detail"><p>器材：${m.equipment}</p><div class="picker-detail-actions"><button type="button" data-detail="${i}">圖解</button><button type="button" class="primary" data-practice="${i}">開始</button></div><button type="button" class="text-btn" id="practice-picker-back">返回動作清單</button></div>`;
+ $('#practice-picker-title').focus();
+}
+function backToPracticeList(){
+ const previous=pickerMove;
+ pickerMove=null;
+ $('#practice-picker-title').textContent='選一項練習';
+ $('#practice-picker-content').innerHTML=postureList();
+ $(`[data-picker-move="${previous}"]`)?.focus();
+}
+function closePracticePicker(restoreFocus=true){
+ if(!restoreFocus)pickerTrigger=null;
+ const dlg=$('#practice-picker');
+ if(dlg.open)dlg.close();
+}
+$('#practice-picker').addEventListener('close',()=>{
+ const trigger=pickerTrigger;pickerTrigger=null;pickerMove=null;
+ if(trigger?.isConnected)trigger.focus();
+});
 function today(){
  const action=draft
   ? '<div class="practice-entry-actions"><button class="primary" id="begin">確認狀況，繼續上次</button><button class="text-btn" id="finish-draft">結束並補記</button></div>'
-  : '<a class="primary choose-practice" href="#single-practices">選一項練習</a>';
- const todayStatus=logs.some(log=>log.date===dateKey())?'今天已有紀錄':'今天尚未記錄';
+  : '<button type="button" class="primary choose-practice" id="open-practice-picker" aria-haspopup="dialog" aria-controls="practice-picker">選一項練習</button>';
  return `<section class="hero practice-entry" aria-labelledby="practice-entry-title">
   <div class="hero-copy">
-   <div class="eyebrow">日常練習</div>
+   <div class="eyebrow">DAILY PRACTICE / 日常練習</div>
    <h1 id="practice-entry-title">慢一點，<br>感受每一次呼吸。</h1>
-   ${action}
+   <p>把影片變成隨手可用的練習筆記。<br>看懂動作，再跟著自己的節奏做。</p>
   </div>
-  <div class="hero-art" aria-hidden="true"><div class="orb"></div></div>
+  <div class="hero-art" aria-hidden="true"><div class="orb"><span>慢慢來</span></div></div>
  </section>
- <details class="card practice-rhythm" id="recent-rhythm">
-  <summary><strong>最近七天</strong><span class="small muted">${todayStatus}</span></summary>
-  <div class="rhythm-expanded">${week()}<button class="text-btn" data-tab="history">查看我的紀錄</button></div>
- </details>
- <div id="single-practices" tabindex="-1">${postureList()}</div>${footer()}`;
+ <div class="practice-controls" id="single-practices" tabindex="-1">${action}</div>${footer()}`;
 }
 function sourceLinks(m){return m.officialSources?.length?`<p class="small source-list">文字來源：${m.officialSources.map(source=>`<a href="${source.url}" target="_blank" rel="noopener noreferrer">${source.label}</a>`).join(' · ')}</p>`:'';}
 function videoButton(m,index,extraClass=''){if(m.sourceVideo){const chinese=['f4ehQ7dtsIs','5OUMtx7jevA'].includes(m.sourceVideo.id);return `<button class="${extraClass}" data-video="${index}">▶ ${chinese?'中文':'參考'}影片 ${Math.floor(m.sourceVideo.start/60)}:${String(m.sourceVideo.start%60).padStart(2,'0')}</button>`;}if(Number.isInteger(m.time))return `<button class="${extraClass}" data-video="${index}">▶ 原影片 ${Math.floor(m.time/60)}:${String(m.time%60).padStart(2,'0')} 示範</button>`;return '';}
@@ -212,7 +237,7 @@ function closeVideo(){$('#video-frame').replaceChildren();$('#video-dialog').clo
 function report(){session.paused=true;persistDraft();updateCounter();symptomPain=null;symptomFlag=null;$('#symptom-content').innerHTML=painPicker('symptom',null)+redFlags('symptom',null)+'<button id="submit-symptom" class="primary wide" disabled>確認回報</button>';$('#symptom-dialog').showModal();$('#close-symptom').focus();}
 function stopForSymptom(){if(symptomFlag===true||(symptomPain!==null&&(symptomPain>3||symptomPain>session.painBefore))){session.checkIns.push({at:new Date().toISOString(),pain:symptomPain,redFlag:symptomFlag});$('#symptom-dialog').close();finish(symptomFlag===true?'練習中出現警訊':'練習中疼痛增加或超過 3 分');if(symptomPain!==null){after=symptomPain;render();}return true;}return false;}
 function submitSymptom(){if(symptomPain===null||symptomFlag===null)return;session.checkIns.push({at:new Date().toISOString(),pain:symptomPain,redFlag:symptomFlag});$('#symptom-dialog').close();if(symptomFlag||symptomPain>3||symptomPain>session.painBefore){finish(symptomFlag?'練習中出現警訊':'練習中疼痛增加或超過 3 分');after=symptomPain;render();}else{persistDraft();notify('回報已保留。準備好再按「繼續練習」。');$('#pause').focus();}}
-document.addEventListener('click',e=>{if(e.target.closest('.brand')){e.preventDefault();nav('today');return;}const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.tab){nav(b.dataset.tab);return;}if(b.dataset.supineVariant!==undefined){selectedSupineMove=Number(b.dataset.supineVariant);render();return;}if(b.dataset.detail!==undefined){const index=Number(b.dataset.detail);if(supineVariants.includes(index))selectedSupineMove=index;nav('guide');$(`#move-${supineVariants.includes(index)?3:index}`).scrollIntoView({block:'start'});return;}if(b.dataset.practice!==undefined){if(draft){notify('已有未結束的練習。請先續練或結束並記錄。');return;}enterPreflight(Number(b.dataset.practice));return;}if(b.dataset.figureKey){changeFigure(b);return;}if(b.dataset.enlarge!==undefined){openFigure(Number(b.dataset.enlarge),Number(b.dataset.frameIndex),b);return;}if(b.dataset.video!==undefined){openVideo(b.dataset.video,b);return;}if(b.dataset.pain){const value=Number(b.dataset.value),prefix=b.dataset.pain;if(prefix==='before')before=value;else if(prefix==='after')after=value;else symptomPain=value;if(prefix==='symptom'&&stopForSymptom())return;document.querySelectorAll(`[data-pain="${prefix}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(prefix==='before')gate();else if(prefix==='after')afterWarning();else $('#submit-symptom').disabled=symptomPain===null||symptomFlag===null;return;}if(b.dataset.flags){const value=b.dataset.value==='yes';if(b.dataset.flags==='before')flags=value;else symptomFlag=value;if(b.dataset.flags==='symptom'&&stopForSymptom())return;document.querySelectorAll(`[data-flags="${b.dataset.flags}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(b.dataset.flags==='before')gate();else $('#submit-symptom').disabled=symptomPain===null||symptomFlag===null;return;}switch(b.id){case'begin':enterPreflight();break;case'finish-draft':withSessionLock(()=>{if(draft){session=draft;finish('上次練習提早結束');}else{view='today';render();notify('上次練習已由其他分頁儲存。');}});break;case'start':withSessionLock(()=>{if(!canStart()){enterPreflight(plannedMove);notify('暫存狀態已更新，請重新確認身體狀況。');return;}beginSession();});break;case'rest':withSessionLock(()=>{if(draft){session=draft;session.checkIns=[...(session.checkIns||[]),{at:new Date().toISOString(),pain:before,redFlag:flags}];finish('本次確認後選擇休息，結束先前練習');}else{if(plannedMove===null){enterPreflight();return;}const selectedQueue=queueForMove(plannedMove);session={version:2,id:crypto.randomUUID(),kind:'rest',mode:'single',queue:selectedQueue,startedAt:new Date().toISOString(),painBefore:before,counts:selectedQueue.map(()=>0),skipped:selectedQueue.map(()=>false),index:0,checkIns:[],redFlag:flags};finish(flags?'開始前有警訊':before>3?'開始前疼痛超過 3 分':'今天選擇休息');}});break;case'increment':{const q=current(),limit=q.target??999;if(!session.paused&&session.counts[session.index]<limit){session.counts[session.index]++;persistDraft();updateCounter();}break;}case'undo':if(!session.paused&&session.counts[session.index]>0){session.counts[session.index]--;persistDraft();updateCounter();}break;case'pause':session.paused=!session.paused;persistDraft();updateCounter();break;case'next':case'skip':{const items=currentQueue();if(b.id==='next'&&(session.paused||!reachedTarget(current(),session.counts[session.index])))break;session.skipped[session.index]=b.id==='skip';session.index++;if(session.index===items.length)finish();else{persistDraft();render();window.scrollTo(0,0);main.focus({preventScroll:true});}break;}case'end-session':finish('自行提早結束');break;case'stop-now':finish('身體不適，立即停止');break;case'report':report();break;case'submit-symptom':submitSymptom();break;case'save':save();break;case'export':exportLogs();break;case'close-video':closeVideo();break;case'close-figure':closeFigure();break;case'zoom-figure':{const zoomed=$('#figure-stage').classList.toggle('is-zoomed');b.textContent=zoomed?'回到完整圖':'放大至 2 倍';b.setAttribute('aria-pressed',String(zoomed));break;}case'close-symptom':$('#symptom-dialog').close();$('#report').focus();break;}});
+document.addEventListener('click',e=>{if(e.target.closest('.brand')){e.preventDefault();nav('today');return;}const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='open-practice-picker'){showPracticePicker(b);return;}if(b.id==='practice-picker-close'){closePracticePicker();return;}if(b.id==='practice-picker-back'){backToPracticeList();return;}if(b.dataset.pickerMove!==undefined){pickPractice(Number(b.dataset.pickerMove));return;}if(b.closest('#practice-picker')&&(b.dataset.detail!==undefined||b.dataset.practice!==undefined))closePracticePicker(false);if(b.dataset.tab){nav(b.dataset.tab);return;}if(b.dataset.supineVariant!==undefined){selectedSupineMove=Number(b.dataset.supineVariant);render();return;}if(b.dataset.detail!==undefined){const index=Number(b.dataset.detail);if(supineVariants.includes(index))selectedSupineMove=index;nav('guide');$(`#move-${supineVariants.includes(index)?3:index}`).scrollIntoView({block:'start'});return;}if(b.dataset.practice!==undefined){if(draft){notify('已有未結束的練習。請先續練或結束並記錄。');return;}enterPreflight(Number(b.dataset.practice));return;}if(b.dataset.figureKey){changeFigure(b);return;}if(b.dataset.enlarge!==undefined){openFigure(Number(b.dataset.enlarge),Number(b.dataset.frameIndex),b);return;}if(b.dataset.video!==undefined){openVideo(b.dataset.video,b);return;}if(b.dataset.pain){const value=Number(b.dataset.value),prefix=b.dataset.pain;if(prefix==='before')before=value;else if(prefix==='after')after=value;else symptomPain=value;if(prefix==='symptom'&&stopForSymptom())return;document.querySelectorAll(`[data-pain="${prefix}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(prefix==='before')gate();else if(prefix==='after')afterWarning();else $('#submit-symptom').disabled=symptomPain===null||symptomFlag===null;return;}if(b.dataset.flags){const value=b.dataset.value==='yes';if(b.dataset.flags==='before')flags=value;else symptomFlag=value;if(b.dataset.flags==='symptom'&&stopForSymptom())return;document.querySelectorAll(`[data-flags="${b.dataset.flags}"]`).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(b.dataset.flags==='before')gate();else $('#submit-symptom').disabled=symptomPain===null||symptomFlag===null;return;}switch(b.id){case'begin':enterPreflight();break;case'finish-draft':withSessionLock(()=>{if(draft){session=draft;finish('上次練習提早結束');}else{view='today';render();notify('上次練習已由其他分頁儲存。');}});break;case'start':withSessionLock(()=>{if(!canStart()){enterPreflight(plannedMove);notify('暫存狀態已更新，請重新確認身體狀況。');return;}beginSession();});break;case'rest':withSessionLock(()=>{if(draft){session=draft;session.checkIns=[...(session.checkIns||[]),{at:new Date().toISOString(),pain:before,redFlag:flags}];finish('本次確認後選擇休息，結束先前練習');}else{if(plannedMove===null){enterPreflight();return;}const selectedQueue=queueForMove(plannedMove);session={version:2,id:crypto.randomUUID(),kind:'rest',mode:'single',queue:selectedQueue,startedAt:new Date().toISOString(),painBefore:before,counts:selectedQueue.map(()=>0),skipped:selectedQueue.map(()=>false),index:0,checkIns:[],redFlag:flags};finish(flags?'開始前有警訊':before>3?'開始前疼痛超過 3 分':'今天選擇休息');}});break;case'increment':{const q=current(),limit=q.target??999;if(!session.paused&&session.counts[session.index]<limit){session.counts[session.index]++;persistDraft();updateCounter();}break;}case'undo':if(!session.paused&&session.counts[session.index]>0){session.counts[session.index]--;persistDraft();updateCounter();}break;case'pause':session.paused=!session.paused;persistDraft();updateCounter();break;case'next':case'skip':{const items=currentQueue();if(b.id==='next'&&(session.paused||!reachedTarget(current(),session.counts[session.index])))break;session.skipped[session.index]=b.id==='skip';session.index++;if(session.index===items.length)finish();else{persistDraft();render();window.scrollTo(0,0);main.focus({preventScroll:true});}break;}case'end-session':finish('自行提早結束');break;case'stop-now':finish('身體不適，立即停止');break;case'report':report();break;case'submit-symptom':submitSymptom();break;case'save':save();break;case'export':exportLogs();break;case'close-video':closeVideo();break;case'close-figure':closeFigure();break;case'zoom-figure':{const zoomed=$('#figure-stage').classList.toggle('is-zoomed');b.textContent=zoomed?'回到完整圖':'放大至 2 倍';b.setAttribute('aria-pressed',String(zoomed));break;}case'close-symptom':$('#symptom-dialog').close();$('#report').focus();break;}});
 document.addEventListener('change',e=>{if(e.target.id==='fit-check'){fit=e.target.checked;gate();}});
 document.addEventListener('input',e=>{if(e.target.id==='notes'){session.notes=e.target.value;persistDraft();}});
 // 明確把鍵盤焦點留在圖解控制項；原生 dialog 同時隔離背景。

@@ -14,40 +14,35 @@
 .figure-visual,#figure-canvas{position:relative;width:100%;aspect-ratio:640/420;background:#f6f7f2;overflow:hidden}.figure-visual picture,#figure-canvas picture{display:block;width:100%;height:100%}.figure-visual img,#figure-image{display:block;width:100%;height:100%;max-height:none;object-fit:contain}.motion-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.motion-overlay path:not([d^="M1 1"]){fill:none;stroke:#214d45;stroke-width:5;stroke-linecap:round}.equipment-overlay>rect{fill:#fff;fill-opacity:.94;stroke:#cbd5c8;stroke-width:3}.equipment-overlay .thigh{stroke:#46524e;stroke-width:7}.equipment-overlay .roller rect{fill:#c6904d;stroke:#805f33;stroke-width:3}.equipment-overlay .roller ellipse{fill:#e1b06a;stroke:#805f33;stroke-width:3}#figure-motion{position:absolute;inset:0;pointer-events:none}#figure-stage.is-zoomed #figure-canvas{width:200%}#figure-stage.is-zoomed #figure-image{width:100%;max-height:none}
 .rehab-home{display:inline-flex;min-height:44px;align-items:center;font-size:.8rem;font-weight:700;white-space:nowrap}.body-response-link{display:inline-flex;min-height:44px;align-items:center;font-weight:700}@media(max-width:760px){.rehab-home{font-size:.72rem}.top-note{display:none}}
 
-/* Original artwork and palette in a shallow, actionable cover. */
-.hero.practice-entry{grid-template-columns:minmax(0,1fr) minmax(76px,30%);min-height:0}
-.hero.practice-entry .hero-copy{padding:16px 12px 14px 16px;min-width:0}
-.hero.practice-entry h1{font-size:clamp(1.2rem,4.9vw,2.1rem);line-height:1.28;margin:5px 0 2px;color:#fff;overflow-wrap:anywhere}
-.hero.practice-entry .hero-art{height:auto;min-height:100%;pointer-events:none}
-.hero.practice-entry .orb{width:clamp(84px,24vw,170px);height:auto;aspect-ratio:1;transform:none;flex:none}
-.hero.practice-entry .orb:before{inset:0 17%}
-.hero.practice-entry .orb:after{inset:0 34%}
-.choose-practice{display:inline-flex;min-height:44px;align-items:center;justify-content:center;margin-top:7px;padding:6px 12px;border-radius:10px;font-weight:700;text-decoration:none}
-.hero.practice-entry .primary{background:#e8eee1;color:#214d45;border-color:#e8eee1}
-.hero.practice-entry .primary:hover{background:#f1f5ed;color:#214d45}
-.hero.practice-entry .text-btn{color:#e8eee1}
-.hero.practice-entry :is(a,button):focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Match the reference's original stacked cover at every width. */
+.hero.practice-entry{grid-template-columns:1fr;min-height:0}
+.hero.practice-entry .hero-copy{padding:30px 26px}
+.hero.practice-entry h1{font-family:"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",Georgia,serif;font-size:2rem}
+.hero.practice-entry p{font-size:.9rem;max-width:290px;margin-top:18px}
+.hero.practice-entry .hero-art{height:86px}
+.hero.practice-entry .orb{width:175px;height:175px;transform:translateY(28px)}
+.hero.practice-entry .orb:before{inset:0 30px}
+.hero.practice-entry .orb:after{inset:0 60px}
+.hero.practice-entry .orb span{font-family:"Songti TC","Noto Serif TC","Noto Serif CJK TC","PMingLiU",Georgia,serif;font-size:14px;transform:translateY(-23px);padding:5px 10px}
+.practice-controls{margin-top:10px}
+.choose-practice{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:6px 12px;border-radius:10px;font-weight:700;text-decoration:none}
+.practice-controls :is(a,button):focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px}
 .practice-entry-actions>*{min-width:0;min-height:44px;text-align:center}
-.practice-rhythm{margin-top:10px;padding:0 12px}
-.practice-rhythm summary{display:flex;min-height:48px;align-items:center;gap:8px;cursor:pointer}
-.practice-rhythm summary::-webkit-details-marker{display:none}
-.practice-rhythm summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);flex:none;margin:0 3px 0 0}
-.practice-rhythm[open] summary::before{transform:rotate(45deg)}
-.practice-rhythm summary .muted{margin-left:auto}
-.rhythm-expanded{padding-bottom:8px}
 #single-practices{scroll-margin-top:12px}
 @media(max-width:760px){.practice-entry-actions{grid-template-columns:1fr}}
-
-.posture-list{display:grid;gap:12px;margin:12px 0}
-.posture-group{min-width:0;padding:14px}
-.posture-group h2{display:flex;align-items:center;gap:7px;font-size:1.125rem;margin:0}
-.posture-glyph{flex:none;display:block;color:#214d45;background:#e8eee1;border-radius:9px}
-.posture-group ul{list-style:none;padding:0;margin:0}
-.posture-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:8px}
-.posture-row + .posture-row{border-top:1px solid var(--line);margin-top:8px}
-.posture-row h3{font-size:1rem;line-height:1.35;margin:0}
-.posture-row p{margin:4px 0 0;line-height:1.45}
-.posture-actions{display:flex;align-items:center;gap:4px}
-.posture-actions button{min-height:44px;min-width:44px;padding:6px 8px;white-space:nowrap}
-@media(max-width:360px){.posture-group{padding:12px}.posture-actions{gap:3px}.posture-actions button{padding-inline:6px}}
+#practice-picker{width:min(25rem,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:10px 12px 12px;box-sizing:border-box;overscroll-behavior:contain}
+#practice-picker .dialog-head{margin:0 0 4px;min-height:44px}
+#practice-picker .dialog-head h2{font-size:1.2rem;line-height:1.3}
+#practice-picker .icon-btn{min-width:44px;min-height:44px}
+.picker-groups{display:grid;gap:5px}
+.picker-group h3{display:flex;align-items:center;gap:6px;font-size:.9rem;line-height:1.35;margin:0 0 2px}
+.posture-glyph{flex:none;display:block;width:24px;height:20px;color:#214d45;background:#e8eee1;border-radius:5px}
+.picker-group ul{list-style:none;margin:0;padding:0}
+.picker-group li+li{margin-top:2px}
+.picker-group [data-picker-move]{display:flex;width:100%;min-height:44px;justify-content:space-between;align-items:center;gap:6px;padding:5px 9px;font-size:.88rem;line-height:1.35;text-align:left}
+.picker-group [data-picker-move] span{flex:none;font-size:1.12rem}
+.picker-detail p{margin:8px 0 12px}
+.picker-detail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.picker-detail button{min-height:44px}
+.picker-detail #practice-picker-back{margin-top:8px}

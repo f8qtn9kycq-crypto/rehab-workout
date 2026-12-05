@@ -38,16 +38,27 @@ Before implementation:
 
 所有規則依[單一契約](../.github/ai-automation.yml)的 `risk_tiers`、`risk_classification_policy`、`review_policy`、`approval_policy` 與 `pull_request_state_policy`。本手冊說明操作順序，不維護分級或門檻副本。
 
-Tier 3 PRs automatically receive one exact-head AI review request on open,
-reopen, synchronization, and transition to ready-for-review. The trusted
-`pull_request_target` workflow reads only GitHub metadata, never checks out or
-executes PR code, and deduplicates requests by head SHA. The request mentions
-Claude and records the ChatGPT PM synthesis requirement; it is not itself a
-completed review, synthesis result, approval, or merge authorization.
+For each review-ready Tier 3 PR, a maintainer runs **ChatGPT PM synthesis** on
+the repository's default branch with `operation=request-tier3`,
+`pull_request_number`, and the full current `head_sha`. The workflow checks
+that the PR is open, not a draft, and marked Tier 3, deduplicates the canonical
+GitHub Actions comment by exact SHA, and checks the PR again before posting.
+It reads only GitHub metadata; it never checks out or executes PR code.
 
-If the automatic request workflow fails, fix or rerun the request path and keep
-the PR blocked. Do not treat a required-review checkbox or request comment as
-evidence that either reviewer completed its work.
+This records the coordination request, not a Claude launch, completed review,
+synthesis, approval, or merge authorization. Obtain Claude review through a
+separately verified path and verify the attributed result at the same head.
+The existing explicit `ChatGPT PM synthesis` PR comment trigger remains
+available. To publish a completed synthesis, use `operation=publish` (the
+default) with `pull_request_number`, `head_sha`, `result`, and `trigger_reason`.
+If the head changes, do not carry forward an earlier request or result.
+Run `node scripts/review-dispatch-regression.mjs` for an offline regression of
+both shell entry points. After an authorized merge, verify the GitHub Actions
+request lane by first dispatching with a stale SHA (no comment expected), then
+with the pinned live SHA of a review-ready Tier 3 PR and checking that repeating
+it leaves only one canonical coordination comment. The GitHub API does not make
+the final metadata read and comment write atomic; use only a matching current-head
+marker.
 
 ## PR Template Evidence
 

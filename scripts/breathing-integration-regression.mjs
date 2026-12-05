@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { build } from 'vite';
 
 async function load(entry) {
@@ -116,3 +117,37 @@ assert.match(app, /data-video="\$\{index\}">▶ \$\{m.name\}/);
 
 assert.doesNotMatch(app, /不需播放影片/);
 assert.match(app, /<div class="diagram-heading"><h3>分步圖解<\/h3><\/div>/);
+
+
+const guardSource = app.slice(app.indexOf('function draftIntent('), app.indexOf('const supineVariants'));
+const binding = vm.createContext({
+  draft: null, plannedMove: 4, preflightDraftIntent: null, before: 0, flags: false, fit: true,
+  queueForRecord: record => record.queue, withSessionLock: callback => callback(),
+  nav: view => { binding.view = view; }, notify: message => { binding.notice = message; },
+});
+vm.runInContext(guardSource, binding);
+const draftA = { id: 'a', startedAt: 'fixture', kind: 'practice', version: 2, index: 0, painBefore: 0, queue: [{ move: 4, side: '坐姿' }, { move: 2, side: '跪姿' }] };
+for (const [shown, current, allow] of [
+  [null, null, true], [draftA, { ...draftA, counts: [1, 0] }, true],
+  [null, draftA, false], [draftA, null, false], [draftA, { ...draftA, id: 'b' }, false],
+  [draftA, { ...draftA, index: 1 }, false],
+  [draftA, { ...draftA, queue: [{ move: 2, side: '跪姿' }] }, false],
+  [draftA, { ...draftA, painBefore: 2 }, false],
+]) {
+  Object.assign(binding, { draft: current, plannedMove: 4, before: 0, flags: false, fit: true, view: 'preflight', notice: '', called: 0 });
+  const expected = binding.draftIntent(shown);
+  binding.withUnchangedDraft(expected, () => { binding.called++; });
+  assert.equal(binding.called, Number(allow), 'only the confirmed draft intent may advance');
+  assert.equal(binding.draft, current, 'the guard does not mutate the refreshed draft');
+  if (!allow) {
+    assert.equal(binding.view, 'today');
+    assert.deepEqual([binding.before, binding.flags, binding.fit], [null, null, false]);
+    assert.ok(binding.notice);
+  }
+}
+for (const action of ['start', 'rest']) assert.match(app, new RegExp("case'" + action + "':withUnchangedDraft\\(preflightDraftIntent"));
+
+assert.match(app.slice(app.indexOf('function history(){'),app.indexOf('function render()')), /observedOn=\$\{encodeURIComponent\(l.date\?\?''\)\}/);
+assert.match(logsPage, /observedOn: record.date/);
+
+assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);

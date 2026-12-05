@@ -17,7 +17,9 @@ const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('funct
 assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('practice-insights'));
 assert(todayView.indexOf('id="single-practices"') < todayView.indexOf('practice-insights'));
 assert.match(todayView, /href="#single-practices">選一項練習/);
-assert.match(todayView, /id="begin">練原有一輪/);
+assert.match(todayView, /<details class="practice-set"><summary>也可連做 3 個動作<\/summary>[\s\S]*id="begin">選這組練習/);
+assert.doesNotMatch(app, /原有一輪/);
+for (const [tab, label] of [['today', '練習'], ['guide', '圖解'], ['history', '紀錄']]) assert.ok(html.includes(`data-tab="${tab}">${label}</button>`));
 assert.match(todayView, /draft[\s\S]*id="begin">確認狀況，繼續上次[\s\S]*id="finish-draft"/);
 assert.match(app, /before!==null&&before<=3&&flags===false&&fit/);
 assert.match(app, /symptomPain>3\|\|symptomPain>session\.painBefore/);

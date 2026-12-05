@@ -41,6 +41,7 @@ const files = {
   mobileNav: 'src/components/MobileBottomNav.tsx',
   desktopNav: 'src/components/DesktopNav.tsx',
   onboardingFlow: 'src/components/OnboardingFlow.tsx',
+  practiceCategoryLinks: 'src/components/PracticeCategoryLinks.tsx',
   weeklyRoutineBuilder: 'src/components/WeeklyRoutineBuilder.tsx',
   educationPage: 'src/pages/EducationPage.tsx',
   localeEn: 'src/locales/en.js',
@@ -328,6 +329,13 @@ section('first-run onboarding stays focused on safe start basics', () => {
   const zhOnboarding = source.localeZh.match(/onboarding:\s*\{[\s\S]*?\n  \},/)?.[0] ?? '';
 
   assertIncludes(source.onboardingFlow, '<ol', 'onboarding presents the original ordered steps');
+  assertIncludes(source.onboardingFlow, 'headingId="onboarding-practice-options"', 'new users can choose a practice without assessing first');
+  assertIncludes(source.assessmentPage, 'headingId="assessment-practice-options"', 'assessment has a visible browse exit');
+  for (const path of ['purpose=rehab', 'purpose=strength', 'href="/breathing/index.html"']) {
+    assertIncludes(source.practiceCategoryLinks, path, 'existing practice destination');
+  }
+  if (/safeSetItem|localStorage|\/session\//.test(source.practiceCategoryLinks)) fail('practice browse must not write or open a session');
+
   assertIncludes(source.onboardingFlow, "navigate('/safety')", 'onboarding starts with safety');
   assertIncludes(source.onboardingFlow, "t('onboarding.steps')", 'steps remain localized');
   if (source.onboardingFlow.includes('BodyAreaSelector')) fail('onboarding should not require an early body-area choice');

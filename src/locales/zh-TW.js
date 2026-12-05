@@ -612,10 +612,11 @@ export default {
     startExercise: '開始此動作',
     sessionGuardHint: '提醒：開始動作時仍會套用既有安全檢查與訓練流程。',
   },
+  practiceEntry: { choose: '先選練習', personalized: '需要個人化建議？' },
   onboarding: {
     badge: '安全優先',
-    title: '今天先走一條安全開始路徑',
-    subtitle: '先完成安全確認，再選身體部位，了解訓練前後都要記錄疼痛程度。',
+    title: '今天想練什麼？',
+    subtitle: '可以先看動作；開始練習前，會確認身體狀況。',
     stepsLabel: '首次使用路徑',
     steps: ['安全確認', '選身體部位', '記錄前後疼痛', '開始合適動作'],
     start: '開始安全確認',

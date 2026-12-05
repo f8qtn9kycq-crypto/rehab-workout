@@ -612,10 +612,11 @@ export default {
     startExercise: 'Start this exercise',
     sessionGuardHint: 'Reminder: starting an exercise still uses the existing safety check and session flow.',
   },
+  practiceEntry: { choose: 'Choose a practice', personalized: 'Want personalized suggestions?' },
   onboarding: {
     badge: 'Safety first',
-    title: 'Start with one safe path today',
-    subtitle: 'First confirm safety, then choose a body area and learn when to check pain before and after training.',
+    title: 'What would you like to practice?',
+    subtitle: 'Browse first. Before starting a practice, you’ll check how you’re feeling.',
     stepsLabel: 'First-run path',
     steps: ['Safety check', 'Choose body area', 'Pain before and after', 'Start suitable exercise'],
     start: 'Start safety check',

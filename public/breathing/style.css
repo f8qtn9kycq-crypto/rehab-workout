@@ -63,3 +63,6 @@
 .inline-postures.compact-image-postures .picker-group{padding:7px}
 .inline-postures.compact-image-postures [data-picker-move]{gap:5px;padding-inline:6px}
 @media(max-width:350px){.inline-postures.compact-image-postures .picker-thumb{width:28px;height:22px}}
+
+/* Opt-in A comparison: change only the three posture glyphs. */
+.inline-postures.larger-posture-icons .posture-glyph{width:28px;height:24px}

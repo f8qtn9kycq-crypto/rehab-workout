@@ -94,3 +94,6 @@ for (const invalid of ['bad', JSON.stringify([{ ...valid, painAfter: 11 }]), JSO
 }
 
 console.log('呼吸整合回歸通過：七個 stable ID、安全門檻、20 組本機圖檔、主站返回、身體反應連結與安全讀取。');
+
+assert.match(app, /largerPostureIcons=pickerMode==='large-icons'/);
+assert.match(app, /largerPostureIcons\?' larger-posture-icons'/);

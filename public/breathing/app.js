@@ -141,12 +141,23 @@ const postureGroups=[
   {id:'all-fours',label:'四足跪',indices:[1]},
   {id:'kneeling',label:'跪姿',indices:[2]},
 ];
+// Decorative category symbols, not exercise diagrams or posture instructions.
+const postureGlyphs={
+  seated:'<circle cx="13" cy="5" r="2.1"/><path d="M12 9v6h7l2 6h3M5 9v7h12M7 16v5m9-5v5"/>',
+  supine:'<circle cx="5" cy="15" r="2.1"/><path d="M9 17h8l4-6 4 6h3M2 21h28"/>',
+  'side-lying':'<circle cx="5.5" cy="13" r="2.1"/><path d="m8 16 6 1 6-3 6 4m-10-1 4-1 4 3M9 15l2 4H5m-3 3h28"/>',
+  'all-fours':'<circle cx="6" cy="8" r="2.1"/><path d="m9 12 5-2h9l1 8h4m-15-7-2 8H8m12-8v7h5M4 22h25"/>',
+  kneeling:'<circle cx="14" cy="5" r="2.1"/><path d="M13 9v7l4 4H9m5-9 7 2 3-1M4 22h24"/>',
+};
+function postureGlyph(id){
+ return `<svg class="posture-glyph" width="28" height="23" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${postureGlyphs[id]}</svg>`;
+}
 function postureRow(i){
  const m=moves[i];
  return `<li class="posture-row"><div><h3>${m.name}</h3><p class="small muted">器材：${m.equipment}</p></div><div class="posture-actions"><button data-detail="${i}" aria-label="圖解：${m.name}">圖解</button><button class="primary" data-practice="${i}" aria-label="開始：${m.name}">開始</button></div></li>`;
 }
 function postureList(){
- return `<div class="posture-list">${postureGroups.map(group=>`<section class="card posture-group" aria-labelledby="posture-${group.id}"><h2 id="posture-${group.id}">${group.label}${group.indices.length>1?` <span class="small muted">（${group.indices.length} 種）</span>`:''}</h2><ul>${group.indices.map(postureRow).join('')}</ul></section>`).join('')}</div>`;
+ return `<div class="posture-list">${postureGroups.map(group=>`<section class="card posture-group" aria-labelledby="posture-${group.id}"><h2 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}${group.indices.length>1?` <span class="small muted">（${group.indices.length} 種）</span>`:''}</span></h2><ul>${group.indices.map(postureRow).join('')}</ul></section>`).join('')}</div>`;
 }
 function today(){
  const resume=draft

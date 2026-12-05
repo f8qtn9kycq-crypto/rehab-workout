@@ -31,7 +31,8 @@
 
 .posture-list{display:grid;gap:12px;margin:12px 0}
 .posture-group{min-width:0;padding:14px}
-.posture-group h2{font-size:1.125rem;margin:0}
+.posture-group h2{display:flex;align-items:center;gap:7px;font-size:1.125rem;margin:0}
+.posture-glyph{flex:none;display:block;color:var(--green)}
 .posture-group ul{list-style:none;padding:0;margin:0}
 .posture-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:8px}
 .posture-row + .posture-row{border-top:1px solid var(--line);margin-top:8px}

@@ -17,6 +17,8 @@ const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('funct
 assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('practice-insights'));
 assert(todayView.indexOf('id="single-practices"') < todayView.indexOf('practice-insights'));
 assert.match(app, /label:'坐姿',indices:\[4\][\s\S]*label:'仰躺',indices:supineVariants[\s\S]*label:'側躺',indices:\[0\][\s\S]*label:'四足跪',indices:\[1\][\s\S]*label:'跪姿',indices:\[2\]/);
+assert.match(app, /class="posture-glyph"[^>]+aria-hidden="true" focusable="false"/);
+assert.match(app, /<h2 id="posture-\$\{group\.id\}">\$\{postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
 assert.match(app, /器材：\$\{m\.equipment\}/);
 assert.match(todayView, /id="single-practices"[\s\S]*\$\{postureList\(\)\}<\/div>\$\{optionalSet\}/);
 assert.match(app, /const supineVariants=\[3,5,6\]/);

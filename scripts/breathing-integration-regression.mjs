@@ -113,3 +113,6 @@ assert.doesNotMatch(app, /原有參考/);
 
 assert.doesNotMatch(app, /原影片|原有參考/);
 assert.match(app, /data-video="\$\{index\}">▶ \$\{m.name\}/);
+
+assert.doesNotMatch(app, /不需播放影片/);
+assert.match(app, /<div class="diagram-heading"><h3>分步圖解<\/h3><\/div>/);

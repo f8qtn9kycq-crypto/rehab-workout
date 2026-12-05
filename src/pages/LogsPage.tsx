@@ -148,39 +148,39 @@ export default function LogsPage() {
 
       {savedManualWorkout && <div role="status" className="space-y-2 rounded-md bg-calm-50 p-4"><p className="font-bold text-calm-800">{t('manualWorkout.saved')}</p><p className="text-sm">{savedManualWorkout.date} · {savedManualWorkout.exercises.map(exercise => exercise.name).join(t('progress.areaSeparator'))}</p></div>}
 
-      <section className="card space-y-3 border-calm-200 bg-calm-50/80 p-5" aria-labelledby="records-start-title">
-        <div>
-          <h2 id="records-start-title" className="text-xl font-black text-ink">{t('manualWorkout.entry')}</h2>
-          <p className="mt-1 text-sm leading-6 text-calm-800">{t('manualWorkout.entryHint')}</p>
-        </div>
-        <Link to="/logs/new" className="focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 font-bold text-white sm:w-auto">
-          {t('manualWorkout.entry')}
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('logs.quickActions')}>
+        <Link to="/logs/new" className="focus-ring flex min-h-12 items-center justify-center rounded-md bg-calm-700 px-2 py-2 text-center font-bold leading-tight text-white">
+          {t('logs.quickBackfill')}
         </Link>
-        <Link to="/logs/body-response" className="focus-ring flex min-h-11 items-center font-bold text-calm-800 underline">{t('soreness.entry')}</Link>
-        <a href="/breathing/index.html" className="focus-ring flex min-h-11 items-center font-bold text-calm-800 underline">{t('home.breathingEntry')}</a>
-        <Link to="/exercises?mode=all" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('logs.startTraining')}</Link>
-      </section>
+        <Link to="/logs/body-response" className="focus-ring flex min-h-12 items-center justify-center rounded-md border border-calm-300 bg-white px-2 py-2 text-center font-bold leading-tight text-calm-800">
+          {t('logs.quickSorenessMap')}
+        </Link>
+      </div>
 
       {draftState.error && <p role="alert">{t('manualWorkout.storageError')}</p>}
       {draftState.drafts.map(d => <Link key={d.id} to={`/logs/new?draft=${encodeURIComponent(d.id)}`} className="focus-ring block min-h-11 font-bold text-calm-800 underline">{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
-      <a href="#records-cycling" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('activities.cycling')}</a>
-
-      <section className="card space-y-3 p-5" aria-labelledby="records-body-area-title">
-        <h2 id="records-body-area-title" className="text-xl font-black text-ink">{t('recordsDiscovery.areaTitle')}</h2>
-        <fieldset className="space-y-2">
-          <legend className="font-bold text-ink">{t('recordsDiscovery.title')}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {(['all', 'rehab', 'strength', 'cardio', 'unknown'] as const).map(value => <button key={value} type="button" aria-pressed={purpose === value} onClick={() => setPurpose(value)} className={`focus-ring min-h-11 rounded-md border px-3 py-2 font-bold ${purpose === value ? 'border-calm-900 bg-calm-700 text-white' : 'border-slate-300 bg-white text-calm-800'}`}>{t(`recordsDiscovery.purposes.${value}`)}</button>)}
-          </div>
-        </fieldset>
-        <p className="text-sm leading-6 text-slate-600">{t('recordsDiscovery.hint')}</p>
-        <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('recordsDiscovery.areaTitle')} />
-        <p role="status" className="text-sm font-semibold text-calm-800">{t('recordsDiscovery.selected', { area: selectedAreaLabel, purpose: t(`recordsDiscovery.purposes.${purpose}`) })}</p>
-        <button type="button" onClick={resetFilters} className="focus-ring min-h-11 rounded-md border border-calm-300 px-4 py-2 font-bold text-calm-800">{t('recordsDiscovery.clear')}</button>
-      </section>
-
       <section className="space-y-4" aria-labelledby="records-recent-title">
         <SectionHeader id="records-recent-title" title={t('records.recent.title')} subtitle={t('records.recent.subtitle')} icon={History} />
+        <section aria-labelledby="records-body-area-title">
+          <details className="rounded-md border border-calm-200 bg-white">
+            <summary id="records-body-area-title" className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold leading-5 text-calm-800">
+              {t('recordsDiscovery.areaTitle')}
+              {filtering && <span className="block pl-4 text-sm font-normal">{selectedAreaLabel} · {t(`recordsDiscovery.purposes.${purpose}`)}</span>}
+            </summary>
+            <div className="space-y-3 border-t border-calm-200 p-4">
+                <fieldset className="space-y-2">
+                  <legend className="font-bold text-ink">{t('recordsDiscovery.title')}</legend>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {(['all', 'rehab', 'strength', 'cardio', 'unknown'] as const).map(value => <button key={value} type="button" aria-pressed={purpose === value} onClick={() => setPurpose(value)} className={`focus-ring min-h-11 rounded-md border px-3 py-2 font-bold ${purpose === value ? 'border-calm-900 bg-calm-700 text-white' : 'border-slate-300 bg-white text-calm-800'}`}>{t(`recordsDiscovery.purposes.${value}`)}</button>)}
+                  </div>
+                </fieldset>
+                <p className="text-sm leading-6 text-slate-600">{t('recordsDiscovery.hint')}</p>
+                <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('recordsDiscovery.areaTitle')} />
+                <p role="status" className="text-sm font-semibold text-calm-800">{t('recordsDiscovery.selected', { area: selectedAreaLabel, purpose: t(`recordsDiscovery.purposes.${purpose}`) })}</p>
+                <button type="button" onClick={resetFilters} className="focus-ring min-h-11 rounded-md border border-calm-300 px-4 py-2 font-bold text-calm-800">{t('recordsDiscovery.clear')}</button>
+            </div>
+          </details>
+        </section>
         {recentDays.length > 0 ? (
           <div className="space-y-3">
             {recentDays.map(day => <section key={day.date} className="space-y-2" aria-label={day.date}>
@@ -236,6 +236,12 @@ export default function LogsPage() {
           </article>)}
         </div> : <p className="card p-4 text-slate-600">{t('bodyResponses.empty')}</p>}
       </section>
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <a href="#records-cycling" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('activities.cycling')}</a>
+        <a href="/breathing/index.html" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('home.breathingEntry')}</a>
+        <Link to="/exercises?mode=all" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('logs.startTraining')}</Link>
+      </div>
 
       <section className="space-y-4" aria-labelledby="records-week-title">
         <SectionHeader id="records-week-title" title={t('records.week.title')} subtitle={t('records.week.subtitle')} icon={TrendingUp} />

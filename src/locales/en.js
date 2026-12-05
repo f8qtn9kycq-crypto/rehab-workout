@@ -883,6 +883,9 @@ export default {
     reset: 'Reset timer',
   },
   logs: {
+    quickActions: 'Record actions',
+    quickBackfill: 'Log a workout',
+    quickSorenessMap: 'Soreness map',
     title: 'Training Logs',
     subtitle: 'Guided sessions, finished workouts, and activity records are saved on this device.',
     startTraining: 'Start today’s training',

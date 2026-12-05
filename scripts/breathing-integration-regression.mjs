@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { build } from 'vite';
 
 async function load(entry) {
@@ -95,5 +96,58 @@ for (const invalid of ['bad', JSON.stringify([{ ...valid, painAfter: 11 }]), JSO
 
 console.log('呼吸整合回歸通過：七個 stable ID、安全門檻、20 組本機圖檔、主站返回、身體反應連結與安全讀取。');
 
-assert.match(app, /largerPostureIcons=pickerMode==='large-icons'/);
-assert.match(app, /largerPostureIcons\?' larger-posture-icons'/);
+assert.match(app, /alignedPosturePicker=!imagePicker&&pickerMode!=='original-icons'/);
+assert.match(app, /alignedPosturePicker\?' aligned-postures'/);
+
+assert.doesNotMatch(app, /觀看 CYFIT 來源影片|CYFIT 兆佑原影片/);
+const guideSourceFooter = app.slice(app.indexOf('function guideSources'), app.indexOf('function week'));
+assert.deepEqual([...guideSourceFooter.matchAll(/<a [^>]+>([^<]+)<\/a>/g)].map(match => match[1]), [
+  '側躺前後滾動／四足跪對側滑動／跪姿推牆呼吸', '一般仰躺呼吸', '腹式呼吸（補充）',
+  '90/90 支撐式呼吸', '90/90 骨盆抬升式呼吸', '坐姿橫膈膜呼吸',
+]);
+
+assert.match(app, /function guideReferences\(m,index\)/);
+assert.equal((app.match(/\$\{guideReferences\(m,i\)\}/g) ?? []).length, 2);
+
+assert.match(app, /kind:'一分鐘跟練',id:'5OUMtx7jevA',start:158/);
+assert.doesNotMatch(app, /原有參考/);
+
+assert.doesNotMatch(app, /原影片|原有參考/);
+assert.match(app, /data-video="\$\{index\}">▶ \$\{m.name\}/);
+
+assert.doesNotMatch(app, /不需播放影片/);
+assert.match(app, /<div class="diagram-heading"><h3>分步圖解<\/h3><\/div>/);
+
+
+const guardSource = app.slice(app.indexOf('function draftIntent('), app.indexOf('const supineVariants'));
+const binding = vm.createContext({
+  draft: null, plannedMove: 4, preflightDraftIntent: null, before: 0, flags: false, fit: true,
+  queueForRecord: record => record.queue, withSessionLock: callback => callback(),
+  nav: view => { binding.view = view; }, notify: message => { binding.notice = message; },
+});
+vm.runInContext(guardSource, binding);
+const draftA = { id: 'a', startedAt: 'fixture', kind: 'practice', version: 2, index: 0, painBefore: 0, queue: [{ move: 4, side: '坐姿' }, { move: 2, side: '跪姿' }] };
+for (const [shown, current, allow] of [
+  [null, null, true], [draftA, { ...draftA, counts: [1, 0] }, true],
+  [null, draftA, false], [draftA, null, false], [draftA, { ...draftA, id: 'b' }, false],
+  [draftA, { ...draftA, index: 1 }, false],
+  [draftA, { ...draftA, queue: [{ move: 2, side: '跪姿' }] }, false],
+  [draftA, { ...draftA, painBefore: 2 }, false],
+]) {
+  Object.assign(binding, { draft: current, plannedMove: 4, before: 0, flags: false, fit: true, view: 'preflight', notice: '', called: 0 });
+  const expected = binding.draftIntent(shown);
+  binding.withUnchangedDraft(expected, () => { binding.called++; });
+  assert.equal(binding.called, Number(allow), 'only the confirmed draft intent may advance');
+  assert.equal(binding.draft, current, 'the guard does not mutate the refreshed draft');
+  if (!allow) {
+    assert.equal(binding.view, 'today');
+    assert.deepEqual([binding.before, binding.flags, binding.fit], [null, null, false]);
+    assert.ok(binding.notice);
+  }
+}
+for (const action of ['start', 'rest']) assert.match(app, new RegExp("case'" + action + "':withUnchangedDraft\\(preflightDraftIntent"));
+
+assert.match(app.slice(app.indexOf('function history(){'),app.indexOf('function render()')), /observedOn=\$\{encodeURIComponent\(l.date\?\?''\)\}/);
+assert.match(logsPage, /observedOn: record.date/);
+
+assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);

@@ -1,3 +1,4 @@
+import { SorenessMapShortcut } from '../components/PracticeCategoryLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Wind, Dumbbell, HeartPulse } from 'lucide-react';
@@ -89,6 +90,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
           <Link to="/exercises?mode=all&bodyArea=all&purpose=strength" className={practiceClass}><Dumbbell size={18} aria-hidden="true" />{t('todayEntry.strength')}</Link>
           <a href="/breathing/index.html" className={practiceClass}><Wind size={18} aria-hidden="true" />{t('todayEntry.breathe')}</a>
         </div>
+        <SorenessMapShortcut />
       </section>
       {!demo && <details className="space-y-4">
         <summary className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold text-calm-800">{t('todayEntry.more')}</summary>

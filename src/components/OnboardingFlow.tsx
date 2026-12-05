@@ -24,7 +24,7 @@ export default function OnboardingFlow({ demo = false }: { demo?: boolean }) {
         <h1 className="text-2xl font-bold text-ink min-[640px]:text-3xl">{t('onboarding.title')}</h1>
         <p className="mt-3 text-base leading-7 text-slate-600 min-[640px]:text-lg">{t('onboarding.subtitle')}</p>
       </div>
-      {!demo && <PracticeCategoryLinks headingId="onboarding-practice-options" />}
+      {!demo && <PracticeCategoryLinks headingId="onboarding-practice-options" showSorenessShortcut />}
       <div className="space-y-2 border-t border-slate-200 pt-3">
         <p className="text-sm font-bold text-slate-800">{t('practiceEntry.personalized')}</p>
         <button type="button" onClick={finish} className="focus-ring inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-calm-700 px-4 py-3 font-bold text-white md:w-auto">

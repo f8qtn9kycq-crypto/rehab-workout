@@ -510,6 +510,7 @@ export default {
     close: '關閉',
   },
   todayEntry: {
+    sorenessShortcut: '記一下哪裡痠痛',
       "label": "今天",
       "scheduled": "今日：{activities}",
       "rest": "今天休息",
@@ -883,6 +884,9 @@ export default {
     reset: '重設倒數',
   },
   logs: {
+    quickActions: '紀錄快捷操作',
+    quickBackfill: '補記訓練',
+    quickSorenessMap: '痠痛地圖',
     title: '訓練紀錄',
     subtitle: '引導訓練、補記訓練與活動紀錄都儲存在這台裝置。',
     startTraining: '開始今天的訓練',

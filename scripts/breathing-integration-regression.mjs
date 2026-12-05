@@ -16,8 +16,8 @@ for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保�
 const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('function sourceLinks'));
 assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('practice-insights'));
 assert(todayView.indexOf('id="single-practices"') < todayView.indexOf('practice-insights'));
-assert.match(app, /label:'坐姿',indices:\[4\][\s\S]*label:'仰躺',indices:supineVariants[\s\S]*label:'側躺',indices:\[0\][\s\S]*label:'四足跪',indices:\[1\][\s\S]*label:'跪姿',indices:\[2\]/);
-assert.match(app, /class="posture-glyph"[^>]+aria-hidden="true" focusable="false"/);
+assert.match(app, /label:'坐',indices:\[4\][\s\S]*label:'躺',indices:\[\.\.\.supineVariants,0\][\s\S]*label:'跪',indices:\[1,2\]/);
+assert.match(app, /class="posture-glyph"[^>]+fill="currentColor" aria-hidden="true" focusable="false"/);
 assert.match(app, /<h2 id="posture-\$\{group\.id\}">\$\{postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
 assert.match(app, /器材：\$\{m\.equipment\}/);
 assert.match(todayView, /id="single-practices"[\s\S]*\$\{postureList\(\)\}<\/div><div class="two-col practice-insights">/);

@@ -135,22 +135,18 @@ function updateNav(){document.querySelectorAll('[data-tab]').forEach(b=>{if(b.da
 function footer(){return `<footer class="footer-note">影片整理與練習紀錄，不是復健處方或診斷。紀錄只存在這台裝置的瀏覽器，清除網站資料會移除紀錄；可在「我的紀錄」匯出備份。<br>來源：<a href="https://www.youtube.com/watch?v=${VIDEO}" target="_blank" rel="noopener noreferrer">CYFIT 兆佑原影片</a> · <a href="https://www.youtube.com/watch?v=6YB0pv3iv0g" target="_blank" rel="noopener noreferrer">Rehab My Patient 躺姿呼吸</a> · <a href="https://www.youtube.com/watch?v=PWWC9PyvoF4&t=60s" target="_blank" rel="noopener noreferrer">龍禹物理治療師</a> · <a href="https://www.youtube.com/watch?v=-QU_7brsLcA" target="_blank" rel="noopener noreferrer">90/90 椅面支撐</a> · <a href="https://www.youtube.com/watch?v=rFKqazQIxuw" target="_blank" rel="noopener noreferrer">90/90 腳踩牆</a> · <a href="https://www.youtube.com/watch?v=f4ehQ7dtsIs&t=42s" target="_blank" rel="noopener noreferrer">康揚物理治療師</a> · 本站非來源作者官方網站。</footer>`;}
 function week(){let today=new Date(),start=new Date(today);start.setDate(today.getDate()-6);return `<div class="week">${Array.from({length:7},(_,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);let key=dateKey(d),done=logs.some(l=>l.date===key&&l.kind==='practice');return `<div class="day ${done?'done':''} ${i===6?'current':''}"><div>${['日','一','二','三','四','五','六'][d.getDay()]}</div><span aria-label="${key}${done?' 有練習紀錄':''}">${done?'✓':d.getDate()}</span></div>`;}).join('')}</div>`;}
 const postureGroups=[
-  {id:'seated',label:'坐姿',indices:[4]},
-  {id:'supine',label:'仰躺',indices:supineVariants},
-  {id:'side-lying',label:'側躺',indices:[0]},
-  {id:'all-fours',label:'四足跪',indices:[1]},
-  {id:'kneeling',label:'跪姿',indices:[2]},
+  {id:'seated',label:'坐',indices:[4]},
+  {id:'lying',label:'躺',indices:[...supineVariants,0]},
+  {id:'kneeling',label:'跪',indices:[1,2]},
 ];
-// Decorative category symbols, not exercise diagrams or posture instructions.
+// Decorative category silhouettes; the individual exercises retain their own diagrams.
 const postureGlyphs={
-  seated:'<circle cx="13" cy="5" r="2.1"/><path d="M12 9v6h7l2 6h3M5 9v7h12M7 16v5m9-5v5"/>',
-  supine:'<circle cx="5" cy="15" r="2.1"/><path d="M9 17h8l4-6 4 6h3M2 21h28"/>',
-  'side-lying':'<circle cx="5.5" cy="13" r="2.1"/><path d="m8 16 6 1 6-3 6 4m-10-1 4-1 4 3M9 15l2 4H5m-3 3h28"/>',
-  'all-fours':'<circle cx="6" cy="8" r="2.1"/><path d="m9 12 5-2h9l1 8h4m-15-7-2 8H8m12-8v7h5M4 22h25"/>',
-  kneeling:'<circle cx="14" cy="5" r="2.1"/><path d="M13 9v7l4 4H9m5-9 7 2 3-1M4 22h24"/>',
+  seated:'<circle cx="13.5" cy="5.3" r="2.9"/><path d="M12.6 9.4c1.8-.5 3.1.5 3.4 2.2l.4 2.5h3.8a2.2 2.2 0 0 1 2.1 1.7l1.4 5.2h2a1.6 1.6 0 0 1 0 3.2h-3.4a1.6 1.6 0 0 1-1.6-1.2l-1.5-5.4h-5.5a2.8 2.8 0 0 1-2.8-2.7V12c0-1.2.6-2.2 1.7-2.6Z"/><path d="M6.5 10a1.35 1.35 0 0 1 2.7 0v8.9h9.1l.8 2.4H10l-.6 2.9H6.5l1-4a2.4 2.4 0 0 1-1-1.8Z"/>',
+  lying:'<circle cx="6.4" cy="14.6" r="3"/><path d="M10.5 17.5c.2-2.1 2.3-3.4 4.7-3.4h3.3a6 6 0 0 1 2.7.6l4 2.2h3.7a1.8 1.8 0 0 1 0 3.6H13.4c-1.7 0-3-1.2-2.9-3Z"/><rect x="2.4" y="21.9" width="28.7" height="2" rx="1"/>',
+  kneeling:'<circle cx="14.5" cy="5.4" r="2.9"/><path d="M14 9.4c1.8-.1 2.8.8 3.2 2.3l1.4 3.6 4.7 3.5a2.8 2.8 0 0 1-1.7 5H10a1.7 1.7 0 0 1 0-3.4h7.3l-2.6-2.1a4.5 4.5 0 0 1-1.5-2.2l-1.2-3.6a2.4 2.4 0 0 1 2-3.1Z"/><path d="m16 11.5 4.5 2.6 3.5-1a1.3 1.3 0 0 1 .8 2.5l-4.1 1.3c-.4.1-.8 0-1.2-.2L15 14.3Z"/>',
 };
 function postureGlyph(id){
- return `<svg class="posture-glyph" width="28" height="23" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${postureGlyphs[id]}</svg>`;
+ return `<svg class="posture-glyph" width="36" height="30" viewBox="-3 -2 38 32" fill="currentColor" aria-hidden="true" focusable="false">${postureGlyphs[id]}</svg>`;
 }
 function postureRow(i){
  const m=moves[i];

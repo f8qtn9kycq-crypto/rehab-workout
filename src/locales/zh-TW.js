@@ -510,6 +510,7 @@ export default {
     close: '關閉',
   },
   todayEntry: {
+    sorenessShortcut: '記一下哪裡痠痛',
       "label": "今天",
       "scheduled": "今日：{activities}",
       "rest": "今天休息",

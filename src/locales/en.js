@@ -510,6 +510,7 @@ export default {
     close: 'Close',
   },
   todayEntry: {
+    sorenessShortcut: 'Log where it feels sore',
       "label": "Today",
       "scheduled": "Today: {activities}",
       "rest": "Rest day",

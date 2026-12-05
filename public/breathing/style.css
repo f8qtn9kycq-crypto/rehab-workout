@@ -50,6 +50,7 @@
 .picker-detail #practice-picker-back{margin-top:8px}
 
 .picker-groups.picker-simple{gap:9px}
+.picker-simple .picker-group+.picker-group{border-top:1px solid var(--line);padding-top:3px}
 .picker-simple .picker-group h3{font-size:.78rem;color:var(--muted);margin:0 0 2px;padding-inline:8px}
 .picker-simple .picker-group li+li{margin-top:0}
 .picker-simple .picker-group [data-picker-move]{border:0;background:transparent;border-radius:7px;font-size:.93rem;font-weight:500}

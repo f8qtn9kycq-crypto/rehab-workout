@@ -19,7 +19,7 @@ assert.doesNotMatch(todayView, /最近七天|recent-rhythm/);
 assert.match(app.slice(app.indexOf('function history(){'), app.indexOf('function render()')), /最近七天[\s\S]*\$\{week\(\)\}/);
 assert.match(app, /label:'坐',indices:\[4\][\s\S]*label:'躺',indices:\[\.\.\.supineVariants,0\][\s\S]*label:'跪',indices:\[1,2\]/);
 assert.match(app, /class="posture-glyph"[^>]+fill="currentColor" aria-hidden="true" focusable="false"/);
-assert.match(app, /<h3 id="posture-\$\{group\.id\}">\$\{simplePicker\?\x27\x27:postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
+assert.match(app, /<h3 id="posture-\$\{group\.id\}">\$\{postureGlyph\(group\.id\)\}<span>\$\{group\.label\}/);
 assert.match(app, /器材：\$\{m\.equipment\}/);
 assert.match(todayView, /id="open-practice-picker" aria-haspopup="dialog" aria-controls="practice-picker"/);
 assert.match(todayView, /id="single-practices" tabindex="-1"/);

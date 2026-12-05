@@ -160,7 +160,7 @@ function pickerRow(i){
  return `<li><button type="button" data-picker-move="${i}" aria-label="${esc(accessible)}">${image}<span class="picker-name">${label}</span>${simplePicker?'':'<span class="picker-arrow" aria-hidden="true">›</span>'}</button></li>`;
 }
 function postureList(){
- return `<div class="picker-groups${simplePicker?' picker-simple':''}">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${simplePicker?'':postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`).join('')}</div>`;
+ return `<div class="picker-groups${simplePicker?' picker-simple':''}">${postureGroups.map(group=>`<section class="picker-group" aria-labelledby="posture-${group.id}"><h3 id="posture-${group.id}">${postureGlyph(group.id)}<span>${group.label}</span></h3><ul>${group.indices.map(pickerRow).join('')}</ul></section>`).join('')}</div>`;
 }
 let pickerTrigger=null, pickerMove=null;
 function showPracticePicker(trigger){

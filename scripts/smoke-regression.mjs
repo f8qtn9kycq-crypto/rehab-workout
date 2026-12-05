@@ -335,6 +335,12 @@ section('first-run onboarding stays focused on safe start basics', () => {
     assertIncludes(source.practiceCategoryLinks, path, 'existing practice destination');
   }
   if (/safeSetItem|localStorage|\/session\//.test(source.practiceCategoryLinks)) fail('practice browse must not write or open a session');
+  for (const icon of ['HeartPulse', 'Dumbbell', 'Wind']) {
+    const decorative = `<${icon} size={18} aria-hidden="true" />`;
+    assertIncludes(source.practiceCategoryLinks, decorative, 'browse uses the same decorative icon as Home');
+    assertIncludes(source.homePage, decorative, 'Home uses the same decorative icon as onboarding and assessment');
+  }
+
 
   assertIncludes(source.onboardingFlow, "navigate('/safety')", 'onboarding starts with safety');
   assertIncludes(source.onboardingFlow, "t('onboarding.steps')", 'steps remain localized');

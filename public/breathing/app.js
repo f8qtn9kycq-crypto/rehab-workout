@@ -152,6 +152,7 @@ function postureGlyph(id){
 const pickerShortNames=['側躺滾動','四足跪滑動','跪姿推牆','仰躺呼吸','坐姿呼吸','90/90 小腿放椅上','90/90 腳踩牆'];
 const pickerMode=new URLSearchParams(window.location.search).get('picker');
 const compactImagePicker=pickerMode==='compact-image';
+const largerPostureIcons=pickerMode==='large-icons';
 const imagePicker=pickerMode==='images'||compactImagePicker;
 function pickerRow(i){
  const m=moves[i];
@@ -166,7 +167,7 @@ function postureBlock(group){
 }
 function postureList(){
  const [seated,lying,kneeling]=postureGroups;
- return `<div class="inline-postures${compactImagePicker?' compact-image-postures':''}" role="region" aria-label="依姿勢找動作"><div class="posture-left">${postureBlock(seated)}${postureBlock(kneeling)}</div><div class="posture-right">${postureBlock(lying)}</div></div>`;
+ return `<div class="inline-postures${compactImagePicker?' compact-image-postures':largerPostureIcons?' larger-posture-icons':''}" role="region" aria-label="依姿勢找動作"><div class="posture-left">${postureBlock(seated)}${postureBlock(kneeling)}</div><div class="posture-right">${postureBlock(lying)}</div></div>`;
 }
 let pickerTrigger=null;
 function pickerDetailImage(i){

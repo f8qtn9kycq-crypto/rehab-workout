@@ -16,8 +16,12 @@ for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保�
 const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('function sourceLinks'));
 assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('practice-insights'));
 assert(todayView.indexOf('id="single-practices"') < todayView.indexOf('practice-insights'));
-assert.match(todayView, /href="#single-practices">選一項練習/);
-assert.match(todayView, /<details class="practice-set"><summary>也可連做 3 個動作<\/summary>[\s\S]*id="begin">選這組練習/);
+assert.match(app, /label:'坐姿',indices:\[4\][\s\S]*label:'仰躺',indices:supineVariants[\s\S]*label:'側躺',indices:\[0\][\s\S]*label:'四足跪',indices:\[1\][\s\S]*label:'跪姿',indices:\[2\]/);
+assert.match(app, /器材：\$\{m\.equipment\}/);
+assert.match(todayView, /id="single-practices"[\s\S]*\$\{postureList\(\)\}<\/div>\$\{optionalSet\}/);
+assert.match(app, /const supineVariants=\[3,5,6\]/);
+assert.match(app, /const queue=\[\{move:0,side:'左側躺',target:15\},\{move:0,side:'右側躺',target:15\},\{move:1,side:'左右交替',target:20\},\{move:2,side:'維持姿勢呼吸',target:15\}\]/);
+assert.match(todayView, /<details class="card practice-set"><summary>也可連做 3 個動作<\/summary>[\s\S]*id="begin">選這組練習/);
 assert.doesNotMatch(app, /原有一輪/);
 for (const [tab, label] of [['today', '練習'], ['guide', '圖解'], ['history', '紀錄']]) assert.ok(html.includes(`data-tab="${tab}">${label}</button>`));
 assert.match(todayView, /draft[\s\S]*id="begin">確認狀況，繼續上次[\s\S]*id="finish-draft"/);

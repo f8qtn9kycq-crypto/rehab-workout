@@ -17,9 +17,7 @@
 /* Keep choices before secondary context and let buttons wrap at narrow widths. */
 .practice-entry h1{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:8px}
 .practice-entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.practice-entry-actions>*,.practice-choice{min-width:0;min-height:48px;text-align:center}
-.practice-choice{display:grid;place-items:center;padding:8px 12px;border-radius:12px;border:1px solid var(--green);font-weight:650;text-decoration:none}
-.practice-entry-note{margin-top:12px}
+.practice-entry-actions>*{min-width:0;min-height:48px;text-align:center}
 #single-practices{scroll-margin-top:12px}
 .practice-insights{grid-template-columns:1fr 1fr}
 .practice-insights .hero{min-height:0}
@@ -30,3 +28,15 @@
 .practice-set summary{display:flex;align-items:center;min-height:44px;cursor:pointer}
 .practice-set summary::before{content:"▸";margin-right:.5rem}
 .practice-set[open] summary::before{content:"▾"}
+
+.posture-list{display:grid;gap:12px;margin:12px 0}
+.posture-group{min-width:0;padding:14px}
+.posture-group h2{font-size:1.125rem;margin:0}
+.posture-group ul{list-style:none;padding:0;margin:0}
+.posture-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:8px}
+.posture-row + .posture-row{border-top:1px solid var(--line);margin-top:8px}
+.posture-row h3{font-size:1rem;line-height:1.35;margin:0}
+.posture-row p{margin:4px 0 0;line-height:1.45}
+.posture-actions{display:flex;align-items:center;gap:4px}
+.posture-actions button{min-height:44px;min-width:44px;padding:6px 8px;white-space:nowrap}
+@media(max-width:360px){.posture-group{padding:12px}.posture-actions{gap:3px}.posture-actions button{padding-inline:6px}}

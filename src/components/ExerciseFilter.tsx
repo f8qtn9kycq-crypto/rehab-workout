@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import ExerciseTaxonomySelector from './ExerciseTaxonomySelector';
 import { EMPTY_TAXONOMY, type ExerciseTaxonomyFilters } from '../utils/exerciseTaxonomy';
 import ExercisePurposeSelector from './ExercisePurposeSelector';
@@ -13,6 +14,17 @@ import { useI18n } from '../services/i18n';
 
 export interface FilterAvailability {
   bodyArea: Record<BodyArea, number>;
+}
+
+export function ExerciseSearchField({ query, onChange, inputRef }: {
+  query: string;
+  onChange: (value: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
+}) {
+  const { t } = useI18n();
+  return <label className="block text-sm font-semibold text-slate-700">{t('discovery.search')}
+    <input ref={inputRef} type="search" maxLength={100} value={query} onChange={event => onChange(event.target.value)} className="focus-ring mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base" />
+  </label>;
 }
 
 export default function ExerciseFilter({
@@ -53,9 +65,7 @@ export default function ExerciseFilter({
 
       <ExercisePurposeSelector value={purpose} onChange={value => onDiscoveryChange(value, query)} />
       {onTaxonomyChange && <ExerciseTaxonomySelector purpose={purpose} value={taxonomy} onChange={onTaxonomyChange} />}
-      <label className="block text-sm font-semibold text-slate-700">{t('discovery.search')}
-        <input type="search" maxLength={100} value={query} onChange={event => onDiscoveryChange(purpose, event.target.value)} className="focus-ring mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base" />
-      </label>
+      <ExerciseSearchField query={query} onChange={value => onDiscoveryChange(purpose, value)} />
       <div>
         <span className="mb-2 block text-sm font-semibold text-slate-700">{t('discovery.scope')}</span>
         <div className="grid grid-cols-2 gap-2">

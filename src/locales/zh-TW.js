@@ -633,7 +633,8 @@ export default {
   libraryTopics: {
     bodyMap: '依部位找動作',
     todayShort: '今日建議',
-    allShort: '全部',
+    searchShort: '搜尋動作',
+    backToMap: '返回人體圖',
     favoritesShort: '收藏',
     title: '選擇練習主題',
     back: '返回練習主題',

@@ -370,7 +370,7 @@ export default {
       finish: '下巴輕收向後',
       description: {
         start: '側面圖：坐在椅子上，尚未開始收下巴。',
-        finish: '側面圖：下巴往後收，箭頭指向後方。',
+        finish: '側面圖：實線箭頭表示下巴往後收；頭頂的虛線箭頭提示向上延伸，不是抬下巴。',
       },
     },
     thoracic: { start: '坐直', finish: '上背輕伸展' },

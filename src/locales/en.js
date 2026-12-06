@@ -370,7 +370,7 @@ export default {
       finish: 'Gently draw chin back',
       description: {
         start: 'Side view: seated on a chair, before the chin moves back.',
-        finish: 'Side view: the chin moves back, shown by a backward arrow.',
+        finish: 'Side view: the solid arrow shows the chin moving back; the dotted crown arrow cues lengthening upward, not lifting the chin.',
       },
     },
     thoracic: { start: 'Sit upright', finish: 'Gently extend upper back' },

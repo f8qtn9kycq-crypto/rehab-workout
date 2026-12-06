@@ -92,6 +92,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         const phaseLabels = language === 'en' ? ['Starting position', 'Gently draw chin back'] : ['起始姿勢', '下巴輕收向後'];
         const startAlt = language === 'en' ? 'Side view: seated on a chair, before the chin moves back.' : '側面圖：坐在椅子上，尚未開始收下巴。';
         assert(figure.includes(`alt="${startAlt}"`), 'initial illustration describes the starting scene without claiming relaxation');
+        assert(!figure.includes('data-chin-direction'), 'direction cues are absent before the finish frame is loaded');
         assert.equal((figure.match(/<button\b/g) ?? []).length, 2, 'two phase controls appear in the hero');
         for (const label of phaseLabels) assert(figure.includes(`>${label}</button>`));
         assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');

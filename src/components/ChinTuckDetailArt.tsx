@@ -49,6 +49,7 @@ export default function ChinTuckDetailArt() {
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
             <path
+              data-chin-direction="backward"
               d="M 61 22 H 56 M 59 19.5 L 56 22 L 59 24.5"
               fill="none"
               stroke="#214d45"
@@ -57,6 +58,11 @@ export default function ChinTuckDetailArt() {
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
+            {/* A lighter guide for the existing crown-lengthening cue, not a second movement arrow. */}
+            <g data-chin-direction="crown" stroke="#587165" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M 39.5 6.5 V 2.1" strokeDasharray="0.5 3" vectorEffect="non-scaling-stroke" />
+              <path d="M 38.3 3.35 L 39.5 2.1 L 40.7 3.35" vectorEffect="non-scaling-stroke" />
+            </g>
           </svg>
         )}
       </div>

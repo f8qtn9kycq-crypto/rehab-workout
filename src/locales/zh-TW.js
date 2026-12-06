@@ -22,6 +22,7 @@ export default {
     "isolation": "單關節動作",
     "other": "其他下肢"
   },
+  "badges": { "stability": "穩定", "control": "控制", "stretch": "伸展", "mobility": "活動度" },
   "functions": {
     "all": "全部功能",
     "mobility": "活動度",
@@ -541,13 +542,13 @@ export default {
       "breathe": "呼吸",
       "breathing": "呼吸練習",
       "calf": "小腿放鬆",
-      "more": "我的計畫與本週進度"
+      "more": "計畫與進度"
   },
   home: {
     breathingEntry: '呼吸與身體控制練習',
     breathingHint: '七種練習沿用原有安全確認、圖解、影片與本機紀錄。',
     quickLogHint: '補記已經完成的訓練。現在要開始訓練，請先完成上方的安全檢查。',
-    activityDetails: '活動紀錄與本週計畫',
+    activityDetails: '活動與週安排',
     safetyFirst: '安全優先',
     title: '樂齡復健與肌力訓練',
     subtitle: '肩部、髖部、肩頸、膝、踝五個區域，先評估，再選低衝擊動作。',
@@ -631,12 +632,18 @@ export default {
     ankle: { label: '踝關節穩定', hint: '穩定、平衡、活動度' },
   },
   libraryTopics: {
+    bodyMap: '依部位找動作',
+    todayShort: '今日建議',
+    searchShort: '搜尋動作',
+    backToMap: '返回人體圖',
+    favoritesShort: '收藏',
     title: '選擇練習主題',
     back: '返回練習主題',
     browseAll: '瀏覽全部',
     filters: '搜尋與篩選',
     breath: '呼吸練習',
     calf: '小腿放鬆',
+    shoulderNeck: '肩頸',
     shoulder: '肩',
     hip: '髖',
     knee: '膝',

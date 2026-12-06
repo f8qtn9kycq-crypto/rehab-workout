@@ -1,7 +1,7 @@
 import { SorenessMapShortcut } from '../components/PracticeCategoryLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { Wind, Dumbbell, HeartPulse } from 'lucide-react';
+import { CalendarDays, ChevronRight, ClipboardList, Dumbbell, HeartPulse, Wind, type LucideIcon } from 'lucide-react';
 import ActivityTracking from '../components/ActivityTracking';
 import HomeSavedPlans from '../components/HomeSavedPlans';
 import TodayGoalPlan from '../components/TodayGoalPlan';
@@ -15,6 +15,16 @@ import { plannedActivitiesToday } from '../utils/todayPlan';
 
 const primaryClass = 'focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 py-3 text-center font-bold text-white';
 const practiceClass = 'focus-ring flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-calm-100 bg-white px-1 py-2 text-center text-sm font-bold text-calm-800';
+
+function HomeDetailsSummary({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <summary className="focus-ring flex min-h-11 list-none cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 font-bold text-calm-800 hover:bg-calm-50 [&::-webkit-details-marker]:hidden">
+      <Icon size={18} className="shrink-0 text-calm-700" aria-hidden="true" />
+      <span className="min-w-0 flex-1">{label}</span>
+      <ChevronRight size={16} className="shrink-0 text-calm-700 group-open:rotate-90" aria-hidden="true" />
+    </summary>
+  );
+}
 
 export default function HomePage({ demo = false }: { demo?: boolean }) {
   const { t, language } = useI18n();
@@ -92,13 +102,13 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
         </div>
         <SorenessMapShortcut />
       </section>
-      {!demo && <details className="space-y-4">
-        <summary className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold text-calm-800">{t('todayEntry.more')}</summary>
+      {!demo && <details className="group space-y-4">
+        <HomeDetailsSummary icon={ClipboardList} label={t('todayEntry.more')} />
         <HomeSavedPlans />
         <TodayGoalPlan />
       </details>}
-      {!demo && <details>
-        <summary className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold text-calm-800">{t('home.activityDetails')}</summary>
+      {!demo && <details className="group">
+        <HomeDetailsSummary icon={CalendarDays} label={t('home.activityDetails')} />
         <div className="mt-3"><ActivityTracking onActivitiesChange={() => setSummaryVersion(value => value + 1)} /></div>
       </details>}
     </div>

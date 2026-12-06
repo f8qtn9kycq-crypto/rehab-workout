@@ -16,7 +16,12 @@ export default function RoutinePage() {
         <ActivityPlan />
       </section>
       <SavedRoutinePicker />
-      <WeeklyRoutineBuilder />
+      <details id="routine-examples" className="card p-4">
+        <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 font-bold text-calm-800">{t('weeklyRoutine.examplesDisclosure')}</summary>
+        <div className="mt-2">
+          <WeeklyRoutineBuilder />
+        </div>
+      </details>
     </div>
   );
 }

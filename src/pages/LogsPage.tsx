@@ -1,6 +1,6 @@
 import { readManualDrafts } from '../services/manualWorkoutDraftStorage';
 import ActivityTracking from '../components/ActivityTracking';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import FunctionalOutcomeCheckIn from '../components/FunctionalOutcomeCheckIn';
 import ProgressSummary from '../components/ProgressSummary';
 import TrainingLog from '../components/TrainingLog';
@@ -15,6 +15,7 @@ import { getLogs } from '../services/logService';
 import { readActivities } from '../services/activityStorage';
 import { readManualWorkouts } from '../services/manualWorkoutStorage';
 import { getSavedAssessment } from '../services/assessmentStorage';
+import { readSorenessEntries } from '../services/sorenessStorage';
 import { clearRehabLocalData } from '../services/localStorageService';
 import { createOutcomeEntry, getOutcomeEntries, saveOutcomeEntry } from '../services/outcomeStorage';
 import type { BodyArea, OutcomeScore } from '../types/rehab';
@@ -24,6 +25,9 @@ import { buildRecordsDiscoveryHistory, filterRecordsDiscoveryDays, matchingRecor
 import { getExerciseById } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
 import RecordsPurposeEvidence from '../components/RecordsPurposeEvidence';
+import { buildBodyResponseRecords, type BodyResponseRecord } from '../utils/bodyResponseRecords';
+import { sorenessPositionLabel } from '../utils/sorenessSelection';
+import { breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
 
 function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title: string; subtitle: string; icon: typeof Activity }) {
   return (
@@ -37,10 +41,21 @@ function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title:
 export default function LogsPage() {
   const { language, t } = useI18n();
   const location = useLocation();
+  const cyclingSection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash !== '#records-cycling') return;
+    const frame = requestAnimationFrame(() => {
+      cyclingSection.current?.scrollIntoView({ block: 'start' });
+      cyclingSection.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location.hash]);
   const [logs, setLogs] = useState(() => getLogs());
   const [outcomes, setOutcomes] = useState(() => getOutcomeEntries());
   const [activities, setActivities] = useState(() => readActivities().activities);
   const [manualWorkouts, setManualWorkouts] = useState(() => readManualWorkouts().workouts);
+  const [sorenessState, setSorenessState] = useState(readSorenessEntries);
+  const [breathingState, setBreathingState] = useState(readBreathingLogs);
   const [draftState, setDraftState] = useState(readManualDrafts);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
   const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial'>('idle');
@@ -48,6 +63,7 @@ export default function LogsPage() {
   const [bodyArea, setBodyArea] = useState<BodyArea | 'all'>('all');
   const summary = useMemo(() => buildWeeklyProgressSummary(logs, outcomes), [logs, outcomes]);
   const presentation = useMemo(() => buildRecordsPresentation(logs, activities, outcomes, new Date(), manualWorkouts), [logs, activities, outcomes, manualWorkouts]);
+  const bodyResponses = useMemo(() => buildBodyResponseRecords(sorenessState.entries, logs, manualWorkouts, breathingState.logs), [sorenessState.entries, logs, manualWorkouts, breathingState.logs]);
   const savedManualId = (location.state as { manualSavedId?: string } | null)?.manualSavedId;
   const savedManualWorkout = manualWorkouts.find(workout => workout.id === savedManualId);
   const latestOutcome = presentation.validOutcomes[0] ?? null;
@@ -83,6 +99,26 @@ export default function LogsPage() {
     return new Date(date).toLocaleDateString(language);
   }
 
+  function bodyResponseDetails(record: BodyResponseRecord): string {
+    if (record.source === 'soreness') return record.entry.context?.label
+      ?? record.entry.regions.map(region => sorenessPositionLabel(region, t)).join(t('progress.areaSeparator'));
+    if (record.source === 'training') return record.log.exerciseTitle;
+    if (record.source === 'manual') return record.exercise.name;
+    return breathingLogTitle(record.log, language);
+  }
+
+  function bodyResponseLink(record: BodyResponseRecord): string {
+    if (record.source === 'soreness') return '/logs/body-response';
+    const search = new URLSearchParams({
+      source: record.source === 'training' ? 'guided-training' : record.source === 'manual' ? 'manual-workout' : 'breathing',
+      ...(record.source === 'manual' && record.id.startsWith('manual-instance:')
+        ? { manualExerciseLink: record.id } : { linkedRecordId: record.id }),
+      label: bodyResponseDetails(record),
+      observedOn: record.date,
+    });
+    return `/logs/body-response?${search.toString()}`;
+  }
+
   function saveOutcome(bodyArea: BodyArea, score: OutcomeScore, note: string): void {
     const entry = createOutcomeEntry({ bodyArea, score, note });
     setOutcomes(saveOutcomeEntry(entry));
@@ -98,6 +134,8 @@ export default function LogsPage() {
     setManualWorkouts(readManualWorkouts().workouts);
     setLogs([]);
     setOutcomes([]);
+    setSorenessState({ entries: [] });
+    setBreathingState({ logs: [] });
     setClearStatus(result.failedKeys.length > 0 ? 'partial' : 'success');
   }
 
@@ -110,38 +148,39 @@ export default function LogsPage() {
 
       {savedManualWorkout && <div role="status" className="space-y-2 rounded-md bg-calm-50 p-4"><p className="font-bold text-calm-800">{t('manualWorkout.saved')}</p><p className="text-sm">{savedManualWorkout.date} · {savedManualWorkout.exercises.map(exercise => exercise.name).join(t('progress.areaSeparator'))}</p></div>}
 
-      <section className="card space-y-3 border-calm-200 bg-calm-50/80 p-5" aria-labelledby="records-start-title">
-        <div>
-          <h2 id="records-start-title" className="text-xl font-black text-ink">{t('manualWorkout.entry')}</h2>
-          <p className="mt-1 text-sm leading-6 text-calm-800">{t('manualWorkout.entryHint')}</p>
-        </div>
-        <Link to="/logs/new" className="focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 font-bold text-white sm:w-auto">
-          {t('manualWorkout.entry')}
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('logs.quickActions')}>
+        <Link to="/logs/new" className="focus-ring flex min-h-12 items-center justify-center rounded-md bg-calm-700 px-2 py-2 text-center font-bold leading-tight text-white">
+          {t('logs.quickBackfill')}
         </Link>
-        <Link to="/logs/soreness" className="focus-ring flex min-h-11 items-center font-bold text-calm-800 underline">{t('soreness.entry')}</Link>
-        <Link to="/exercises?mode=all" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('logs.startTraining')}</Link>
-      </section>
+        <Link to="/logs/body-response" className="focus-ring flex min-h-12 items-center justify-center rounded-md border border-calm-300 bg-white px-2 py-2 text-center font-bold leading-tight text-calm-800">
+          {t('logs.quickSorenessMap')}
+        </Link>
+      </div>
 
       {draftState.error && <p role="alert">{t('manualWorkout.storageError')}</p>}
       {draftState.drafts.map(d => <Link key={d.id} to={`/logs/new?draft=${encodeURIComponent(d.id)}`} className="focus-ring block min-h-11 font-bold text-calm-800 underline">{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
-      <a href="#records-cycling" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('activities.cycling')}</a>
-
-      <section className="card space-y-3 p-5" aria-labelledby="records-body-area-title">
-        <h2 id="records-body-area-title" className="text-xl font-black text-ink">{t('recordsDiscovery.areaTitle')}</h2>
-        <fieldset className="space-y-2">
-          <legend className="font-bold text-ink">{t('recordsDiscovery.title')}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {(['all', 'rehab', 'strength', 'cardio', 'unknown'] as const).map(value => <button key={value} type="button" aria-pressed={purpose === value} onClick={() => setPurpose(value)} className={`focus-ring min-h-11 rounded-md border px-3 py-2 font-bold ${purpose === value ? 'border-calm-900 bg-calm-700 text-white' : 'border-slate-300 bg-white text-calm-800'}`}>{t(`recordsDiscovery.purposes.${value}`)}</button>)}
-          </div>
-        </fieldset>
-        <p className="text-sm leading-6 text-slate-600">{t('recordsDiscovery.hint')}</p>
-        <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('recordsDiscovery.areaTitle')} />
-        <p role="status" className="text-sm font-semibold text-calm-800">{t('recordsDiscovery.selected', { area: selectedAreaLabel, purpose: t(`recordsDiscovery.purposes.${purpose}`) })}</p>
-        <button type="button" onClick={resetFilters} className="focus-ring min-h-11 rounded-md border border-calm-300 px-4 py-2 font-bold text-calm-800">{t('recordsDiscovery.clear')}</button>
-      </section>
-
       <section className="space-y-4" aria-labelledby="records-recent-title">
         <SectionHeader id="records-recent-title" title={t('records.recent.title')} subtitle={t('records.recent.subtitle')} icon={History} />
+        <section aria-labelledby="records-body-area-title">
+          <details className="rounded-md border border-calm-200 bg-white">
+            <summary id="records-body-area-title" className="focus-ring min-h-11 cursor-pointer rounded-md px-3 py-3 font-bold leading-5 text-calm-800">
+              {t('recordsDiscovery.areaTitle')}
+              {filtering && <span className="block pl-4 text-sm font-normal">{selectedAreaLabel} · {t(`recordsDiscovery.purposes.${purpose}`)}</span>}
+            </summary>
+            <div className="space-y-3 border-t border-calm-200 p-4">
+                <fieldset className="space-y-2">
+                  <legend className="font-bold text-ink">{t('recordsDiscovery.title')}</legend>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    {(['all', 'rehab', 'strength', 'cardio', 'unknown'] as const).map(value => <button key={value} type="button" aria-pressed={purpose === value} onClick={() => setPurpose(value)} className={`focus-ring min-h-11 rounded-md border px-3 py-2 font-bold ${purpose === value ? 'border-calm-900 bg-calm-700 text-white' : 'border-slate-300 bg-white text-calm-800'}`}>{t(`recordsDiscovery.purposes.${value}`)}</button>)}
+                  </div>
+                </fieldset>
+                <p className="text-sm leading-6 text-slate-600">{t('recordsDiscovery.hint')}</p>
+                <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('recordsDiscovery.areaTitle')} />
+                <p role="status" className="text-sm font-semibold text-calm-800">{t('recordsDiscovery.selected', { area: selectedAreaLabel, purpose: t(`recordsDiscovery.purposes.${purpose}`) })}</p>
+                <button type="button" onClick={resetFilters} className="focus-ring min-h-11 rounded-md border border-calm-300 px-4 py-2 font-bold text-calm-800">{t('recordsDiscovery.clear')}</button>
+            </div>
+          </details>
+        </section>
         {recentDays.length > 0 ? (
           <div className="space-y-3">
             {recentDays.map(day => <section key={day.date} className="space-y-2" aria-label={day.date}>
@@ -182,6 +221,28 @@ export default function LogsPage() {
         </div>}
       </section>
 
+      <section className="space-y-4" aria-labelledby="records-body-response-title">
+        <SectionHeader id="records-body-response-title" title={t('bodyResponses.title')} subtitle={t('bodyResponses.subtitle')} icon={ClipboardCheck} />
+        {sorenessState.error && <p role="alert" className="card p-4 text-red-800">{t(`soreness.errors.${sorenessState.error}`)}</p>}
+        {breathingState.error && <p role="alert" className="card p-4 text-red-800">{t('bodyResponses.breathingStorageError')}</p>}
+        {bodyResponses.length ? <div className="space-y-3">
+          {bodyResponses.slice(0, 10).map(record => <article key={record.id} data-body-response-id={record.id} className="card space-y-2 p-4">
+            <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-calm-800"><span>{t(`bodyResponses.sources.${record.source}`)}</span><time dateTime={record.date}>{record.date}</time></p>
+            <h3 className="text-lg font-black text-ink">{bodyResponseDetails(record)}</h3>
+            {record.source === 'soreness'
+              ? <ul className="space-y-1">{record.entry.regions.map(region => <li key={`${region.view ?? 'legacy'}:${region.regionId}:${region.side}`}>{sorenessPositionLabel(region, t)} · {t('bodyResponses.score', { score: region.severity })}</li>)}</ul>
+              : <p>{t('bodyResponses.score', { score: record.painAfter })}{'bodyArea' in record && record.bodyArea ? ` · ${t(`bodyAreas.${record.bodyArea}.label`)}` : ''}</p>}
+            <Link to={bodyResponseLink(record)} className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('bodyResponses.details')}</Link>
+          </article>)}
+        </div> : <p className="card p-4 text-slate-600">{t('bodyResponses.empty')}</p>}
+      </section>
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <a href="#records-cycling" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('activities.cycling')}</a>
+        <a href="/breathing/index.html" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('home.breathingEntry')}</a>
+        <Link to="/exercises?mode=all" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('logs.startTraining')}</Link>
+      </div>
+
       <section className="space-y-4" aria-labelledby="records-week-title">
         <SectionHeader id="records-week-title" title={t('records.week.title')} subtitle={t('records.week.subtitle')} icon={TrendingUp} />
         <article className="card border-calm-200 bg-calm-50/80 p-5">
@@ -215,7 +276,7 @@ export default function LogsPage() {
         <FunctionalOutcomeCheckIn outcomes={outcomes} onSave={saveOutcome} />
       </section>
 
-      <section id="records-cycling" className="space-y-4" aria-label={t('activities.cycling')}><ActivityTracking initialKind="cycling" activities={activities} onActivitiesChange={() => setActivities(readActivities().activities)} /></section>
+      <section id="records-cycling" ref={cyclingSection} tabIndex={-1} className="scroll-mt-20 space-y-4" aria-label={t('activities.cycling')}><ActivityTracking initialKind="cycling" activities={activities} onActivitiesChange={() => setActivities(readActivities().activities)} /></section>
 
       <section className="space-y-4" aria-labelledby="records-history-title">
         <SectionHeader id="records-history-title" title={t('records.history.title')} subtitle={t('records.history.subtitle')} icon={History} />

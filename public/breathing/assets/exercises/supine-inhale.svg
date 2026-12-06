@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+<title id="title">仰躺橫膈膜呼吸：柔和吸氣</title><desc id="desc">人物維持仰躺屈膝、雙腳平放與雙手位置。綠色弧線由下胸與腹部向外，表示吸氣時溫和擴張，肩膀保持放鬆。</desc>
+<defs><marker id="arrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M1 1 10 6 1 11" fill="none" stroke="#214d45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<style>.near{fill:#fff;stroke:#29312f;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round}.far{fill:#f2f5f4;stroke:#657371;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.detail{fill:none;stroke:#29312f;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.shade{fill:#dfe9ec}.label{font:600 30px -apple-system,BlinkMacSystemFont,'Noto Sans TC','PingFang TC',sans-serif;fill:#214d45}.motion{fill:none;stroke:#214d45;stroke-width:5;stroke-linecap:round;marker-end:url(#arrow)}</style>
+<rect width="640" height="420" rx="22" fill="#f6f7f2"/><path d="M44 306 589 292 610 389 58 403Z" fill="#e7eddf"/><path d="M58 403 610 389" fill="none" stroke="#c5d0bb" stroke-width="2.5"/>
+<g data-part="person" data-construction="supine-breath-v1">
+ <path d="M343 277 C374 266 398 247 423 231 C438 222 456 226 463 239 C470 253 460 267 449 279 L425 306 C450 310 480 315 511 320 L511 337 C474 338 440 336 408 329 C391 326 382 315 386 301 L400 271 C379 287 362 296 344 298Z" class="far"/><path d="M501 320 536 321 Q548 322 551 329 Q551 338 536 339 L507 338Z" class="far"/>
+ <path d="M334 286 C369 275 399 252 427 236 C443 227 461 232 468 246 C474 260 463 274 451 286 L430 312 C452 318 479 325 506 330 L507 349 C472 350 438 347 406 339 C388 335 379 322 384 306 L399 277 C377 293 357 304 337 306Z" class="near"/><path d="M498 330 535 331 Q549 332 553 340 Q553 350 537 351 L504 350Z" class="near"/>
+ <path d="M315 261 Q343 258 363 275 L360 309 Q337 317 317 306Z" fill="#e8eef0" stroke="#29312f" stroke-width="2.35" stroke-linejoin="round"/>
+ <path d="M154 241 C179 222 215 216 248 220 C281 224 311 237 333 256 L332 300 C298 310 264 312 229 306 C196 301 172 289 155 273Z" class="near"/><path d="M221 294 C258 303 295 301 331 291 L332 300 C296 311 262 312 229 306 C198 302 174 291 157 275Z" class="shade"/>
+ <path d="M140 237 162 241 171 260 154 274 136 263Z" class="near"/><path d="M84 228 Q101 211 124 215 Q144 218 150 237 L148 258 Q143 276 127 282 Q107 286 93 271 L86 257 Q77 248 84 228Z" class="near"/><path d="M82 242 Q75 225 87 213 L96 207 95 203 108 206 113 201 Q130 203 141 214 L148 226 149 241 143 244 139 229 Q126 218 113 223 99 229 89 224 L86 244Z" class="near"/>
+ <path d="M199 235 C211 232 221 239 230 251 L260 265 255 279 218 266 Q204 257 195 248Z" class="far"/><path d="M252 264 Q268 264 279 272 L273 284 Q258 283 249 276Z" class="far"/>
+ <path d="M190 248 C203 243 215 249 226 261 L279 247 286 262 228 278 Q211 278 198 267Z" class="near"/><path d="M277 245 Q294 243 307 250 L305 264 Q289 266 278 261Z" class="near"/>
+</g>
+<ellipse cx="291" cy="268" rx="58" ry="34" fill="#d9e8b8" opacity=".38"/><path class="motion" d="M278 245 Q267 219 240 214"/><path class="motion" d="M306 247 Q325 222 350 222"/><path class="motion" d="M314 277 Q341 284 357 301"/><text class="label" x="57" y="84">吸氣：下胸與腹部溫和擴張</text><text class="label" x="420" y="105">肩膀放鬆</text>
+</svg>

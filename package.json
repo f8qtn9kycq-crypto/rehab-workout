@@ -3,12 +3,14 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc && vite build",
-    "test": "npm run test:smoke && npm run test:migration && npm run test:session-save-guard && npm run test:home-entry && npm run test:progress && npm run test:records-presentation && npm run audit:visible-i18n && npm run test:activities && npm run test:set-logging && npm run test:manual-workout && npm run test:pr183 && node scripts/movement-mobile-evidence-regression.mjs && npm run test:goal-plan && npm run test:saved-routines && npm run test:favorites && node scripts/exercise-identity-art-regression.mjs && node scripts/weekly-schedule-entry-regression.mjs && node scripts/saved-routine-navigation-regression.mjs && node scripts/manual-workout-draft-regression.mjs && npm run test:soreness && npm run test:records-body-area && node scripts/library-recording-regression.mjs && npm run test:exercise-discovery && npm run test:records-discovery && npm run test:exercise-taxonomy && npm run test:calf-guide",
+    "test": "npm run test:smoke && npm run test:migration && npm run test:session-save-guard && npm run test:home-entry && npm run test:progress && npm run test:records-presentation && npm run test:body-response-records && npm run test:breathing-integration && npm run audit:visible-i18n && npm run test:activities && npm run test:set-logging && npm run test:manual-workout && npm run test:pr183 && node scripts/movement-mobile-evidence-regression.mjs && npm run test:goal-plan && npm run test:saved-routines && npm run test:favorites && node scripts/exercise-identity-art-regression.mjs && node scripts/weekly-schedule-entry-regression.mjs && node scripts/saved-routine-navigation-regression.mjs && node scripts/manual-workout-draft-regression.mjs && npm run test:soreness && npm run test:records-body-area && node scripts/library-recording-regression.mjs && npm run test:exercise-discovery && npm run test:records-discovery && npm run test:exercise-taxonomy && npm run test:calf-guide",
     "audit:movement-art": "node scripts/audit-movement-art.mjs",
     "audit:movement-art-sources": "python3 scripts/verify-movement-overrides.py",
     "test:manual-workout": "node scripts/manual-workout-regression.mjs",
     "test:home-entry": "node scripts/home-entry-regression.mjs && node scripts/home-rendered-regression.mjs",
     "test:progress": "node scripts/progress-summary-regression.mjs",
+    "test:body-response-records": "node scripts/body-response-records-regression.mjs",
+    "test:breathing-integration": "node --check public/breathing/app.js && node scripts/breathing-integration-regression.mjs",
     "test:records-presentation": "node scripts/records-presentation-regression.mjs",
     "test:smoke": "node scripts/smoke-regression.mjs",
     "test:migration": "node scripts/migration-regression.mjs",
@@ -37,7 +39,7 @@
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.7",
     "vite": "^6.0.0"
   },
   "devDependencies": {

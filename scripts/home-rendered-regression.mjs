@@ -4,32 +4,8 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
-// Expectations are independent of getNextAction and the locale resources:
-// wiring HomePage to a constant route or the wrong translation must fail.
-const expected = {
-  'zh-TW': {
-    safety: ['今天先確認一下身體狀況', '開始前，確認今天有沒有需要留意的不適。', '開始安全確認', '/safety'],
-    assessment: ['今天活動起來感覺如何？', '確認疼痛與動作信心，再挑選動作。', '確認今天狀況', '/assessment'],
-    outcome: ['補一筆功能確認', '你已經有訓練紀錄。用一個快速確認，看看日常動作感覺如何。', '新增功能確認', '/logs?outcomeArea=ankle#function-check-in'],
-    continue: ['從最近一次訓練繼續', '如果今天仍覺得可控制、沒有警訊，可以重複最近一次動作。', '繼續訓練', '/session/ankle-circles'],
-    start: ['從今天適合的動作開始', '選一個身體部位，用慢速度、可控制、低衝擊的方式開始。', '選擇動作', '/exercises'],
-    manual: '補記已完成的訓練',
-    hint: '補記已經完成的訓練。現在要開始訓練，請先完成上方的安全檢查。',
-  },
-  en: {
-    safety: ['Check how your body feels today', 'Before starting, check for any discomfort that needs attention today.', 'Start safety check', '/safety'],
-    assessment: ['How does movement feel today?', 'Check pain and movement confidence, then choose an exercise.', 'Check today’s condition', '/assessment'],
-    outcome: ['Add a quick function check-in', 'You have recent training logs. A short function check-in helps compare how daily movement feels.', 'Add check-in', '/logs?outcomeArea=ankle#function-check-in'],
-    continue: ['Continue from your latest training', 'Repeat the last exercise only if today still feels controlled and safe.', 'Continue training', '/session/ankle-circles'],
-    start: ['Start with today’s suitable exercises', 'Choose a body area and begin with slow, controlled, low-impact movement.', 'Choose exercises', '/exercises'],
-    manual: 'Log a finished workout',
-    hint: 'Record a workout you have already finished. To start training now, use the safety check above.',
-  },
-};
-const textContent = html => html.replace(/<[^>]*>/g, '').replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
 const temporary = mkdtempSync(join(process.cwd(), '.home-rendered-regression-'));
 const originalWindow = globalThis.window;
-let cases = 0;
 try {
   const entry = join(temporary, 'entry.tsx');
   writeFileSync(entry, `
@@ -37,8 +13,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import HomePage from '../src/pages/HomePage';
-export function render() {
-  return renderToStaticMarkup(<MemoryRouter initialEntries={['/']}><I18nProvider><HomePage /></I18nProvider></MemoryRouter>);
+export function render(path = '/') {
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><I18nProvider><HomePage /></I18nProvider></MemoryRouter>);
 }
 `);
   const result = await build({ configFile: false, logLevel: 'silent', build: { ssr: entry, write: false } });
@@ -47,82 +23,101 @@ export function render() {
   writeFileSync(file, output.find(item => item.type === 'chunk').code);
   const app = await import(pathToFileURL(file));
 
-  // Use the same local calendar representation as stored safety dates. Outcomes
-  // are one hour old, avoiding future timestamps and midnight boundary flakiness.
   const now = new Date();
-  const recentDate = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+  const weekday = (now.getDay() + 6) % 7;
+  const other = (weekday + 1) % 7;
+  const off = Array(7).fill(other);
+  const one = [...off]; one[1] = weekday;
+  const many = [...one]; many[3] = weekday; many[4] = weekday;
   const currentSafety = { completed: true, blocked: false, redFlags: [], safetyDate: now.toLocaleDateString('en-CA') };
-  const log = { id: 'rendered-log', exerciseId: 'ankle-circles', exerciseTitle: 'Ankle circles', bodyArea: 'ankle', type: 'mobility', level: 'beginner', date: recentDate, completedAt: recentDate, difficultyRating: 3 };
-  const outcome = { id: 'rendered-outcome', date: recentDate, bodyArea: 'ankle', score: 3 };
-  function seed(language, { safetyReady = true, hasAssessment = true, hasLog = true, hasRecentOutcome = true, safety, outcomes, firstRun = false } = {}) {
-    const values = new Map([
-      ['rehab.language.v1', language],
-      ['rehab.safetyGate.v1', JSON.stringify(safety ?? (safetyReady ? currentSafety : { completed: false, blocked: false, redFlags: [] }))],
-      ['rehab.trainingLogs.v2', JSON.stringify(hasLog ? [log] : [])],
-      ['rehab.functionalOutcomes.v2', JSON.stringify(outcomes ?? (hasRecentOutcome ? [outcome] : []))],
-      ['rehab.savedRoutines.v1', '[]'],
-      ['rehab.manualWorkouts.v1', '[]'],
-      ['rehab.weeklyActivityPlan.v1', '[0,2,5,0,1,3,4]'],
-      ['rehab.trainingGoals.v1', '{"rehab":3,"strength":2,"cardio":4}'],
-    ]);
-    if (!firstRun) values.set('rehab.onboardingSeen.v1', 'true');
-    if (hasAssessment) values.set('rehab.assessment.v1', '{"bodyArea":"ankle","pain":1,"mode":"beginner","equipment":[]}');
-    const writes = [];
-    globalThis.window = { localStorage: {
-      getItem: key => values.get(key) ?? null,
-      setItem: (key, value) => { writes.push(key); values.set(key, value); },
-      removeItem: key => { writes.push(key); values.delete(key); },
-    } };
-    return { values, writes };
-  }
-  function check(language, name, state, action) {
-    const { values, writes } = seed(language, state);
-    const before = JSON.stringify([...values]);
-    const html = app.render();
-    const label = `${language}: ${name}`;
-    const sections = html.match(/<section\b[^>]*aria-labelledby="home-next-action-title"[^>]*>[\s\S]*?<\/section>/g) ?? [];
-    assert.equal(sections.length, 1, `${label}: exactly one primary section`);
-    const section = sections[0];
-    const [title, body, cta, href] = expected[language][action];
-    assert.equal(textContent(section.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), title, `${label}: primary heading`);
-    assert.equal(textContent(section.match(/<p\b[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? ''), body, `${label}: primary explanation`);
-    const links = [...section.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
-    assert.equal(links.length, 2, `${label}: primary and secondary actions remain present`);
-    assert.equal(links[0][1], href, `${label}: actual primary CTA href`);
-    assert.equal(textContent(links[0][2]), cta, `${label}: actual primary CTA text`);
-    assert.equal(links[1][1], '/logs/new', `${label}: secondary manual log route`);
-    assert.equal(textContent(links[1][2]), expected[language].manual, `${label}: secondary manual log text`);
-    assert(textContent(section).includes(expected[language].hint), `${label}: manual log explanation`);
-    assert.deepEqual(writes, [], `${label}: render must not write storage`);
-    assert.equal(JSON.stringify([...values]), before, `${label}: stored bytes preserved`);
-    cases++;
-  }
+
   for (const language of ['zh-TW', 'en']) {
-    for (const safetyReady of [false, true]) for (const hasAssessment of [false, true]) {
-      for (const hasLog of [false, true]) for (const hasRecentOutcome of [false, true]) {
-        const state = { safetyReady, hasAssessment, hasLog, hasRecentOutcome };
-        const action = !safetyReady ? 'safety' : !hasAssessment ? 'assessment'
-          : hasLog && !hasRecentOutcome ? 'outcome' : hasLog ? 'continue' : 'start';
-        check(language, JSON.stringify(state), state, action);
+    const zh = language === 'zh-TW';
+    function render({ plan = JSON.stringify(one), safety = currentSafety, assessment = true, onboarded = true, path = '/', denied = false } = {}) {
+      const values = new Map([
+        ['rehab.language.v1', language],
+        ['rehab.safetyGate.v1', JSON.stringify(safety)],
+        ['rehab.trainingLogs.v2', JSON.stringify([{ id: 'old', exerciseId: 'ankle-circles', bodyArea: 'ankle', completedAt: now.toISOString() }])],
+      ]);
+      if (onboarded) values.set('rehab.onboardingSeen.v1', 'true');
+      if (assessment) values.set('rehab.assessment.v1', '{"bodyArea":"ankle","pain":1,"mode":"beginner","equipment":[]}');
+      if (plan !== null) values.set('rehab.weeklyActivityPlan.v1', plan);
+      const before = JSON.stringify([...values]);
+      globalThis.window = { localStorage: {
+        getItem(key) {
+          if (denied && key === 'rehab.weeklyActivityPlan.v1') throw Error('storage denied');
+          return values.get(key) ?? null;
+        },
+        setItem() { assert.fail('Today render wrote storage'); },
+        removeItem() { assert.fail('Today render removed storage'); },
+      } };
+      const html = app.render(path);
+      assert.equal(JSON.stringify([...values]), before);
+      return html;
+    }
+    function checkHome(html, title, href) {
+      const section = html.match(/<section\b[^>]*aria-labelledby="home-next-action-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+      assert(section.includes(title), title);
+      assert.deepEqual([...section.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [href]);
+      const practices = html.match(/<section\b[^>]*aria-labelledby="today-practices-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+      assert.deepEqual([...practices.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [
+        '/exercises?mode=all&amp;bodyArea=all&amp;purpose=rehab',
+        '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength',
+        '/breathing/index.html',
+        '/logs/body-response',
+      ]);
+      for (const label of zh ? ['復健', '肌力', '呼吸'] : ['Rehab', 'Strength', 'Breathing']) assert(practices.includes(`>${label}</a>`), label);
+      assert(practices.includes(zh ? '>記一下哪裡痠痛</a>' : '>Log where it feels sore</a>'));
+      assert(!html.includes('href="/logs/new"'));
+      assert(!html.includes('href="/session/ankle-circles"'));
+    }
+    checkHome(render(), zh ? '查看今日安排' : 'View today’s plan', '/?today=plan');
+    const homeSummaries = [...render().matchAll(/<details\s[^>]*class="group(?: |")[^>]*><summary\b[^>]*>([\s\S]*?)<\/summary>/g)];
+    assert.equal(homeSummaries.length, 2);
+    const expectedSummaries = zh ? ['計畫與進度', '活動與週安排'] : ['Plans &amp; progress', 'Activity &amp; weekly schedule'];
+    homeSummaries.forEach(([, summary], index) => {
+      assert(summary.includes(`>${expectedSummaries[index]}</span>`));
+      assert.equal((summary.match(/aria-hidden="true"/g) ?? []).length, 2);
+    });
+    const stale = { ...currentSafety, safetyDate: '2000-01-01' };
+    checkHome(render({ safety: stale, path: '/?today=preview' }), zh ? '先做安全確認' : 'Start safety check', '/safety');
+    const blocked = { ...currentSafety, blocked: true, redFlags: ['acute-severe-pain'] };
+    checkHome(render({ safety: blocked, path: '/?today=preview' }), zh ? '查看安全確認' : 'View safety check', '/safety');
+    checkHome(render({ assessment: false, path: '/?today=preview' }), zh ? '確認今天狀況' : 'Check today’s condition', '/assessment');
+    checkHome(render({ plan: JSON.stringify(off) }), zh ? '今天休息' : 'Rest day', '/routine#weekly-schedule');
+    checkHome(render({ plan: null }), zh ? '尚未設定課表' : 'No saved schedule', '/routine#weekly-schedule');
+    checkHome(render({ plan: 'corrupt' }), zh ? '暫時讀不到課表' : 'Schedule unavailable', '/routine#weekly-schedule');
+    checkHome(render({ denied: true }), zh ? '暫時讀不到課表' : 'Schedule unavailable', '/routine#weekly-schedule');
+    const preview = render({ plan: JSON.stringify(many), path: '/?today=preview' });
+    assert(preview.includes('id="today-preview-title"'));
+    assert.equal((preview.match(/<li\b/g) ?? []).length, 3);
+    assert(preview.includes('href="/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=push"'));
+    assert.equal((preview.match(/href="\/logs#records-cycling"/g) ?? []).length, 2);
+    assert(!preview.includes('href="/session/'));
+    const noSafety = { completed: false, blocked: false, redFlags: [] };
+    for (const safety of [noSafety, stale, currentSafety, blocked]) {
+      for (const assessment of [true, false]) {
+        const home = render({ safety, assessment });
+        checkHome(home, zh ? '查看今日安排' : 'View today’s plan', '/?today=plan');
+        const plan = render({ plan: JSON.stringify(many), safety, assessment, path: '/?today=plan' });
+        const section = plan.match(/<section\b[^>]*aria-labelledby="today-plan-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+        const destinations = [...section.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]);
+        assert.deepEqual(destinations, [
+          '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=push',
+          '/logs#records-cycling', '/logs#records-cycling', ...(assessment ? [] : ['/assessment']), '/',
+        ]);
+        assert(section.includes(zh ? '安全確認' : 'safety check'));
+        if (safety === blocked) assert(section.includes(zh ? '安全確認未通過' : 'The safety check did not pass'));
+        assert(!plan.includes('href="/session/'));
       }
     }
-    check(language, 'expired safety despite returning-user data', { safety: { ...currentSafety, safetyDate: '2000-01-01' } }, 'safety');
-    check(language, 'blocked safety despite returning-user data', { safety: { ...currentSafety, blocked: true } }, 'safety');
-    check(language, 'saved red flag blocks training', { safety: { ...currentSafety, blocked: true, redFlags: ['acute-severe-pain'] } }, 'safety');
-    check(language, 'recent outcome for a different body area', { outcomes: [{ ...outcome, bodyArea: 'shoulder' }] }, 'outcome');
-    check(language, 'stale same-area outcome', { outcomes: [{ ...outcome, date: '2000-01-01T00:00:00Z' }] }, 'outcome');
-    check(language, 'future same-area outcome', { outcomes: [{ ...outcome, date: new Date(now.getTime() + 86400000).toISOString() }] }, 'outcome');
-
-    const { values, writes } = seed(language, { firstRun: true });
-    const before = JSON.stringify([...values]);
-    // Navigate uses an effect: SSR can prove protected home content is absent,
-    // while actual /onboarding navigation requires a mounted browser check.
-    assert.equal(app.render(), '', `${language}: first-run home renders no training CTA`);
-    assert.deepEqual(writes, [], `${language}: first-run render has no storage writes`);
-    assert.equal(JSON.stringify([...values]), before, `${language}: first-run data preserved`);
-    cases++;
+    checkHome(render({ plan: JSON.stringify(off), path: '/?today=plan' }), zh ? '今天休息' : 'Rest day', '/routine#weekly-schedule');
+    checkHome(render({ plan: null, path: '/?today=plan' }), zh ? '尚未設定課表' : 'No saved schedule', '/routine#weekly-schedule');
+    checkHome(render({ plan: 'corrupt', path: '/?today=plan' }), zh ? '暫時讀不到課表' : 'Schedule unavailable', '/routine#weekly-schedule');
+    assert.equal(render({ onboarded: false }), '');
+    assert.equal(render({ onboarded: false, path: '/?today=plan' }), '');
   }
-  console.log(`Home rendered regression Pass: ${cases} cases (32 bilingual boolean combinations, 12 safety/outcome cases, 2 first-run SSR content guards); actual HomePage CTA href/copy, secondary log action and unchanged v2 storage.`);
+  console.log('Today plan regression passed: read-only states, exact browse destinations, legacy guarded preview, no storage writes and first-run protection.');
 } finally {
   if (originalWindow === undefined) delete globalThis.window;
   else globalThis.window = originalWindow;

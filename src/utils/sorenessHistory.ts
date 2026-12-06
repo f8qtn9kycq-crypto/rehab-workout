@@ -3,6 +3,9 @@ import { regionKey, type SorenessIdentity } from './sorenessSelection';
 
 export const trendDays = [7, 30, 90] as const;
 export type TrendDays = typeof trendDays[number];
+export function recentSorenessEntries(entries: readonly SorenessEntry[]): SorenessEntry[] {
+  return [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+}
 export function validHistoryDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && localSorenessDate(new Date(`${value}T12:00:00`)) === value;
 }

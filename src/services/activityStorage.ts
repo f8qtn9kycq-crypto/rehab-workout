@@ -151,14 +151,18 @@ export function weeklyActivities(activities: Activity[], today = new Date()) {
 
 export const PLAN_KEY = 'rehab.weeklyActivityPlan.v1';
 export const DEFAULT_DAYS = [0, 2, 5, 0, 1, 3, 4];
-export function readActivityPlan(): { days: number[]; error: boolean } {
+export function readSavedActivityPlan(): { status: 'saved'; days: number[] } | { status: 'missing' | 'unavailable' } {
   try {
     const raw = window.localStorage.getItem(PLAN_KEY);
-    if (raw === null) return { days: [...DEFAULT_DAYS], error: false };
+    if (raw === null) return { status: 'missing' };
     const days: unknown = JSON.parse(raw);
-    if (!Array.isArray(days) || days.length !== 7 || !days.every(day => Number.isInteger(day) && day >= 0 && day <= 6)) return { days: [...DEFAULT_DAYS], error: true };
-    return { days, error: false };
-  } catch { return { days: [...DEFAULT_DAYS], error: true }; }
+    if (!Array.isArray(days) || days.length !== 7 || !days.every(day => Number.isInteger(day) && day >= 0 && day <= 6)) return { status: 'unavailable' };
+    return { status: 'saved', days };
+  } catch { return { status: 'unavailable' }; }
+}
+export function readActivityPlan(): { days: number[]; error: boolean } {
+  const plan = readSavedActivityPlan();
+  return plan.status === 'saved' ? { days: plan.days, error: false } : { days: [...DEFAULT_DAYS], error: plan.status === 'unavailable' };
 }
 export function saveActivityPlan(days: number[]): boolean {
   return !readActivityPlan().error && days.length === 7 && days.every(day => Number.isInteger(day) && day >= 0 && day <= 6) && safeSetItem(PLAN_KEY, JSON.stringify(days));

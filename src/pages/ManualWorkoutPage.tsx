@@ -1,3 +1,4 @@
+import StraightChairIcon from '../components/StraightChairIcon';
 import ExerciseTaxonomySelector from '../components/ExerciseTaxonomySelector';
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, type ExerciseTaxonomyFilters } from '../utils/exerciseTaxonomy';
 import RecordingEquipmentFields from '../components/RecordingEquipmentFields';
@@ -11,7 +12,7 @@ import { draftExercise, readManualDrafts, persistManualDraft, type DraftExercise
 import { isLegacyRevisedCatalogRecord } from '../components/ManualWorkoutCard';
 import FavoriteButton from '../components/FavoriteButton';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Armchair, Cable, Dumbbell, GripHorizontal, Hand, PersonStanding, StretchHorizontal, Waves, Weight } from 'lucide-react';
+import { Cable, Dumbbell, GripHorizontal, Hand, PersonStanding, StretchHorizontal, Waves, Weight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import RecordOnlyExercisePicker from '../components/RecordOnlyExercisePicker';
 import { readCustomExercises, type CustomExercise } from '../services/customExerciseStorage';
@@ -32,7 +33,7 @@ const equipmentChoices = [
   { id: 'bodyweight', Icon: PersonStanding }, { id: 'dumbbell', Icon: Dumbbell },
   { id: 'barbell', Icon: GripHorizontal }, { id: 'machine', Icon: Cable },
   { id: 'cable', Icon: Cable }, { id: 'smith_machine', Icon: GripHorizontal },
-  { id: 'resistance_band', Icon: StretchHorizontal }, { id: 'chair', Icon: Armchair },
+  { id: 'resistance_band', Icon: StretchHorizontal }, { id: 'chair', Icon: StraightChairIcon },
   { id: 'wall', Icon: Hand }, { id: 'kettlebell', Icon: Weight },
   { id: 'foam_roller', Icon: Waves },
 ];
@@ -99,7 +100,7 @@ export default function ManualWorkoutPage() {
     setSelectedIds(current => current.map((value, position) => position === index ? id : value));
     setEquipmentIds(current => current.map((value, position) => position === index ? '' : value));
     const selected = catalog.find(item => item.id === id);
-    changeExercise(index, value => ({ ...draftExercise(), id: value.id, sets: value.sets.map(set => ({ ...set, equipmentId: undefined, equipment: '', grip: undefined, completed: false })), name: selected ? getLocalizedExercise(selected, language).title : '', equipment: '' }));
+    changeExercise(index, value => ({ ...draftExercise(), ...(selectedIds[index] === id && !legacyRecords[index] ? { id: value.id } : {}), sets: value.sets.map(set => ({ ...set, equipmentId: undefined, equipment: '', grip: undefined, completed: false })), name: selected ? getLocalizedExercise(selected, language).title : '', equipment: '' }));
     setLegacyRecords(current => current.map((value, position) => position === index ? false : value));
     setPreviousNotes(current => current.map((value, position) => position === index ? undefined : value));
     setEditingExerciseIndex(null);
@@ -108,7 +109,7 @@ export default function ManualWorkoutPage() {
   function chooseCustomExercise(index: number, exercise: CustomExercise): void {
     setSelectedIds(current => current.map((value, position) => position === index ? exercise.id : value));
     setEquipmentIds(current => current.map((value, position) => position === index ? exercise.equipmentId ?? '' : value));
-    changeExercise(index, value => ({ ...draftExercise(), id: value.id, sets: value.sets.map(set => ({ ...set, equipmentId: exercise.equipmentId, equipment: exercise.equipmentId ? t(`manualWorkout.equipmentChoices.${exercise.equipmentId}`) : '', grip: undefined, completed: false })), name: exercise.name, kind: exercise.kind, recordOnly: true,
+    changeExercise(index, value => ({ ...draftExercise(), ...(selectedIds[index] === exercise.id && !legacyRecords[index] ? { id: value.id } : {}), sets: value.sets.map(set => ({ ...set, equipmentId: exercise.equipmentId, equipment: exercise.equipmentId ? t(`manualWorkout.equipmentChoices.${exercise.equipmentId}`) : '', grip: undefined, completed: false })), name: exercise.name, kind: exercise.kind, recordOnly: true,
       equipment: exercise.equipmentId ? t(`manualWorkout.equipmentChoices.${exercise.equipmentId}`) : '' }));
     setLegacyRecords(current => current.map((value, position) => position === index ? false : value));
     setPreviousNotes(current => current.map((value, position) => position === index ? undefined : value));

@@ -121,6 +121,69 @@ button,
   padding: 18px 16px var(--mobile-page-padding-bottom);
 }
 
+/* Let the topic index use the space above navigation without compressing touch targets. */
+.exercise-topic-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Equal feedback for shortcuts, utility links, and either end of a map link. */
+.exercise-topic-layout {
+  --topic-action-accent: #214d45;
+  --topic-action-hover: #edf1e7;
+  --topic-action-pressed: #dce7d9;
+}
+
+@media (hover: hover) {
+  .exercise-topic-layout .exercise-topic-action:hover,
+  .exercise-topic-layout .exercise-topic-map-action:hover [data-map-label] {
+    background-color: var(--topic-action-hover);
+  }
+
+  .exercise-topic-layout .exercise-topic-map-action:hover [data-map-pin] {
+    box-shadow: 0 0 0 2px var(--topic-action-accent);
+  }
+}
+
+.exercise-topic-layout .exercise-topic-action:focus-visible,
+.exercise-topic-layout .exercise-topic-map-action:focus-visible [data-map-label] {
+  outline: 2px solid var(--topic-action-accent);
+  outline-offset: 2px;
+}
+
+.exercise-topic-layout .exercise-topic-map-action:focus-visible [data-map-pin] {
+  box-shadow: 0 0 0 2px var(--topic-action-accent);
+}
+
+.exercise-topic-layout .exercise-topic-action:is(:active, [data-touch-pressed]),
+.exercise-topic-layout .exercise-topic-map-action:is(:active, [data-touch-pressed]) [data-map-label] {
+  background-color: var(--topic-action-pressed);
+}
+
+.exercise-topic-layout .exercise-topic-map-action:is(:active, [data-touch-pressed]) [data-map-pin] {
+  box-shadow: 0 0 0 3px var(--topic-action-accent);
+}
+
+@media (max-width: 768px) {
+  .page.exercise-topic-page {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--mobile-bottom-nav-offset));
+    min-height: calc(100dvh - var(--mobile-bottom-nav-offset));
+    margin-bottom: var(--mobile-bottom-nav-offset);
+    padding-bottom: 0;
+  }
+
+  .exercise-topic-layout {
+    flex: 1 0 auto;
+    justify-content: space-evenly;
+  }
+
+  /* Clear the centered shortcuts while keeping the language targets full size. */
+  :root.exercise-topic-index-open .app-language-switch { top: 3px; }
+}
+
 /*
   Desktop breakpoint:
   768px remains mobile intentionally.
@@ -151,6 +214,10 @@ button,
   .page {
     overflow-x: hidden;
   }
+}
+
+@media (max-width: 374px) {
+  .page.safety-page { padding: 12px 10px var(--mobile-page-padding-bottom); }
 }
 
 .card {

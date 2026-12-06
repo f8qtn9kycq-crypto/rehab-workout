@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { sorenessTone } from '../utils/sorenessPresentation';
 
 export default function PainScale({
   label,
@@ -7,7 +8,7 @@ export default function PainScale({
   zeroLabel,
   levelDescriptions,
   emptyLabel,
-  valueClassName,
+  usePainBands = false,
 }: {
   label: string;
   value: number | null;
@@ -15,9 +16,10 @@ export default function PainScale({
   zeroLabel?: string;
   levelDescriptions?: Record<number, string>;
   emptyLabel?: string;
-  valueClassName?: string;
+  usePainBands?: boolean;
 }) {
   const id = useId();
+  const valueTone = usePainBands ? `border ${sorenessTone(value ?? undefined).classes}` : 'bg-slate-100 text-calm-700';
   const displayValue = value === null ? '--' : value;
   const zeroSelected = value === 0;
   const valueText = value === null ? `${label}: ${emptyLabel ?? displayValue}` : `${label}: ${value} / 10`;
@@ -27,7 +29,7 @@ export default function PainScale({
       <label htmlFor={`${id}-range`} className="block">
         <span id={`${id}-label`} className="mb-2 flex flex-wrap items-center justify-between gap-2 text-base font-semibold text-slate-800">
           {label}
-          <span id={`${id}-value`} className={`rounded-md px-3 py-1 ${valueClassName ?? 'bg-slate-100 text-calm-700'}`} aria-live="polite">
+          <span id={`${id}-value`} className={`rounded-md px-3 py-1 ${valueTone}`} aria-live="polite">
             {value === null && emptyLabel ? emptyLabel : `${displayValue} / 10`}
           </span>
         </span>
@@ -40,9 +42,10 @@ export default function PainScale({
           value={value ?? 0}
           onChange={(event) => onChange(Number(event.target.value))}
           aria-valuetext={valueText}
-          className="h-11 w-full accent-calm-500"
+          className="focus-ring h-11 w-full accent-calm-500"
         />
       </label>
+      <div aria-hidden="true" className="flex justify-between text-xs text-slate-600"><span>0</span><span>10</span></div>
       {levelDescriptions?.[value ?? 0] ? <p className="mt-1 text-sm text-slate-600" aria-live="polite">{displayValue} / 10 · {levelDescriptions[value ?? 0]}</p> : null}
       {zeroLabel ? (
         <button

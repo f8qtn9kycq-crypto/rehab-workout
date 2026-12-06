@@ -40,9 +40,8 @@ export default function RedFlagChecklist({
               aria-describedby={`${flag.id}-description`}
               className="h-4 w-4 shrink-0 accent-calm-600"
             />
-            <span className="min-w-0 break-words text-sm leading-[1.125rem]">
-              <span id={`${flag.id}-label`} className="text-sm font-semibold leading-tight text-slate-900">{t(`safety.redFlags.${flag.id}.label`)}</span>
-              <span aria-hidden="true" className="text-xs leading-tight text-slate-700"> · {t(`safety.redFlagShort.${flag.id}`)}</span>
+            <span id={`${flag.id}-label`} className="min-w-0 break-words text-sm font-semibold leading-tight text-slate-900">
+              {t(`safety.redFlagChecklistLabel.${flag.id}`)}
             </span>
             <span id={`${flag.id}-description`} className="sr-only">{t(`safety.redFlags.${flag.id}.description`)}</span>
           </label>

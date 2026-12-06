@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSafetyGate } from '../hooks/useSafetyGate';
@@ -37,13 +38,15 @@ export default function SafetyGate() {
         type="button"
         onClick={submit}
         disabled={!hasSafetyChoice}
+        aria-describedby={blocked ? 'safety-blocked-message' : undefined}
         className="focus-ring min-h-11 w-full rounded-md bg-calm-700 px-3 py-2 font-bold text-white disabled:bg-slate-300"
       >
         {blocked ? t('safety.blockedAction') : t('safety.readyAction')}
       </button>
       {blocked ? (
-        <div role="status" className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-sm leading-tight text-red-800">
-          {t('safety.blocked')}
+        <div id="safety-blocked-message" role="status" className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1 text-sm leading-tight text-red-800">
+          <TriangleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+          <span>{t('safety.blocked')}</span>
         </div>
       ) : !noneSelected ? (
         <div role="status" className="sr-only">

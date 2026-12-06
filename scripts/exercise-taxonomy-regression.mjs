@@ -14,6 +14,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExercisesPage from '../src/pages/ExercisesPage';
+import ExercisePurposeBadges from '../src/components/ExercisePurposeBadges';
+export const badges = id => renderToStaticMarkup(<I18nProvider><ExercisePurposeBadges exerciseId={id} /></I18nProvider>);
 export { exercises } from '../src/data/exercises';
 export * from '../src/data/exercisePurposes';
 export * from '../src/utils/exerciseTaxonomy';
@@ -67,6 +69,16 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
   }
   for (const language of ['zh-TW', 'en']) {
     seed(language);
+    const labels = id => [...api.badges(id).matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map(match => match[1]);
+    const en = language === 'en';
+    assert.deepEqual(labels('shoulder-neck-chin-tuck'), en
+      ? ['Purpose', 'Rehab', 'Stability', 'Control', 'Stretch', 'Mobility']
+      : ['用途', '復健', '穩定', '控制', '伸展', '活動度']);
+    assert.deepEqual(labels('upper-trap-stretch').slice(2), en ? ['Stretch', 'Mobility'] : ['伸展', '活動度']);
+    assert.deepEqual(labels('ankle-single-leg-stand').slice(2), en ? ['Stability', 'Control', 'Balance'] : ['穩定', '控制', '平衡']);
+    assert.equal(labels('neck-heat-relax').length, 3, 'care stays visible once');
+    assert.equal(labels('missing').length, 0);
+    assert.deepEqual(exercisePurposes['shoulder-neck-chin-tuck'].rehabFunctions, ['control'], 'short display badges do not add filter memberships');
     const base = '/exercises?mode=all&bodyArea=all';
     for (const [params, count] of [['purpose=strength&group=push',4], ['purpose=strength&group=pull',5], ['purpose=strength&group=legs&pattern=squat',4], ['purpose=strength&group=core',1], ['purpose=rehab&function=balance',2], ['purpose=rehab&function=care',2], ['purpose=strength&group=legs&pattern=hinge',0], ['purpose=all&group=push&function=care',47]]) {
       const html = api.library(base + '&' + params);

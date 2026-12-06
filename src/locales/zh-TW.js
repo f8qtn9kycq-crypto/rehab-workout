@@ -22,6 +22,7 @@ export default {
     "isolation": "單關節動作",
     "other": "其他下肢"
   },
+  "badges": { "stability": "穩定", "control": "控制", "stretch": "伸展", "mobility": "活動度" },
   "functions": {
     "all": "全部功能",
     "mobility": "活動度",

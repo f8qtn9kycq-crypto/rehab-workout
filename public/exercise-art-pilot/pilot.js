@@ -4,9 +4,9 @@ const fallbackMode = new URLSearchParams(location.search).get('png') === '1';
 const exercises = [
   {id:'shoulder-neck-chin-tuck', name:['下巴內收','Chin tuck'], line:'L311-L334',
     steps:[
-      ['chin','雙眼平視，頭頂向上延伸。','Look straight ahead and lengthen through the crown.'],
-      ['chin','下巴輕輕往後收，不低頭。','Gently glide the chin back without looking down.','chin'],
-      ['chin','放鬆。','Relax.'],
+      ['chin-start','雙眼平視，頭頂向上延伸。','Look straight ahead and lengthen through the crown.'],
+      ['chin-retract','下巴輕輕往後收，不低頭。','Gently glide the chin back without looking down.','chin'],
+      ['chin-start','放鬆，回到起始姿勢。','Relax and return to the starting position.'],
     ]},
   {id:'hip-sit-to-stand', name:['坐到站','Sit to stand'], line:'L252-L282',
     steps:[
@@ -22,10 +22,10 @@ const exercises = [
     ]},
 ];
 const words = [
-  {lang:'English', eyebrow:'圖解設計預覽', heading:'動作分解圖', title:'動作圖解試作', sub:'同一動作，比較原圖與新版。只供設計審閱。', choose:'選擇動作', original:'原圖', demo:'新版', before:'上一步', after:'下一步', still:'小動作共用同一張圖；箭頭顯示方向。', fallback:'新版圖未載入，顯示原圖。', old:'目前動作庫的 PNG。', source:'動作資料與出處', footer:'文字沿用動作庫；插圖尚待人工核對，不是新增的練習處方。'},
-  {lang:'繁體中文', eyebrow:'Illustration pilot', heading:'Movement in steps', title:'Movement illustration pilot', sub:'Compare the current artwork with the pilot. For design review only.', choose:'Choose an exercise', original:'Original', demo:'Pilot', before:'Previous', after:'Next', still:'A direction arrow shows the small motion on the same image.', fallback:'The pilot image did not load. Showing the original.', old:'Current exercise library PNG.', source:'Exercise data and source notes', footer:'Cues come from the exercise library. Pilot artwork still needs human review and is not a new prescription.'},
+  {lang:'English', eyebrow:'圖解設計預覽', heading:'動作分解圖', title:'動作圖解試作', sub:'同一動作，比較原圖與新版。只供設計審閱。', choose:'選擇動作', original:'原圖', demo:'新版', before:'上一步', after:'下一步', still:'箭頭只標示往後的方向，不代表距離。', fallback:'新版圖未載入，顯示原圖。', old:'目前動作庫的 PNG。', source:'動作資料與出處', footer:'文字沿用動作庫；插圖尚待人工核對，不是新增的練習處方。'},
+  {lang:'繁體中文', eyebrow:'Illustration pilot', heading:'Movement in steps', title:'Movement illustration pilot', sub:'Compare the current artwork with the pilot. For design review only.', choose:'Choose an exercise', original:'Original', demo:'Pilot', before:'Previous', after:'Next', still:'The arrow shows the backward direction, not the distance.', fallback:'The pilot image did not load. Showing the original.', old:'Current exercise library PNG.', source:'Exercise data and source notes', footer:'Cues come from the exercise library. Pilot artwork still needs human review and is not a new prescription.'},
 ];
-const paths = {chin:'M 62 27 H 53 M 56 24 L 53 27 L 56 30', row:'M 22 45 H 8 M 12 41 L 8 45 L 12 49'};
+const paths = {chin:'M 62 22 H 53 M 56 19 L 53 22 L 56 25', row:'M 22 45 H 8 M 12 41 L 8 45 L 12 49'};
 let lang=0, selected=0, page=0, mode='demo';
 const el = id => document.getElementById(id);
 function button(label, attrs, callback) {

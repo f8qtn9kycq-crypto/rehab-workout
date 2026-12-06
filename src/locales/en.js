@@ -594,6 +594,7 @@ export default {
     },
   },
   weeklyRoutine: {
+    examplesDisclosure: 'View sample routines',
     title: 'Weekly training plan',
     subtitle: 'Choose a short plan built from existing gentle exercises. Starting an exercise still goes through the safety check.',
     recovery5: '5-min recovery',

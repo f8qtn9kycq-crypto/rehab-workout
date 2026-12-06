@@ -22,6 +22,7 @@ export default {
     "isolation": "Single-joint",
     "other": "Other lower body"
   },
+  "badges": { "stability": "Stability", "control": "Control", "stretch": "Stretch", "mobility": "Mobility" },
   "functions": {
     "all": "All functions",
     "mobility": "Mobility",

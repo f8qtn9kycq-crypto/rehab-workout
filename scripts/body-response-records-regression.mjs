@@ -41,7 +41,13 @@ for (const linkedRecordId of ['training:t1', 'manual-instance:m1:row-1']) {
   assert.equal(linked.filter(record => record.source === 'soreness').length, 1);
   assert.equal(linked.length, 3);
 }
-assert.equal(buildBodyResponseRecords([{ ...soreness, linkedRecordId: 'breathing:b1' }], [log], [workout], [breathing]).some(record => record.id === 'breathing:b1'), false, '呼吸詳細位置取代粗略疼痛列');
+const attached = { ...soreness, context: { source: 'breathing', linkedRecordId: 'breathing:b1' } };
+const grouped = buildBodyResponseRecords([attached], [log], [workout], [breathing]);
+assert.deepEqual(grouped.find(row => row.id === 'breathing:b1').observations, [attached], '補記合併在同一呼吸列，原練習資料不消失');
+assert.equal(grouped.some(row => row.id === 'soreness:s1'), false, '主站不得重複列出補記');
+assert.equal(buildBodyResponseRecords([attached], [], [], [])[0].id, 'soreness:s1', '母紀錄不存在時保留補記');
+assert.equal(buildBodyResponseRecords([{ ...soreness, linkedRecordId: 'breathing:b1' }], [], [], [breathing])[0].observations.length, 1, '兼容舊有完整來源 ID');
+assert.equal(buildBodyResponseRecords([{ ...attached, context: { ...attached.context, source: 'daily' } }], [], [], [breathing]).length, 2, '不同來源不可合併');
 assert.equal(buildBodyResponseRecords([{ ...soreness, linkedRecordId: 'training:t1' }], [log], [workout], [breathing]).length, 4, '直接連結欄位也相容');
 assert.equal(buildBodyResponseRecords([{ ...soreness, linkedRecordId: 't1' }], [log], [workout], [breathing]).length, 5, '未使用完整來源 ID 不可猜測連結');
 assert.equal(buildBodyResponseRecords([{ ...soreness, linkedRecordId: 'manual:missing:0' }], [log], [workout], [breathing]).length, 5, '不存在的連結不影響其他紀錄');

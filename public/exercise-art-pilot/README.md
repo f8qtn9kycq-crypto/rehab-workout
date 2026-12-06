@@ -17,3 +17,7 @@ Compare visual length, anchor placement, joint alignment, and chair perspective 
 Original PNG: 176,902 bytes per exercise. Pilot WebP: 8,162–8,946 bytes per frame; five distinct frames total 42,732 bytes. These are file sizes under different representation (one pose per WebP versus two per original), not timing or clinical evidence. Each exercise thumbnail reuses its first detailed WebP. Original mode loads the unchanged PNG; a failed WebP triggers PNG fallback and suppresses overlays. `?png=1` simulates fallback.
 
 Local QA: production build and the full regression suite; Chromium 320×640 and 375×640; all three exercises and steps; active step controls on first screen; original PNG toggle; language switch; direct and network-error fallback. Preview does not read or persist user records.
+
+## Larger mobile view
+
+Compact thumbnail cards reclaim vertical space on phones; the image stage adapts to the small viewport height so the unchanged full illustration, arrows and 44 px controls remain accessible. At the same CSS viewport width the figure scales proportionally with the rendered square canvas; there is no crop, resampling of source WebP files, or posture change.

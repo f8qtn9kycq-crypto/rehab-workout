@@ -29,3 +29,15 @@ h2 { font-size:clamp(1.05rem,4vw,1.35rem); margin:0; }
 footer { margin-top:10px; font-size:.78rem; color:var(--muted); }
 nav button { display:grid; place-items:center; align-content:center; gap:2px; font-size:.82rem; }
 nav img { display:block; object-fit:contain; border-radius:7px; background:var(--paper); }
+
+/* Prioritize the full pose on compact screens without cropping hands, feet or props. */
+@media (max-width:520px) {
+  main { padding:8px 12px 22px; }
+  header { margin-bottom:5px; }
+  .sub { margin-bottom:7px; }
+  nav { margin-bottom:7px; }
+  nav button { grid-template-columns:34px minmax(0,1fr); gap:3px; min-height:52px; padding:4px; font-size:.78rem; }
+  nav img { width:34px; height:34px; }
+  section { padding:8px; }
+  .frame { margin-top:6px; height:clamp(190px,calc(100vh - 392px),320px); height:clamp(190px,calc(100svh - 392px),320px); }
+}

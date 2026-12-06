@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -75,14 +75,47 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     assert.equal(landing.ids.length, 0, 'topic index does not show unrelated results');
     assert(!landing.html.includes('type="search"'), 'search is progressively disclosed');
     const topicLabels = language === 'en'
-      ? ['Breathing', 'Calf relief', 'Shoulder', 'Hip', 'Knee', 'Ankle', 'Core', 'Strength']
-      : ['呼吸練習', '小腿放鬆', '肩', '髖', '膝', '踝', '核心', '肌力'];
-    const topicTargets = ['/breathing/index.html', '/calf-self-massage-guide.html',
-      ...['shoulder', 'hip', 'knee', 'ankle'].map(area => `/exercises?mode=all&amp;bodyArea=${area}`),
+      ? ['Breathing', 'Strength', 'Neck &amp; shoulder', 'Shoulder', 'Core', 'Hip', 'Knee', 'Calf relief', 'Ankle', 'For today', 'All', 'Saved']
+      : ['呼吸練習', '肌力', '肩頸', '肩', '核心', '髖', '膝', '小腿放鬆', '踝', '今日建議', '全部', '收藏'];
+    const topicTargets = [
+      '/breathing/index.html',
+      '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength',
+      '/exercises?mode=all&amp;bodyArea=shoulder_neck',
+      '/exercises?mode=all&amp;bodyArea=shoulder',
       '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=core',
-      '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength'];
-    const topicLinks = [...landing.html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
-    assert.deepEqual(topicLinks.slice(0, 8).map(match => match.slice(1)), topicTargets.map((target, index) => [target, topicLabels[index]]));
+      ...['hip', 'knee'].map(area => `/exercises?mode=all&amp;bodyArea=${area}`),
+      '/calf-self-massage-guide.html', '/exercises?mode=all&amp;bodyArea=ankle',
+      '/exercises?mode=recommended', '/exercises?mode=all&amp;bodyArea=all',
+      '/exercises?mode=all&amp;bodyArea=all&amp;favorites=1',
+    ];
+    const topicLinks = [...landing.html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
+      .map(([, href, content]) => [href, content.replace(/<[^>]*>/g, '')]);
+    assert.deepEqual(topicLinks, topicTargets.map((target, index) => [target, topicLabels[index]]));
+    assert.match(landing.html, /data-testid="exercise-topic-map" data-map-size="c"/);
+    for (const [size, height] of Object.entries({ a: 402, b: 420, c: 437 })) {
+      const { html, ids } = renderedIds(`/exercises?size=${size}`);
+      assert.equal(ids.length, 0, 'preview size keeps the topic index');
+      assert(html.includes(`data-testid="exercise-topic-map" data-map-size="${size}"`));
+      assert(html.includes(`viewBox="0 0 280 ${height}"`));
+    }
+    assert(renderedIds('/exercises?size=unknown').html.includes('data-map-size="c"'));
+    assert.match(landing.html, /aria-hidden="true" data-testid="exercise-topic-backdrop"/);
+    for (const icon of ['calendar-check', 'grid2x2', 'star']) {
+      assert.match(landing.html, new RegExp(`<svg[^>]*class="[^"]*lucide-${icon}[^"]*"[^>]*aria-hidden="true"`));
+    }
+    const existingBodyArt = JSON.parse(readFileSync('src/data/bodyMapGeometry.json', 'utf8'));
+    assert(landing.html.includes(`data-testid="exercise-topic-existing-body-art" d="${existingBodyArt.silhouette}"`));
+    assert(landing.html.includes(`d="${existingBodyArt.ink}"`));
+    const existingContours = new Set(existingBodyArt.ink.match(/M[^M]+/g));
+    const paintedContours = [...landing.html.matchAll(/data-body-paint="([^"]+)" d="([^"]+)" fill="([^"]+)"/g)];
+    assert.deepEqual(paintedContours.map(([, part]) => part), ['hair', 'shirt', 'shorts', 'socks', 'socks', 'shoes', 'shoes', 'soles', 'soles']);
+    assert(paintedContours.every(([, , d]) => existingContours.has(d)));
+    assert.equal(new Set(paintedContours.map(([, , , fill]) => fill)).size, 6);
+    assert.equal((landing.html.match(/data-map-connector=/g) ?? []).length, 7);
+    assert.equal((landing.html.match(/data-map-pin=/g) ?? []).length, 7);
+    assert.equal((landing.html.match(/data-map-hip-hit=/g) ?? []).length, 1);
+
+    assert(!landing.html.includes('data-region-key='), 'navigation does not expose soreness hotspot UI');
     for (const group of ['core', 'push', 'pull', 'legs']) {
       const results = renderedIds(`/exercises?mode=all&bodyArea=all&purpose=strength&group=${group}`);
       assert.deepEqual(results.ids.sort(), Object.entries(exercisePurposes)

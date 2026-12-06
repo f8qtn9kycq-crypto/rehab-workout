@@ -1,6 +1,7 @@
-import ExercisePurposeBadges from './ExercisePurposeBadges';
+import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
+import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
-import { Clock, Dumbbell, Layers3, MapPin } from 'lucide-react';
+import { Clock, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useI18n } from '../services/i18n';
 import type { Exercise } from '../types/rehab';
@@ -23,8 +24,8 @@ export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
       </div>
       <div className="flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
-        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Layers3 size={14} />{t(`typeLabels.${exercise.type}`)}</span>
-        <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{t(`levelLabels.${exercise.level}`)}</span>
+        <ExerciseTypeBadge exercise={exercise} />
+        <ExerciseLevelBadge level={exercise.level} />
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} />{displayExercise.durationText}</span>
       </div>
       {hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}
@@ -34,7 +35,7 @@ export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
       <div className="mt-3 flex flex-wrap gap-2">
         {equipmentBadges.map((equipment) => (
           <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1"><Dumbbell size={12} />{t(`equipmentLabels.${equipment}`)}</span>
+            <span className="inline-flex items-center gap-1"><ExerciseEquipmentIcon equipment={equipment} size={12} />{t(`equipmentLabels.${equipment}`)}</span>
           </span>
         ))}
       </div>

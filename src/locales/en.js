@@ -22,6 +22,7 @@ export default {
     "isolation": "Single-joint",
     "other": "Other lower body"
   },
+  "badges": { "stability": "Stability", "control": "Control", "stretch": "Stretch", "mobility": "Mobility" },
   "functions": {
     "all": "All functions",
     "mobility": "Mobility",
@@ -630,12 +631,17 @@ export default {
     ankle: { label: 'Ankle Stability', hint: 'Stability, balance, mobility' },
   },
   libraryTopics: {
+    bodyMap: 'Find by body area',
+    todayShort: 'For today',
+    allShort: 'All',
+    favoritesShort: 'Saved',
     title: 'Choose a practice',
     back: 'Back to practice topics',
     browseAll: 'Browse all',
     filters: 'Search and filters',
     breath: 'Breathing',
     calf: 'Calf relief',
+    shoulderNeck: 'Neck & shoulder',
     shoulder: 'Shoulder',
     hip: 'Hip',
     knee: 'Knee',

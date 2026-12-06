@@ -22,6 +22,7 @@ export default {
     "isolation": "單關節動作",
     "other": "其他下肢"
   },
+  "badges": { "stability": "穩定", "control": "控制", "stretch": "伸展", "mobility": "活動度" },
   "functions": {
     "all": "全部功能",
     "mobility": "活動度",
@@ -630,12 +631,17 @@ export default {
     ankle: { label: '踝關節穩定', hint: '穩定、平衡、活動度' },
   },
   libraryTopics: {
+    bodyMap: '依部位找動作',
+    todayShort: '今日建議',
+    allShort: '全部',
+    favoritesShort: '收藏',
     title: '選擇練習主題',
     back: '返回練習主題',
     browseAll: '瀏覽全部',
     filters: '搜尋與篩選',
     breath: '呼吸練習',
     calf: '小腿放鬆',
+    shoulderNeck: '肩頸',
     shoulder: '肩',
     hip: '髖',
     knee: '膝',

@@ -64,7 +64,7 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
   assert.deepEqual(parseExerciseTaxonomy(new URLSearchParams('group=__proto__&pattern=constructor&function=toString'), 'strength'), EMPTY_TAXONOMY);
   assert.equal(matchesExerciseTaxonomy('missing', 'rehab', { ...EMPTY_TAXONOMY, rehabFunction: 'other' }), true, '缺標籤有其他入口');
   assert.equal(matchesExerciseTaxonomy('constructor', 'strength', { ...EMPTY_TAXONOMY, strengthGroup: 'other' }), true);
-  assert.match(api.equipmentIcon('chair'), /lucide-armchair/);
+  assert.match(api.equipmentIcon('chair'), /straight-chair-icon/);
   assert.match(api.equipmentIcon('dumbbell'), /lucide-dumbbell/);
   const snapshot = JSON.stringify({ exercises, exercisePurposes });
   let values;

@@ -1,3 +1,4 @@
+import StraightChairIcon from '../components/StraightChairIcon';
 import ExerciseTaxonomySelector from '../components/ExerciseTaxonomySelector';
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, type ExerciseTaxonomyFilters } from '../utils/exerciseTaxonomy';
 import RecordingEquipmentFields from '../components/RecordingEquipmentFields';
@@ -11,7 +12,7 @@ import { draftExercise, readManualDrafts, persistManualDraft, type DraftExercise
 import { isLegacyRevisedCatalogRecord } from '../components/ManualWorkoutCard';
 import FavoriteButton from '../components/FavoriteButton';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Armchair, Cable, Dumbbell, GripHorizontal, Hand, PersonStanding, StretchHorizontal, Waves, Weight } from 'lucide-react';
+import { Cable, Dumbbell, GripHorizontal, Hand, PersonStanding, StretchHorizontal, Waves, Weight } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import RecordOnlyExercisePicker from '../components/RecordOnlyExercisePicker';
 import { readCustomExercises, type CustomExercise } from '../services/customExerciseStorage';
@@ -32,7 +33,7 @@ const equipmentChoices = [
   { id: 'bodyweight', Icon: PersonStanding }, { id: 'dumbbell', Icon: Dumbbell },
   { id: 'barbell', Icon: GripHorizontal }, { id: 'machine', Icon: Cable },
   { id: 'cable', Icon: Cable }, { id: 'smith_machine', Icon: GripHorizontal },
-  { id: 'resistance_band', Icon: StretchHorizontal }, { id: 'chair', Icon: Armchair },
+  { id: 'resistance_band', Icon: StretchHorizontal }, { id: 'chair', Icon: StraightChairIcon },
   { id: 'wall', Icon: Hand }, { id: 'kettlebell', Icon: Weight },
   { id: 'foam_roller', Icon: Waves },
 ];

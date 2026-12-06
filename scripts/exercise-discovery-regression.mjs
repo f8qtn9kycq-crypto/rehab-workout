@@ -75,8 +75,8 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     assert.equal(landing.ids.length, 0, 'topic index does not show unrelated results');
     assert(!landing.html.includes('type="search"'), 'search is progressively disclosed');
     const topicLabels = language === 'en'
-      ? ['Breathing', 'Strength', 'Neck &amp; shoulder', 'Shoulder', 'Core', 'Hip', 'Knee', 'Calf relief', 'Ankle', 'For today', 'All', 'Saved']
-      : ['呼吸練習', '肌力', '肩頸', '肩', '核心', '髖', '膝', '小腿放鬆', '踝', '今日建議', '全部', '收藏'];
+      ? ['Breathing', 'Strength', 'Neck &amp; shoulder', 'Shoulder', 'Core', 'Hip', 'Knee', 'Calf relief', 'Ankle', 'For today', 'Search exercises', 'Saved']
+      : ['呼吸練習', '肌力', '肩頸', '肩', '核心', '髖', '膝', '小腿放鬆', '踝', '今日建議', '搜尋動作', '收藏'];
     const topicTargets = [
       '/breathing/index.html',
       '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength',
@@ -85,12 +85,20 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
       '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=core',
       ...['hip', 'knee'].map(area => `/exercises?mode=all&amp;bodyArea=${area}`),
       '/calf-self-massage-guide.html', '/exercises?mode=all&amp;bodyArea=ankle',
-      '/exercises?mode=recommended', '/exercises?mode=all&amp;bodyArea=all',
+      '/exercises?mode=recommended', '/exercises?mode=all&amp;bodyArea=all&amp;view=search',
       '/exercises?mode=all&amp;bodyArea=all&amp;favorites=1',
     ];
     const topicLinks = [...landing.html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
       .map(([, href, content]) => [href, content.replace(/<[^>]*>/g, '')]);
     assert.deepEqual(topicLinks, topicTargets.map((target, index) => [target, topicLabels[index]]));
+    const global = renderedIds('/exercises?mode=all&bodyArea=all&view=search');
+    assert.equal(global.ids.length, 47);
+    assert.equal((global.html.match(/type="search"/g) ?? []).length, 1);
+    assert(!global.html.includes('<details'), 'inline results do not show the duplicate filters');
+    const previousAll = renderedIds('/exercises?mode=all&bodyArea=all');
+    assert.deepEqual(previousAll.ids, global.ids);
+    assert(previousAll.html.indexOf('type="search"') > previousAll.html.indexOf('<details'), 'legacy browse URL preserves filters');
+    assert(renderedIds('/exercises?mode=all&bodyArea=all&view=search&q=external+rotation').ids.includes('shoulder-external-rotation-band'));
     assert.match(landing.html, /data-testid="exercise-topic-map" data-map-size="c"/);
     for (const [size, height] of Object.entries({ a: 402, b: 420, c: 437 })) {
       const { html, ids } = renderedIds(`/exercises?size=${size}`);
@@ -100,7 +108,7 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     }
     assert(renderedIds('/exercises?size=unknown').html.includes('data-map-size="c"'));
     assert.match(landing.html, /aria-hidden="true" data-testid="exercise-topic-backdrop"/);
-    for (const icon of ['calendar-check', 'grid2x2', 'star']) {
+    for (const icon of ['calendar-check', 'search', 'star']) {
       assert.match(landing.html, new RegExp(`<svg[^>]*class="[^"]*lucide-${icon}[^"]*"[^>]*aria-hidden="true"`));
     }
     const existingBodyArt = JSON.parse(readFileSync('src/data/bodyMapGeometry.json', 'utf8'));

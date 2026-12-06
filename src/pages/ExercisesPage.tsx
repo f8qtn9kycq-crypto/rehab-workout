@@ -1,11 +1,11 @@
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, parseExerciseTaxonomy } from '../utils/exerciseTaxonomy';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ExerciseTopicIndex from '../components/ExerciseTopicIndex';
 import ExerciseCard from '../components/ExerciseCard';
 import { REHAB_DISCOVERY_GROUPS } from '../data/exercisePurposes';
 import { getExercisePurposeInfo, matchesExerciseDiscovery, parseExercisePurpose } from '../utils/exerciseDiscovery';
-import ExerciseFilter, { type FilterAvailability } from '../components/ExerciseFilter';
+import ExerciseFilter, { ExerciseSearchField, type FilterAvailability } from '../components/ExerciseFilter';
 import { EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { exercises } from '../data/exercises';
 import { readFavorites } from '../services/favoriteStorage';
@@ -83,17 +83,29 @@ export default function ExercisesPage() {
     return () => { window.removeEventListener('rehab:favorites', refresh); window.removeEventListener('storage', refresh); };
   }, []);
   const [searchParams, setSearchParams] = useSearchParams();
-  const showTopicIndex = !libraryFilterParams.some(key => searchParams.has(key));
-  const previousTopicIndex = useRef(showTopicIndex);
-  const libraryTitleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (previousTopicIndex.current !== showTopicIndex) {
-      previousTopicIndex.current = showTopicIndex;
-      libraryTitleRef.current?.focus();
-    }
-  }, [showTopicIndex]);
+  const navigate = useNavigate();
+  const topicSize = searchParams.get('size');
+  const mapTarget = topicSize === 'a' || topicSize === 'b' || topicSize === 'c' ? `/exercises?size=${topicSize}` : '/exercises';
   const favoritesOnly = searchParams.get('favorites') === '1';
   const purpose = parseExercisePurpose(searchParams.get('purpose'));
+  const showTopicIndex = !libraryFilterParams.some(key => searchParams.has(key));
+  const showInlineSearch = searchParams.get('view') === 'search' && searchParams.get('mode') === 'all'
+    && searchParams.get('bodyArea') === 'all' && purpose === 'all' && !favoritesOnly;
+  const previousView = useRef({ showTopicIndex, showInlineSearch });
+  const libraryTitleRef = useRef<HTMLHeadingElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchLinkRef = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    const previous = previousView.current;
+    if (showInlineSearch && previous.showTopicIndex) {
+      searchInputRef.current?.focus();
+    } else if (showTopicIndex && previous.showInlineSearch) {
+      searchLinkRef.current?.focus();
+    } else if (showTopicIndex !== previous.showTopicIndex) {
+      libraryTitleRef.current?.focus();
+    }
+    previousView.current = { showTopicIndex, showInlineSearch };
+  }, [showTopicIndex, showInlineSearch]);
   const query = searchParams.get('q') ?? '';
   const taxonomy = parseExerciseTaxonomy(searchParams, purpose);
   const { t } = useI18n();
@@ -136,6 +148,10 @@ export default function ExercisesPage() {
     if (discovery.taxonomy.rehabFunction !== 'all') nextSearchParams.set('function', discovery.taxonomy.rehabFunction);
     if (visibleFilters.mode !== 'recommended') nextSearchParams.set('mode', visibleFilters.mode);
     nextSearchParams.set('bodyArea', visibleFilters.bodyArea);
+    if (showInlineSearch) {
+      nextSearchParams.set('view', 'search');
+      if (topicSize === 'a' || topicSize === 'b' || topicSize === 'c') nextSearchParams.set('size', topicSize);
+    }
 
     setSearchParams(nextSearchParams, { replace: true });
   }
@@ -257,12 +273,17 @@ export default function ExercisesPage() {
   })();
 
   return (
-    <div className={`page ${showTopicIndex ? 'space-y-1 exercise-topic-page' : 'space-y-5'}`}>
+    <div className={`page ${showTopicIndex ? 'space-y-1 exercise-topic-page' : 'space-y-5'}`}
+      onKeyDown={showInlineSearch ? event => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented) return;
+        event.preventDefault();
+        navigate(mapTarget, { replace: true });
+      } : undefined}>
       <div>
         <h1 ref={libraryTitleRef} tabIndex={-1} className={`font-bold text-ink ${showTopicIndex ? 'pr-24 text-2xl min-[480px]:pr-0 min-[480px]:text-3xl' : 'text-3xl'}`}>{t('exercises.title')}{resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
-        {!showTopicIndex && <Link to="/exercises" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('libraryTopics.back')}</Link>}
+        {!showTopicIndex && <Link to={showInlineSearch ? mapTarget : '/exercises'} replace={showInlineSearch} className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t(showInlineSearch ? 'libraryTopics.backToMap' : 'libraryTopics.back')}</Link>}
       </div>
-      {showTopicIndex && <ExerciseTopicIndex />}
+      {showTopicIndex && <ExerciseTopicIndex searchLinkRef={searchLinkRef} />}
       {!showTopicIndex && filters.mode === 'recommended' && assessment?.bodyArea ? (
         <section className="rounded-lg border border-calm-100 bg-calm-50 p-4" aria-labelledby="starting-choices-title">
           <h2 id="starting-choices-title" className="text-lg font-bold text-calm-800">{t('exercises.startingTitle')}</h2>
@@ -282,7 +303,8 @@ export default function ExercisesPage() {
         </a>
       )}
       {!showTopicIndex && <>
-      <details className="card p-3">
+      {showInlineSearch && <ExerciseSearchField inputRef={searchInputRef} query={query} onChange={value => handleDiscoveryChange(purpose, value)} />}
+      {!showInlineSearch && <details className="card p-3">
         <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>
       <div className="space-y-2">
         <button type="button" aria-pressed={favoritesOnly} onClick={() => { const next = !favoritesOnly; const params = new URLSearchParams(searchParams); if (next) params.set('favorites', '1'); else params.delete('favorites'); setSearchParams(params, { replace: true }); }} className="focus-ring min-h-11 rounded-md border border-calm-700 px-4 py-2 font-bold text-calm-800">{t(favoritesOnly ? 'favorites.showAll' : 'favorites.show')}</button>
@@ -292,7 +314,7 @@ export default function ExercisesPage() {
       <ExerciseFilter filters={filters} availability={availability} onChange={handleFilterChange}
         taxonomy={taxonomy} onTaxonomyChange={value => handleFilterChange(filters, { purpose, query, taxonomy: value })}
         purpose={purpose} query={query} onDiscoveryChange={handleDiscoveryChange} onClear={clearExerciseFilters} />
-      </details>
+      </details>}
       {resultGroups.filter(group => group.exercises.length > 0).map(group => <section key={group.id} className="space-y-3" aria-label={group.id === 'all' ? t('exercises.title') : t(`discovery.groups.${group.id}`)}>
         {group.id !== 'all' && <h2 className="text-xl font-bold text-ink">{t(`discovery.groups.${group.id}`)}</h2>}
         {group.id === 'care' && <p className="text-sm leading-6 text-slate-600">{t('discovery.careHint')}</p>}
@@ -303,7 +325,10 @@ export default function ExercisesPage() {
       {discoveryEmpty && <section className="card space-y-3 p-4" role="status">
         <p>{t(favoritesOnly ? 'favorites.empty' : 'discovery.empty')}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="focus-ring min-h-11 rounded-md border border-calm-700 px-3 font-bold text-calm-800" onClick={() => handleDiscoveryChange('all', '')}>{t('discovery.clear')}</button>
+          <button type="button" className="focus-ring min-h-11 rounded-md border border-calm-700 px-3 font-bold text-calm-800" onClick={() => {
+            handleDiscoveryChange('all', '');
+            if (showInlineSearch) searchInputRef.current?.focus();
+          }}>{t('discovery.clear')}</button>
           {filters.mode === 'recommended' && <button type="button" className="focus-ring min-h-11 rounded-md bg-calm-700 px-3 font-bold text-white" onClick={() => handleFilterChange({ ...filters, mode: 'all' })}>{t('discovery.viewAll')}</button>}
         </div>
       </section>}

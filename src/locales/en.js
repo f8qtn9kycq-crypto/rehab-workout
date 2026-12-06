@@ -542,13 +542,13 @@ export default {
       "breathe": "Breathing",
       "breathing": "Breathing practice",
       "calf": "Calf release",
-      "more": "My plans and weekly progress"
+      "more": "Plans & progress"
   },
   home: {
     breathingEntry: 'Breathing and body-control practice',
     breathingHint: 'Seven practices keep the existing safety check, illustrations, videos, and local records.',
     quickLogHint: 'Record a workout you have already finished. To start training now, use the safety check above.',
-    activityDetails: 'Activity records and weekly plan',
+    activityDetails: 'Activity & weekly schedule',
     safetyFirst: 'Safety first',
     title: 'Rehab and Strength Training',
     subtitle: 'Choose shoulder, hip, shoulder-neck, knee, or ankle routines after a simple safety check.',
@@ -594,6 +594,7 @@ export default {
     },
   },
   weeklyRoutine: {
+    examplesDisclosure: 'View sample routines',
     title: 'Weekly training plan',
     subtitle: 'Choose a short plan built from existing gentle exercises. Starting an exercise still goes through the safety check.',
     recovery5: '5-min recovery',
@@ -633,7 +634,8 @@ export default {
   libraryTopics: {
     bodyMap: 'Find by body area',
     todayShort: 'For today',
-    allShort: 'All',
+    searchShort: 'Search exercises',
+    backToMap: 'Back to body map',
     favoritesShort: 'Saved',
     title: 'Choose a practice',
     back: 'Back to practice topics',
@@ -730,6 +732,7 @@ export default {
     whyBody: 'First confirm there is nothing that needs attention before exercise. Then we can show options that are easier to control based on pain and movement comfort.',
     blocked: 'You selected a condition that needs attention first. For safety, skip training today and consider consulting a physician or physical therapist.',
     ready: 'If none of these apply, begin with low intensity, slow speed, and controlled movement.',
+    blockedCompact: 'Skip training today. Ask a doctor or physical therapist.',
     blockedAction: 'View safety guidance',
     readyAction: 'Confirm and continue',
     selectRequired: 'Choose whether any of the above apply today.',
@@ -740,15 +743,15 @@ export default {
     compactTitle: 'Safety check',
     compactInstruction: 'Select all that apply, or select none.',
     fullDetails: 'Full details',
-    redFlagShort: {
-      'acute-severe-pain': 'Small movements worsen it',
-      'neuro-symptoms': 'Arm or leg symptoms',
-      'systemic-symptoms': 'Whole-body changes',
-      'recent-trauma': 'Recent impact or sprain',
-      'cannot-bear-weight': 'Pain prevents standing or walking',
-      'visible-deformity': 'Unusual angle or unevenness',
-      'warm-red-swollen': 'Heat, redness or rapid swelling',
-      'pop-instability': 'Unsteady afterward',
+    redFlagChecklistLabel: {
+      'acute-severe-pain': 'Sudden severe pain or much worse pain with small movements',
+      'neuro-symptoms': 'Arm or leg numbness, tingling, clear weakness, or unusual sensation',
+      'systemic-symptoms': 'Fever, dizziness, nausea, unexplained weight loss, or other whole-body changes',
+      'recent-trauma': 'Recent fall, impact, sprain, or other injury',
+      'cannot-bear-weight': 'Foot, knee, or hip pain prevents standing or walking',
+      'visible-deformity': 'Joint deformity, unusual angle, or clear asymmetry',
+      'warm-red-swollen': 'Joint heat, redness, swelling, or rapidly increasing swelling',
+      'pop-instability': 'A pop during injury followed by joint instability',
     },
     redFlags: {
       'acute-severe-pain': {

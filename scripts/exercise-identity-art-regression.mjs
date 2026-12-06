@@ -89,8 +89,9 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         const overview = detail.match(/<section\b[^>]*id="overview"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
         const figure = overview.match(/<figure\b[^>]*data-chin-hero[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
         assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [chinStart], 'initial phase replaces the detail hero without preloading later phase');
-        const phaseLabels = language === 'en' ? ['Relax head', 'Gently draw chin back'] : ['頭部放鬆', '下巴輕收向後'];
-        assert(figure.includes(`alt="${phaseLabels[0]}"`), 'initial illustration has bilingual alternative text');
+        const phaseLabels = language === 'en' ? ['Starting position', 'Gently draw chin back'] : ['起始姿勢', '下巴輕收向後'];
+        const startAlt = language === 'en' ? 'Side view: seated on a chair, before the chin moves back.' : '側面圖：坐在椅子上，尚未開始收下巴。';
+        assert(figure.includes(`alt="${startAlt}"`), 'initial illustration describes the starting scene without claiming relaxation');
         assert.equal((figure.match(/<button\b/g) ?? []).length, 2, 'two phase controls appear in the hero');
         for (const label of phaseLabels) assert(figure.includes(`>${label}</button>`));
         assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');

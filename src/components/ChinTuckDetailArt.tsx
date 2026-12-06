@@ -31,7 +31,7 @@ export default function ChinTuckDetailArt() {
         <img
           key={phase}
           src={phaseImages[phase]}
-          alt={t(`movementArt.chin.${phase}`)}
+          alt={t(`movementArt.chin.description.${phase}`)}
           width={384}
           height={384}
           decoding="async"

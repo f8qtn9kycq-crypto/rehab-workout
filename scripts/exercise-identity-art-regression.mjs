@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 const temporary = mkdtempSync(join(process.cwd(), '.identity-art-regression-'));
 try {
+  const chinStart = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp';
+  const chinFinish = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp';
+  const chinOriginal = '/exercise-visuals/movements/shoulder-neck-chin-tuck.png';
+  for (const [url, digest] of [
+    [chinStart, '138e56954bd8208b4d4d4365a41f4c1cab78541f87e4718d7bf04d1c1b44f11a'],
+    [chinFinish, '0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc'],
+    [chinOriginal, '6f36f6a38cd46cc931a1ffe94806fd91c56d5ee115c534a89eb2a45e4bfa02fb'],
+  ]) {
+    assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'reviewed chin asset bytes: ' + url);
+  }
   assert(!existsSync('public/exercise-visuals/hip-sit-to-stand.svg'), 'obsolete second pose asset stays removed');
   assert(!readFileSync('src/components/ExerciseIdentityVisual.tsx', 'utf8').includes('/hip-sit-to-stand.svg'), 'no legacy pose fallback remains');
   const entry = join(temporary, 'entry.tsx');
@@ -72,6 +83,12 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         comparisons++;
       }
       const detail=app.renderDetail(exercise);
+      const isChinDetail = exercise.id === 'shoulder-neck-chin-tuck';
+      if (isChinDetail) {
+        assert.equal(source, chinOriginal, 'library, session identity and records keep the canonical PNG');
+        assert(detail.includes('<details') && detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'detail has a bilingual optional illustration disclosure');
+        assert(!detail.includes(chinStart), 'optional frame is not loaded while disclosure is closed');
+      }
       assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`detail image for ${exercise.id}, ${language}`);
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(detailTitle && detail.includes(`>${detailTitle}</h1>`),`detail localized title for ${exercise.id}, ${language}`);

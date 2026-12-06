@@ -8,6 +8,7 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import ExerciseDetailModal from '../components/ExerciseDetailModal';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
+import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
@@ -102,6 +103,7 @@ export default function ExerciseDetailPage() {
             <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
           ))}
         </ol>
+        {exercise.id === CHIN_TUCK_DETAIL_ART_ID && <ChinTuckDetailArt />}
       </section>
       <section id="safety" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSafety')}</h2>

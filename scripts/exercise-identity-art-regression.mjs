@@ -88,8 +88,11 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         assert.equal(source, chinOriginal, 'library, session identity and records keep the canonical PNG');
         const overview = detail.match(/<section\b[^>]*id="overview"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
         const figure = overview.match(/<figure\b[^>]*data-chin-hero[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
-        assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [chinStart, chinFinish], 'both phases replace the detail hero');
-        for (const label of language === 'en' ? ['Relax head', 'Gently draw chin back'] : ['頭部放鬆', '下巴輕收向後']) assert(figure.includes(`alt="${label}"`));
+        assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [chinStart], 'initial phase replaces the detail hero without preloading later phase');
+        const phaseLabels = language === 'en' ? ['Relax head', 'Gently draw chin back'] : ['頭部放鬆', '下巴輕收向後'];
+        assert(figure.includes(`alt="${phaseLabels[0]}"`), 'initial illustration has bilingual alternative text');
+        assert.equal((figure.match(/<button\b/g) ?? []).length, 2, 'two phase controls appear in the hero');
+        for (const label of phaseLabels) assert(figure.includes(`>${label}</button>`));
         assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');
         assert(!detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'no redundant disclosure');
       } else {

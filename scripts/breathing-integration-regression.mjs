@@ -196,9 +196,10 @@ sliderCall('updatePreflightPain({ valueAsNumber: 0, setAttribute() {} })');
 assert.equal(sliderCall('canStart()'), true);
 console.log('呼吸開始前滑桿：預設 0、必要確認、疼痛界線、警訊、重新進入與續練防護通過。');
 
-sliderCall("view='finish'; session={painBefore:1}; after=null; afterWarning()");
-assert.match(sliderCall("painSlider('after',after)"), /尚未選擇[\s\S]*最左側/);
-assert.equal(el['#save'].disabled,true,'checkout still requires an answer');
+assert.match(app, /session.stopReason=reason;after=0;persistDraft\(\)/);
+sliderCall("view='finish'; session={painBefore:1}; after=0; afterWarning()");
+assert.match(sliderCall("painSlider('after',after)"), /0 分｜完全不痛/);
+assert.equal(el['#save'].disabled,false,'visibly default zero can be saved without a second input');
 for(const value of [0,4,6,10]){
   sliderCall(`updatePainSlider({valueAsNumber:${value},setAttribute(){}},'after')`);
   assert.equal(sliderRuntime.after,value);
@@ -207,4 +208,4 @@ for(const value of [0,4,6,10]){
 }
 assert.match(app,/painSlider\('after',after\)/);
 assert.match(app,/painPicker\('symptom',null\)/);
-console.log('呼吸結束後滑桿：明確 0、警示、高分與未答不可儲存通過。');
+console.log('呼吸結束後滑桿：可見預設 0、警示、高分與儲存動作通過。');

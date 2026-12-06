@@ -75,3 +75,9 @@
 .inline-postures.aligned-postures .posture-glyph{width:28px;height:24px}
 
 .guide-references{margin:12px 0 14px}.guide-references .actions{margin-top:5px}.guide-references .source-list{margin-top:10px;overflow-wrap:anywhere}
+
+.pain-slider-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.2rem .75rem}
+.pain-slider-heading label,.pain-slider-heading span{font-weight:700}
+.pain-slider{display:block;box-sizing:border-box;width:100%;height:44px;margin:0;accent-color:var(--green)}
+.pain-slider:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:8px}
+.pain-slider-zero{min-height:44px}

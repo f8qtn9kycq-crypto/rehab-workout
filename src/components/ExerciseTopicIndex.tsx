@@ -1,4 +1,4 @@
-import { CalendarCheck, Dumbbell, Grid2X2, Star, Wind } from 'lucide-react';
+import { CalendarCheck, Dumbbell, Search, Star, Wind } from 'lucide-react';
 import { type PointerEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import bodyMapGeometry from '../data/bodyMapGeometry.json';
@@ -175,7 +175,7 @@ export default function ExerciseTopicIndex() {
 
       <div className="grid grid-cols-3 gap-1" data-testid="exercise-topic-utilities">
         <Link to="/exercises?mode=recommended" className={utilityClass}><CalendarCheck size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.todayShort')}</span></Link>
-        <Link to="/exercises?mode=all&bodyArea=all" className={utilityClass}><Grid2X2 size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.allShort')}</span></Link>
+        <Link to="/exercises?mode=all&bodyArea=all" className={utilityClass}><Search size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.searchShort')}</span></Link>
         <Link to="/exercises?mode=all&bodyArea=all&favorites=1" className={utilityClass}><Star size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.favoritesShort')}</span></Link>
       </div>
     </section>

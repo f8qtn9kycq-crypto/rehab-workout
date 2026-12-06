@@ -5,7 +5,7 @@ import ExerciseTopicIndex from '../components/ExerciseTopicIndex';
 import ExerciseCard from '../components/ExerciseCard';
 import { REHAB_DISCOVERY_GROUPS } from '../data/exercisePurposes';
 import { getExercisePurposeInfo, matchesExerciseDiscovery, parseExercisePurpose } from '../utils/exerciseDiscovery';
-import ExerciseFilter, { type FilterAvailability } from '../components/ExerciseFilter';
+import ExerciseFilter, { ExerciseSearchField, type FilterAvailability } from '../components/ExerciseFilter';
 import { EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { exercises } from '../data/exercises';
 import { readFavorites } from '../services/favoriteStorage';
@@ -236,6 +236,7 @@ export default function ExercisesPage() {
     : purpose === 'strength'
       ? taxonomy.strengthGroup === 'all' ? t('libraryTopics.strength') : t(`taxonomy.groups.${taxonomy.strengthGroup}`)
       : purpose === 'rehab' ? t('discovery.purposes.rehab') : null;
+  const showCatalogSearch = !showTopicIndex && filters.mode === 'all' && filters.bodyArea === 'all' && purpose === 'all' && !favoritesOnly;
   const showCalfShortcut = purpose === 'rehab' && filters.mode === 'all'
     && filters.bodyArea === 'all' && !query.trim() && taxonomy.rehabFunction === 'all' && !favoritesOnly;
 
@@ -282,6 +283,7 @@ export default function ExercisesPage() {
         </a>
       )}
       {!showTopicIndex && <>
+      {showCatalogSearch && <ExerciseSearchField query={query} onChange={value => handleDiscoveryChange(purpose, value)} />}
       <details className="card p-3">
         <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>
       <div className="space-y-2">
@@ -289,7 +291,7 @@ export default function ExercisesPage() {
         <p className="text-sm leading-6">{t('favorites.hint')}</p>
         {favorites.error && <p role="alert" className="text-red-800">{t('favorites.error')}</p>}
       </div>
-      <ExerciseFilter filters={filters} availability={availability} onChange={handleFilterChange}
+      <ExerciseFilter showSearch={!showCatalogSearch} filters={filters} availability={availability} onChange={handleFilterChange}
         taxonomy={taxonomy} onTaxonomyChange={value => handleFilterChange(filters, { purpose, query, taxonomy: value })}
         purpose={purpose} query={query} onDiscoveryChange={handleDiscoveryChange} onClear={clearExerciseFilters} />
       </details>

@@ -632,7 +632,7 @@ export default {
   libraryTopics: {
     bodyMap: 'Find by body area',
     todayShort: 'For today',
-    allShort: 'All',
+    searchShort: 'Search exercises',
     favoritesShort: 'Saved',
     title: 'Choose a practice',
     back: 'Back to practice topics',

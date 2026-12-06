@@ -72,6 +72,13 @@ export function render(path = '/') {
       assert(!html.includes('href="/session/ankle-circles"'));
     }
     checkHome(render(), zh ? '查看今日安排' : 'View today’s plan', '/?today=plan');
+    const homeSummaries = [...render().matchAll(/<details\s[^>]*class="group(?: |")[^>]*><summary\b[^>]*>([\s\S]*?)<\/summary>/g)];
+    assert.equal(homeSummaries.length, 2);
+    const expectedSummaries = zh ? ['計畫與進度', '活動與週安排'] : ['Plans &amp; progress', 'Activity &amp; weekly schedule'];
+    homeSummaries.forEach(([, summary], index) => {
+      assert(summary.includes(`>${expectedSummaries[index]}</span>`));
+      assert.equal((summary.match(/aria-hidden="true"/g) ?? []).length, 2);
+    });
     const stale = { ...currentSafety, safetyDate: '2000-01-01' };
     checkHome(render({ safety: stale, path: '/?today=preview' }), zh ? '先做安全確認' : 'Start safety check', '/safety');
     const blocked = { ...currentSafety, blocked: true, redFlags: ['acute-severe-pain'] };

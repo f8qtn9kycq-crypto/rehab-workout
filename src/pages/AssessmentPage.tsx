@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import BodyMapSelector from '../components/BodyMapSelector';
 import PainScale from '../components/PainScale';
-import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
 import { ASSESSMENT_EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { saveAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
@@ -49,15 +48,14 @@ export default function AssessmentPage() {
   return (
     <div className="page space-y-5">
       <section className="card space-y-5 p-4">
-        <div>
+        <header className="space-y-1 rounded-lg border border-calm-100 bg-calm-50 p-3">
           <p className="text-sm font-bold text-calm-700">
             {t('assessment.stepLabel', { current: step === 'condition' ? 1 : 2, total: 2 })}
+            <span className="ml-2">{t(step === 'condition' ? 'assessment.conditionStep' : 'assessment.settingsStep')}</span>
           </p>
           <h1 className="text-2xl font-bold text-ink">{t('assessment.title')}</h1>
-          <p className="mt-2 text-slate-600">{t('assessment.subtitle')}</p>
-        </div>
-
-        <PracticeCategoryLinks headingId="assessment-practice-options" />
+          <p className="text-slate-600">{t('assessment.subtitle')}</p>
+        </header>
 
         {step === 'condition' ? (
           <>
@@ -144,6 +142,11 @@ export default function AssessmentPage() {
             </div>
           </>
         )}
+        <div className="text-center">
+          <Link to="/exercises" className="focus-ring inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-calm-800 underline underline-offset-4">
+            {t('assessment.browseExercises')}
+          </Link>
+        </div>
       </section>
     </div>
   );

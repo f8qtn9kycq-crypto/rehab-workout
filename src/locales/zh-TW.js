@@ -702,6 +702,9 @@ export default {
     subtitle: '這不是診斷，只幫你選擇今天較合適的訓練強度。',
     bodyAreaLabel: '選擇身體部位',
     stepLabel: '第 {current}／{total} 步',
+    conditionStep: '今天狀況',
+    settingsStep: '訓練設定',
+    browseExercises: '先看動作',
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
     keepSelectedArea: '維持「{bodyArea}」',
@@ -722,7 +725,7 @@ export default {
     recoveryMode: '恢復模式',
     beginnerPlan: '初學者計畫',
     standardPlan: '標準計畫',
-    saveAndChoose: '儲存評估並查看動作',
+    saveAndChoose: '儲存並查看建議動作',
     saveNotice: '評估資料會保存在這台裝置的瀏覽器，可到「紀錄」清除。共用裝置請留意。',
   },
   safety: {

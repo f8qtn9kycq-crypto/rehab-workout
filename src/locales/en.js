@@ -702,6 +702,9 @@ export default {
     subtitle: 'This is not a diagnosis. It only helps choose a safer training level for today.',
     bodyAreaLabel: 'Choose a body area',
     stepLabel: 'Step {current} of {total}',
+    conditionStep: 'Today’s condition',
+    settingsStep: 'Training settings',
+    browseExercises: 'Browse exercises first',
     selectedAreaLabel: 'Today’s selected area',
     changeArea: 'Change area',
     keepSelectedArea: 'Keep {bodyArea}',
@@ -722,7 +725,7 @@ export default {
     recoveryMode: 'Recovery mode',
     beginnerPlan: 'Beginner plan',
     standardPlan: 'Standard plan',
-    saveAndChoose: 'Save assessment and see exercises',
+    saveAndChoose: 'Save and view suggested exercises',
     saveNotice: 'Assessment data is stored in this browser on this device. You can clear it in Logs. Take care on shared devices.',
   },
   safety: {

@@ -330,7 +330,9 @@ section('first-run onboarding stays focused on safe start basics', () => {
 
   assertIncludes(source.onboardingFlow, '<ol', 'onboarding presents the original ordered steps');
   assertIncludes(source.onboardingFlow, 'headingId="onboarding-practice-options"', 'new users can choose a practice without assessing first');
-  assertIncludes(source.assessmentPage, 'headingId="assessment-practice-options"', 'assessment has a visible browse exit');
+  assertNotIncludes(source.assessmentPage, 'PracticeCategoryLinks', 'assessment does not repeat onboarding practice tiles');
+  assertIncludes(source.assessmentPage, 'Link to="/exercises"', 'assessment has a single browse-only exit');
+  assertIncludes(source.assessmentPage, "t('assessment.browseExercises')", 'assessment browse exit is localized');
   for (const path of ['purpose=rehab', 'purpose=strength', 'href="/breathing/index.html"']) {
     assertIncludes(source.practiceCategoryLinks, path, 'existing practice destination');
   }
@@ -338,7 +340,7 @@ section('first-run onboarding stays focused on safe start basics', () => {
   for (const icon of ['HeartPulse', 'Dumbbell', 'Wind']) {
     const decorative = `<${icon} size={18} aria-hidden="true" />`;
     assertIncludes(source.practiceCategoryLinks, decorative, 'browse uses the same decorative icon as Home');
-    assertIncludes(source.homePage, decorative, 'Home uses the same decorative icon as onboarding and assessment');
+    assertIncludes(source.homePage, decorative, 'Home uses the same decorative icon as onboarding');
   }
 
 

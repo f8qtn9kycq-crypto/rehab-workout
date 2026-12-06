@@ -542,13 +542,13 @@ export default {
       "breathe": "Breathing",
       "breathing": "Breathing practice",
       "calf": "Calf release",
-      "more": "My plans and weekly progress"
+      "more": "Plans & progress"
   },
   home: {
     breathingEntry: 'Breathing and body-control practice',
     breathingHint: 'Seven practices keep the existing safety check, illustrations, videos, and local records.',
     quickLogHint: 'Record a workout you have already finished. To start training now, use the safety check above.',
-    activityDetails: 'Activity records and weekly plan',
+    activityDetails: 'Activity & weekly schedule',
     safetyFirst: 'Safety first',
     title: 'Rehab and Strength Training',
     subtitle: 'Choose shoulder, hip, shoulder-neck, knee, or ankle routines after a simple safety check.',

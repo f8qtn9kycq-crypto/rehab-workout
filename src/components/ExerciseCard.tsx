@@ -1,5 +1,5 @@
 import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
-import ExercisePurposeBadges, { ExerciseTypeBadge } from './ExercisePurposeBadges';
+import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
 import { Clock, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -25,7 +25,7 @@ export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
       <div className="flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
         <ExerciseTypeBadge exercise={exercise} />
-        <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{t(`levelLabels.${exercise.level}`)}</span>
+        <ExerciseLevelBadge level={exercise.level} />
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} />{displayExercise.durationText}</span>
       </div>
       {hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}

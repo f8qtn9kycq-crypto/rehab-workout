@@ -1,5 +1,5 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
-import ExercisePurposeBadges, { ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
+import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
 import { Clock, MapPin, PlayCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -70,7 +70,7 @@ export default function ExerciseDetailPage() {
         <div className="flex flex-wrap gap-2 text-sm font-semibold">
           <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
           <ExerciseTypeBadge exercise={exercise} />
-          <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{t(`levelLabels.${exercise.level}`)}</span>
+          <ExerciseLevelBadge level={exercise.level} />
           <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} />{displayExercise.durationText}</span>
           {equipmentBadges.map((equipment) => (
             <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(`equipmentLabels.${equipment}`)}</span>

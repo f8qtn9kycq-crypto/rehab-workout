@@ -21,6 +21,11 @@ export interface BreathingLogEntry {
   endedAt: string;
   painBefore?: number | null;
   painAfter: number;
+  counts?: unknown;
+  skipped?: unknown;
+  stoppedEarly?: unknown;
+  stopReason?: unknown;
+  notes?: unknown;
   queue?: { move: number; side: string; target: number | null }[];
 }
 
@@ -57,10 +62,14 @@ export function readBreathingLogs(): { logs: BreathingLogEntry[]; error?: 'read-
 export function breathingLogTitle(log: BreathingLogEntry, language: 'zh-TW' | 'en'): string {
   if (log.kind === 'rest') return language === 'zh-TW' ? '呼吸練習休息紀錄' : 'Breathing practice rest record';
   if (log.mode === 'single' && log.queue?.length === 1) {
-    const names = language === 'zh-TW'
-      ? ['側躺前後滾動', '四足跪對側滑動', '跪姿推牆呼吸', '一般仰躺呼吸', '坐姿橫膈膜呼吸', '90/90 支撐式呼吸', '90/90 骨盆抬升式呼吸']
-      : ['Side-lying roll', 'Quadruped diagonal slide', 'Kneeling wall breathing', 'Supine breathing', 'Seated diaphragmatic breathing', 'Supported 90/90 breathing', '90/90 hip-lift breathing'];
-    return names[log.queue[0].move];
+    return breathingMoveTitle(log.queue[0].move, language) ?? '';
   }
   return language === 'zh-TW' ? '呼吸與身體控制練習' : 'Breathing and body-control practice';
+}
+
+export function breathingMoveTitle(move: number, language: 'zh-TW' | 'en'): string | undefined {
+  const names = language === 'zh-TW'
+      ? ['側躺前後滾動', '四足跪對側滑動', '跪姿推牆呼吸', '一般仰躺呼吸', '坐姿橫膈膜呼吸', '90/90 支撐式呼吸', '90/90 骨盆抬升式呼吸']
+      : ['Side-lying roll', 'Quadruped diagonal slide', 'Kneeling wall breathing', 'Supine breathing', 'Seated diaphragmatic breathing', 'Supported 90/90 breathing', '90/90 hip-lift breathing'];
+  return names[move];
 }

@@ -151,3 +151,47 @@ assert.match(app.slice(app.indexOf('function history(){'),app.indexOf('function 
 assert.match(logsPage, /observedOn: record.date/);
 
 assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);
+
+const el = Object.fromEntries(['#pain-before-value', '#gate-message', '#start'].map(id => [id, {}]));
+const sliderRuntime = vm.createContext({
+  $: id => el[id], draft: null, plannedMove: null, preflightDraftIntent: null,
+  before: null, flags: null, fit: false, view: 'today',
+  draftIntent: () => null, render: () => {}, window: { scrollTo() {} }, main: { focus() {} },
+});
+for (const [name, next] of [
+  ['preflightPainPicker', 'redFlags'], ['gate', 'currentQueue'], ['enterPreflight', 'beginSession'],
+]) {
+  vm.runInContext(app.slice(app.indexOf(`function ${name}(`), app.indexOf(`function ${next}(`)), sliderRuntime);
+}
+const sliderCall = source => vm.runInContext(source, sliderRuntime);
+sliderCall('enterPreflight(4); gate()');
+assert.equal(sliderRuntime.before, 0);
+assert.match(sliderCall('preflightPainPicker(before)'), /type="range" min="0" max="10" step="1" value="0"/);
+assert.equal(el['#start'].disabled, true, 'untouched 0 does not satisfy flags or posture');
+sliderCall('flags=false; gate()');
+assert.equal(el['#start'].disabled, true);
+sliderCall('fit=true; gate()');
+assert.equal(el['#start'].disabled, false);
+assert.equal(sliderCall('canStart()'), true);
+for (const value of [3, 4, 6, 10, 0]) {
+  sliderCall(`updatePreflightPain({ valueAsNumber: ${value}, setAttribute() {} })`);
+  assert.equal(sliderCall('canStart()'), value <= 3);
+  assert.equal(el['#start'].disabled, value > 3);
+  assert.match(el['#pain-before-value'].textContent, new RegExp('^' + value + ' 分'));
+  if (value >= 6) assert.match(el['#gate-message'].className, /blocked/);
+}
+sliderCall('flags=true; gate()');
+assert.equal(sliderCall('canStart()'), false);
+assert.equal(el['#start'].disabled, true);
+sliderCall('enterPreflight(4)');
+assert.deepEqual([sliderRuntime.before, sliderRuntime.flags, sliderRuntime.fit], [0, null, false]);
+sliderCall("draft={kind:'practice',painBefore:1}; enterPreflight(); flags=false; fit=true; gate()");
+assert.equal(sliderRuntime.before, null);
+assert.match(sliderCall('preflightPainPicker(before)'), /尚未選擇/);
+assert.match(sliderCall('preflightPainPicker(before)'), /id="pain-before-zero"/);
+assert.equal(sliderCall('canStart()'), false, 'resuming never treats the untouched slider as a new 0');
+sliderCall('updatePreflightPain({ valueAsNumber: 2, setAttribute() {} })');
+assert.equal(sliderCall('canStart()'), false, 'higher pain still blocks resume');
+sliderCall('updatePreflightPain({ valueAsNumber: 0, setAttribute() {} })');
+assert.equal(sliderCall('canStart()'), true);
+console.log('呼吸開始前滑桿：預設 0、必要確認、疼痛界線、警訊、重新進入與續練防護通過。');

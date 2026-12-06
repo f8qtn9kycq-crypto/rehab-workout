@@ -38,6 +38,13 @@ async page => {
       localStorage.setItem('rehab.trainingLogs.v2', JSON.stringify(getLogs()));
     }, language);
     await page.goto(base + '/logs'); await filters.waitFor(); await settle();
+    check(!await filters.locator('details').evaluate(node => node.open), 'filters should start collapsed');
+    const first = await recent.locator('[data-record-id]').first().boundingBox();
+    const map = await page.locator('a[href="/logs/body-response"]').first().boundingBox();
+    check(first && first.y >= 0 && first.y < 640, 'recent records below the first mobile screen');
+    check(map && map.y >= 0 && map.y + map.height < 640 && map.height >= 44, 'soreness map missing from the first mobile screen');
+    await filters.locator('summary').focus(); await page.keyboard.press('Enter'); await settle();
+    check(await filters.locator('details').evaluate(node => node.open), 'filter disclosure did not open with keyboard');
     await page.evaluate(() => { window.__c1Writes = []; const original = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) { window.__c1Writes.push(key); return original.call(this, key, value); }; });
   }
   for (const language of ['zh-TW', 'en']) for (const width of [320, 375, 390]) {

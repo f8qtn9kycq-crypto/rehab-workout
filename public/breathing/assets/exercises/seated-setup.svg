@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title desc">
+<title id="title">坐姿橫膈膜呼吸起始姿勢</title><desc id="desc">人物坐在有靠背的穩固椅子上，背部有支撐，雙腳平放。一手放上胸，另一手放在下肋骨與上腹部，頭頸和肩膀放鬆。</desc>
+<style>.near{fill:#fff;stroke:#29312f;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round}.far{fill:#f2f5f4;stroke:#657371;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.detail{fill:none;stroke:#29312f;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.shade{fill:#dfe9ec}.chair{fill:#e7eddf;stroke:#647c70;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}.label{font:600 27px -apple-system,BlinkMacSystemFont,'Noto Sans TC','PingFang TC',sans-serif;fill:#214d45}.leader{fill:none;stroke:#647c70;stroke-width:2.4;stroke-linecap:round}</style>
+<rect width="640" height="420" rx="22" fill="#f6f7f2"/><path d="M42 372 598 372" fill="none" stroke="#c5d0bb" stroke-width="3"/>
+<g data-part="chair"><path d="M226 147 252 147 258 293 232 293Z" class="chair"/><path d="M235 283 454 283 454 306 238 306Z" class="chair"/><path d="M251 303 248 374 M443 304 456 374" class="detail"/></g>
+<g data-part="person" data-construction="seated-breath-v1">
+ <path data-part="far-leg" d="M350 271 C385 266 420 274 448 286 L456 303 C449 327 448 348 451 368 L433 369 C425 343 425 316 432 299 C405 296 378 296 351 299Z" class="far"/><path data-part="far-foot" d="M430 365 453 365 480 373 Q486 379 477 382 L431 382Z" class="far"/>
+ <path data-part="near-leg" d="M337 278 C374 272 410 281 439 294 L447 311 C440 333 440 350 443 370 L422 371 C413 344 415 318 421 306 C393 304 365 305 337 307Z" class="near"/><path data-part="near-foot" d="M419 367 445 367 475 376 Q482 382 471 386 L419 386Z" class="near"/><path d="M423 378 474 381" class="detail"/>
+ <path data-part="shorts" d="M300 252 C322 245 348 251 363 267 L359 308 C340 316 318 313 300 302Z" fill="#e8eef0" stroke="#29312f" stroke-width="2.35" stroke-linejoin="round"/><path d="M342 263 Q350 284 345 305" class="detail"/>
+ <path data-part="torso" d="M277 127 C299 116 334 116 356 130 C370 159 376 200 369 246 C353 263 329 267 303 257 C285 232 275 183 277 127Z" class="near"/><path data-part="torso-shade" d="M354 133 C370 166 374 205 367 245 C352 261 339 264 327 263 C341 225 342 175 333 120 C341 122 349 126 354 133Z" class="shade"/>
+ <path data-part="neck" d="M298 109 329 110 336 133 Q315 145 294 130Z" class="near"/><path d="M299 124 Q317 134 334 125" class="detail"/>
+ <path data-part="head" d="M282 56 Q299 37 325 43 Q346 49 352 71 L349 96 Q343 113 326 120 Q304 124 289 108 L281 92 Q273 82 282 56Z" class="near"/>
+ <path data-part="hair" d="M279 72 Q271 53 284 40 L294 34 293 30 307 34 313 29 Q332 32 344 44 L352 59 352 75 346 78 342 61 Q327 48 313 54 Q297 59 286 54 L283 75Z" class="near"/><path d="M289 84 285 92 291 95 M346 80 Q353 76 354 85 Q354 94 348 97" class="detail"/>
+ <path data-part="far-arm" d="M287 143 C276 154 275 170 284 186 L315 197 321 184 296 169 300 147Z" class="far"/><path data-part="far-hand" d="M310 184 Q325 179 339 184 L337 199 Q321 204 312 196Z" class="far"/>
+ <path data-part="near-arm" d="M354 145 C365 158 368 174 361 191 L332 212 323 199 347 178 342 151Z" class="near"/><path data-part="near-hand" d="M320 198 Q335 193 348 201 L346 216 Q330 220 321 212Z" class="near"/>
+ <path d="M301 246 Q324 252 348 244" class="detail"/>
+</g>
+<text class="label" x="44" y="62">背部有支撐</text><path class="leader" d="M180 72 222 108 242 163"/><text class="label" x="371" y="115">一手上胸</text><path class="leader" d="M474 127 410 151 337 187"/><text class="label" x="392" y="219">一手下肋</text><path class="leader" d="M487 231 410 222 340 208"/><text class="label" x="454" y="344">雙腳踩穩</text><path class="leader" d="M503 350 475 365 446 374"/>
+</svg>

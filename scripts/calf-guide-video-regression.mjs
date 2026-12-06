@@ -50,6 +50,7 @@ assert.doesNotMatch(source, /<iframe\b/i, 'videos must not auto-load third-party
 
 assert.match(source, /<title>小腿舒緩與訓練指南<\/title>/);
 assert.match(source, /<a href="#relief-guide">查看徒手舒緩<\/a>/);
+assert.match(source, /href="\/logs\/body-response\?source=calf-guide[^\"]*">記錄操作後的身體反應<\/a>/);
 assert.match(source, /<a href="#training-options">查看活動度與肌力<\/a>/);
 assert.deepEqual(
   linkedExerciseIds,

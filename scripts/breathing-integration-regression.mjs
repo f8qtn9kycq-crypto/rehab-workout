@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { build } from 'vite';
+
+async function load(entry) {
+  const result = await build({ configFile: false, logLevel: 'silent', build: { lib: { entry, formats: ['es'] }, minify: false, rollupOptions: { output: { inlineDynamicImports: true } }, write: false } });
+  const output = Array.isArray(result) ? result[0].output : result.output;
+  return import(`data:text/javascript;base64,${Buffer.from(output.find(item => item.type === 'chunk').code).toString('base64')}`);
+}
+
+const app = fs.readFileSync('public/breathing/app.js', 'utf8');
+const html = fs.readFileSync('public/breathing/index.html', 'utf8');
+const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
+const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
+for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);
+const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('function sourceLinks'));
+assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('id="single-practices"'));
+assert.doesNotMatch(todayView, /最近七天|recent-rhythm/);
+assert.match(app.slice(app.indexOf('function history(){'), app.indexOf('function render()')), /最近七天[\s\S]*\$\{week\(\)\}/);
+assert.match(app, /label:'坐',indices:\[4\][\s\S]*label:'躺',indices:\[\.\.\.supineVariants,0\][\s\S]*label:'跪',indices:\[1,2\]/);
+assert.match(app, /class="posture-glyph"[^>]+fill="currentColor" aria-hidden="true" focusable="false"/);
+assert.match(app, /<h3 id="posture-\$\{group\.id\}"\$\{compactImagePicker\?/);
+assert.match(app, /compactImagePicker\?\x27\x27:postureGlyph\(group\.id\)/);
+assert.match(app, /器材：\$\{m\.equipment\}/);
+assert.doesNotMatch(todayView, /open-practice-picker|選一項練習/);
+assert.match(todayView, /: postureList\(\)/);
+assert.match(app, /class="posture-left">\$\{postureBlock\(seated\)\}\$\{postureBlock\(kneeling\)\}<\/div><div class="posture-right">\$\{postureBlock\(lying\)\}/);
+assert.match(todayView, /id="single-practices" tabindex="-1"/);
+assert.match(html, /<dialog id="practice-picker" aria-labelledby="practice-picker-title"/);
+assert.match(app, /pickerShortNames=\[[^\]]*90\/90 小腿放椅上','90\/90 腳踩牆'\]/);
+assert.match(app, /const frame=illustrations\[i\]\.frames\[0\]/);
+assert.match(app, /src="\$\{assetUrl\(frame\.webp\|\|frame\.file\)\}" width="40" height="26" decoding="async" alt=""/);
+assert.match(app, /compactImagePicker=pickerMode==='compact-image'/);
+assert.match(app, /imagePicker=pickerMode==='images'\|\|compactImagePicker/);
+assert.match(app, /imagePicker\?pickerShortNames\[i\]:m\.name/);
+assert.match(app, /<span class="picker-arrow" aria-hidden="true">›<\/span>/);
+assert.doesNotMatch(app, /picker-simple/);
+assert.match(app, /\$\{pickerDetailImage\(i\)\}/);
+assert.match(app, /data-picker-move="\$\{i\}"/);
+assert.match(app, /closePracticePicker\(false\)/);
+assert.match(todayView, /class="hero practice-entry"[\s\S]*<h1 id="practice-entry-title">感受每一次呼吸。<\/h1>[\s\S]*class="hero-art" aria-hidden="true"><div class="orb"/);
+assert.match(todayView, /DAILY PRACTICE \/ 日常練習/);
+assert.doesNotMatch(todayView, /把影片變成隨手可用|跟著自己的節奏做|慢一點，/);
+assert.match(todayView, /class="orb"><span>慢慢來<\/span><\/div><\/div>[\s\S]*<\/section>[\s\S]*class="practice-controls"/);
+assert.doesNotMatch(todayView, /依姿勢選動作，開始前會確認身體狀況/);
+assert.match(app, /const supineVariants=\[3,5,6\]/);
+assert.match(app, /const queue=\[\{move:0,side:'左側躺',target:15\},\{move:0,side:'右側躺',target:15\},\{move:1,side:'左右交替',target:20\},\{move:2,side:'維持姿勢呼吸',target:15\}\]/);
+assert.doesNotMatch(app, /practice-set|選這組練習|也可連做|開始這組練習/);
+assert.match(app, /move===null&&!draft/);
+assert.match(app, /\(plannedMove!==null\|\|!!draft\)&&before!==null/);
+assert.match(app, /const selectedQueue=draft\?null:queueForMove\(plannedMove\)/);
+assert.doesNotMatch(app, /mode:\s*'routine'|plannedMove===null\?queue\.map/);
+assert.doesNotMatch(app, /原有一輪/);
+for (const [tab, label] of [['today', '練習'], ['guide', '圖解'], ['history', '紀錄']]) assert.ok(html.includes(`data-tab="${tab}">${label}</button>`));
+assert.match(todayView, /draft[\s\S]*id="begin">確認狀況，繼續上次[\s\S]*id="finish-draft"/);
+assert.match(todayView, /\$\{practiceFooter\(\)\}/);
+assert.match(app.slice(app.indexOf('function guide(){'),app.indexOf('function painPicker')), /\$\{guideSources\(\)\}/);
+assert.match(app.slice(app.indexOf('function history(){'),app.indexOf('function render()')), /紀錄只存在此瀏覽器[\s\S]*匯出 JSON 備份/);
+assert.match(app, /id="fit-check" type="checkbox" aria-describedby="fit-context"/);
+assert.match(app, /我能舒服地採取這個姿勢。/);
+assert.match(app, /id="fit-context">有傷病或復健需求，請先向專業人員確認。/);
+assert.match(app, /selected\.id!=='supine-breath'/);
+assert.match(app, /before!==null&&before<=3&&flags===false&&fit/);
+assert.match(app, /symptomPain>3\|\|symptomPain>session\.painBefore/);
+assert.match(app, /linkedRecordId=\$\{encodeURIComponent\(`breathing:\$\{l\.id\}`\)\}/);
+assert.match(app, /補記身體反應的精確位置/);
+assert.match(html, /href="\/">返回復健主站<\/a>/);
+assert.match(html, /七種手機友善/);
+assert.match(logsPage, /sorenessState\.error &&/);
+assert.match(logsPage, /breathingState\.error &&/);
+assert.doesNotMatch(logsPage, /sorenessState\.error \|\| breathingState\.error \?/,
+  '單一來源損壞不得隱藏其他正常身體反應');
+for (const file of ['side-roll-pose', 'diagonal-slide-setup', 'diagonal-slide-left', 'diagonal-slide-right', 'wall-kneel-setup', 'wall-kneel-hinge', 'supine-breath-pose', 'seated-breath-pose', 'supine-9090-supported-pose', 'supine-9090-hip-lift-pose']) {
+  for (const extension of ['png', 'webp']) assert.equal(fs.existsSync(`public/breathing/assets/exercises/${file}.${extension}`), true, `${file}.${extension}`);
+}
+
+const storage = await load('src/services/breathingLogStorage.ts');
+const data = new Map();
+globalThis.window = { localStorage: { getItem: key => data.get(key) ?? null } };
+const valid = { id: 'session-1', version: 2, kind: 'practice', mode: 'single', date: '2026-11-30', endedAt: '2026-11-30T08:00:00.000Z', painBefore: 1, painAfter: 2, queue: [{ move: 4, side: '自己配速', target: null }] };
+assert.deepEqual(storage.readBreathingLogs(), { logs: [] });
+data.set(storage.BREATHING_LOGS_KEY, JSON.stringify([valid]));
+assert.deepEqual(storage.readBreathingLogs(), { logs: [valid] });
+assert.equal(storage.breathingLogTitle(valid, 'zh-TW'), '坐姿橫膈膜呼吸');
+const rest = { ...valid, id: 'rest-1', kind: 'rest', painBefore: null };
+data.set(storage.BREATHING_LOGS_KEY, JSON.stringify([valid, rest]));
+assert.deepEqual(storage.readBreathingLogs(), { logs: [valid, rest] }, 'writer 合法的未填開始疼痛休息紀錄必須可讀');
+assert.match(app, /latest\.length>=MAX_BREATHING_LOGS/);
+data.set(storage.BREATHING_LOGS_KEY, JSON.stringify(Array.from({ length: storage.MAX_BREATHING_LOGS + 1 }, (_, index) => ({ ...valid, id: `session-${index}` }))));
+assert.deepEqual(storage.readBreathingLogs(), { logs: [], error: 'corrupt' }, 'reader 與 writer 共用明確容量上限');
+for (const invalid of ['bad', JSON.stringify([{ ...valid, painAfter: 11 }]), JSON.stringify([valid, valid]), JSON.stringify([{ ...valid, queue: [{ move: 7, side: '', target: null }] }])]) {
+  data.set(storage.BREATHING_LOGS_KEY, invalid);
+  assert.deepEqual(storage.readBreathingLogs(), { logs: [], error: 'corrupt' });
+}
+
+console.log('呼吸整合回歸通過：七個 stable ID、安全門檻、20 組本機圖檔、主站返回、身體反應連結與安全讀取。');
+
+assert.match(app, /alignedPosturePicker=!imagePicker&&pickerMode!=='original-icons'/);
+assert.match(app, /alignedPosturePicker\?' aligned-postures'/);
+
+assert.doesNotMatch(app, /觀看 CYFIT 來源影片|CYFIT 兆佑原影片/);
+const guideSourceFooter = app.slice(app.indexOf('function guideSources'), app.indexOf('function week'));
+assert.deepEqual([...guideSourceFooter.matchAll(/<a [^>]+>([^<]+)<\/a>/g)].map(match => match[1]), [
+  '側躺前後滾動／四足跪對側滑動／跪姿推牆呼吸', '一般仰躺呼吸', '腹式呼吸（補充）',
+  '90/90 支撐式呼吸', '90/90 骨盆抬升式呼吸', '坐姿橫膈膜呼吸',
+]);
+
+assert.match(app, /function guideReferences\(m,index\)/);
+assert.equal((app.match(/\$\{guideReferences\(m,i\)\}/g) ?? []).length, 2);
+
+assert.match(app, /kind:'一分鐘跟練',id:'5OUMtx7jevA',start:158/);
+assert.doesNotMatch(app, /原有參考/);
+
+assert.doesNotMatch(app, /原影片|原有參考/);
+assert.match(app, /data-video="\$\{index\}">▶ \$\{m.name\}/);
+
+assert.doesNotMatch(app, /不需播放影片/);
+assert.match(app, /<div class="diagram-heading"><h3>分步圖解<\/h3><\/div>/);
+
+
+const guardSource = app.slice(app.indexOf('function draftIntent('), app.indexOf('const supineVariants'));
+const binding = vm.createContext({
+  draft: null, plannedMove: 4, preflightDraftIntent: null, before: 0, flags: false, fit: true,
+  queueForRecord: record => record.queue, withSessionLock: callback => callback(),
+  nav: view => { binding.view = view; }, notify: message => { binding.notice = message; },
+});
+vm.runInContext(guardSource, binding);
+const draftA = { id: 'a', startedAt: 'fixture', kind: 'practice', version: 2, index: 0, painBefore: 0, queue: [{ move: 4, side: '坐姿' }, { move: 2, side: '跪姿' }] };
+for (const [shown, current, allow] of [
+  [null, null, true], [draftA, { ...draftA, counts: [1, 0] }, true],
+  [null, draftA, false], [draftA, null, false], [draftA, { ...draftA, id: 'b' }, false],
+  [draftA, { ...draftA, index: 1 }, false],
+  [draftA, { ...draftA, queue: [{ move: 2, side: '跪姿' }] }, false],
+  [draftA, { ...draftA, painBefore: 2 }, false],
+]) {
+  Object.assign(binding, { draft: current, plannedMove: 4, before: 0, flags: false, fit: true, view: 'preflight', notice: '', called: 0 });
+  const expected = binding.draftIntent(shown);
+  binding.withUnchangedDraft(expected, () => { binding.called++; });
+  assert.equal(binding.called, Number(allow), 'only the confirmed draft intent may advance');
+  assert.equal(binding.draft, current, 'the guard does not mutate the refreshed draft');
+  if (!allow) {
+    assert.equal(binding.view, 'today');
+    assert.deepEqual([binding.before, binding.flags, binding.fit], [null, null, false]);
+    assert.ok(binding.notice);
+  }
+}
+for (const action of ['start', 'rest']) assert.match(app, new RegExp("case'" + action + "':withUnchangedDraft\\(preflightDraftIntent"));
+
+assert.match(app.slice(app.indexOf('function history(){'),app.indexOf('function render()')), /observedOn=\$\{encodeURIComponent\(l.date\?\?''\)\}/);
+assert.match(logsPage, /observedOn: record.date/);
+
+assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);

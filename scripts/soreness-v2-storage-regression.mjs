@@ -56,7 +56,8 @@ assert.equal(s.saveSorenessEntry({ ...entry(), id: legacy[0].id }).error, 'inval
 reset(undefined, envelope([newRecord]));
 assert.deepEqual(s.readSorenessEntries().entries, [newRecord]);
 assert.equal(s.deleteSorenessEntry(newRecord.id).ok, true);
-assert.deepEqual(JSON.parse(data.get(s.SORENESS_V2_KEY)), envelope());
+assert.deepEqual(JSON.parse(data.get(s.SORENESS_V2_KEY)), { schemaVersion: 3, entries: [], deletedLegacyIds: [newRecord.id] });
+assert.equal(s.saveSorenessEntry({ ...entry(), id: newRecord.id }).error, 'invalid', 'deleted modern IDs cannot be reused');
 assert.equal(data.has(s.SORENESS_KEY), false);
 
 // A legacy delete is persisted independently of the untouched legacy array.
@@ -92,6 +93,11 @@ for (const regionId of ['jNeck', 'jThoracic', 'jLumbar']) {
 for (const patch of [{ view: undefined }, { view: null }, { view: 'FB' }, { side: 'center' }, { side: 'unknown' }, { severity: undefined }, { severity: null }, { severity: -1 }, { severity: 11 }, { severity: 0.5 }, { tissue: 'joint' }, { symptoms: ['weak'] }, { symptoms: ['sore', 'sore'] }, { note: 'a'.repeat(501) }]) assert.equal(s.validNewSorenessEntry(entry([{ ...region, ...patch }])), false, JSON.stringify(patch));
 assert.equal(s.validNewSorenessEntry(entry([{ ...region, severity: 0, note: 'a'.repeat(500) }])), true);
 assert.equal(s.validNewSorenessEntry(entry([{ ...region, severity: 10 }])), true);
+const linkedResponse = { ...entry(), context: { source: 'guided-training', linkedRecordId: 'training:session-1', label: '坐站訓練' } };
+assert.equal(s.validNewSorenessEntry(linkedResponse), true, 'explicit body-response source and exact link accepted');
+for (const context of [null, {}, { source: 'unknown' }, { source: 'guided-training', linkedRecordId: 'session-1' }, { source: 'guided-training', linkedRecordId: 'training:bad id' }, { source: 'guided-training', label: 'a'.repeat(161) }]) {
+  assert.equal(s.validNewSorenessEntry({ ...entry(), context }), false, `invalid response context ${JSON.stringify(context)}`);
+}
 assert.equal(s.validNewSorenessEntry(entry([region, legacyEntry().regions[0]])), false);
 assert.equal(s.validNewSorenessEntry(entry([])), false);
 const allLegacyRegions = anatomicalRegions.flatMap(r => ['left', 'right'].map(side => ({ regionId: r.id, tissue: r.tissue, side, severity: 0, symptoms: [] })));
@@ -103,7 +109,7 @@ assert.equal(s.validSorenessEntry(entry([...allLegacyRegions, allLegacyRegions[0
 for (const corrupt of ['bad', '{}', 'null', JSON.stringify([legacy[0], legacy[0]]), JSON.stringify([newRecord]), JSON.stringify([{ ...legacy[0], regions: [{ ...legacy[0].regions[0], severity: null }] }]), JSON.stringify(Array.from({ length: 201 }, legacyEntry))]) {
   reset(corrupt, envelope([newRecord])); expectBlocked('corrupt');
 }
-for (const corrupt of ['bad', '[]', 'null', envelope([legacy[0]]), { ...envelope(), schemaVersion: 1 }, { schemaVersion: 2, entries: [] }, envelope([newRecord, newRecord]), envelope([], ['bad']), envelope([], [legacy[0].id, legacy[0].id]), envelope([], Array.from({ length: 201 }, () => s.sorenessId())), envelope(Array.from({ length: 201 }, () => entry()))]) {
+for (const corrupt of ['bad', '[]', 'null', envelope([legacy[0]]), { ...envelope(), schemaVersion: 1 }, { schemaVersion: 2, entries: [] }, envelope([newRecord, newRecord]), envelope([], ['bad']), envelope([], [legacy[0].id, legacy[0].id]), envelope([], Array.from({ length: s.MAX_TRACKED_IDENTITIES + 1 }, () => s.sorenessId())), envelope(Array.from({ length: 201 }, () => entry()))]) {
   reset(legacy, corrupt); expectBlocked('corrupt');
 }
 reset(legacy, envelope([{ ...newRecord, id: legacy[0].id }], [legacy[0].id])); expectBlocked('corrupt');
@@ -147,10 +153,9 @@ assert.equal(s.saveSorenessEntry(replacement).ok, true);
 assert.equal(s.readSorenessEntries().entries.length, 200);
 assert.deepEqual(s.readSorenessEntries().entries, [replacement, ...fullLegacy.slice(1)]);
 const staleTombstones = Array.from({ length: 200 }, () => s.sorenessId());
-reset(legacy, envelope([], staleTombstones));
-const tombstoneCapacityBytes = bytes();
-assert.deepEqual(s.deleteSorenessEntry(legacy[0].id), { ok: false, error: 'capacity' });
-assert.deepEqual(bytes(), tombstoneCapacityBytes, 'preserve authoritative tombstones instead of pruning for capacity');
+reset(undefined, envelope([newRecord], staleTombstones));
+assert.deepEqual(s.deleteSorenessEntry(newRecord.id), { ok: true }, '200 個 tombstone 後仍可刪除現代紀錄');
+assert.equal(JSON.parse(data.get(s.SORENESS_V2_KEY)).deletedLegacyIds.length, 201);
 
 // Save/delete re-read current state, including externally added records.
 reset(legacy);
@@ -194,3 +199,12 @@ assert.equal(data.has(s.SORENESS_KEY), false);
 assert.equal(data.has(s.SORENESS_V2_KEY), false);
 assert.equal(data.get('other-app'), 'leave-me');
 console.log('PASS: soreness v2 compatibility, 95 paths, tombstones, capacity, atomic failure preservation, retry, clock rollback and clear-data');
+
+const today = '2026-12-04';
+for (const invalid of [null, '', '2026-11-31', '2026-12-05', 'yesterday']) assert.equal(s.initialObservationDate(invalid, today), today);
+assert.equal(s.initialObservationDate('2026-11-25', today), '2026-11-25');
+const exactManual = { source: 'manual-workout', manualExerciseLink: 'manual-instance:workout-1:exercise-2' };
+assert.equal(s.validBodyResponseContext(exactManual), true);
+assert.equal(s.validBodyResponseContext({ ...exactManual, source: 'daily' }), false);
+assert.equal(s.validBodyResponseContext({ ...exactManual, linkedRecordId: 'manual:workout-1:1' }), false);
+assert.equal(s.validBodyResponseContext({ source: 'manual-workout', linkedRecordId: 'manual:workout-1:1' }), true);

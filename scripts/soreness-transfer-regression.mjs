@@ -139,12 +139,11 @@ const hidden = Array.from({ length: 200 }, () => entry(reg(undefined)));
 reset(undefined, env([], hidden.map(e => e.id), hidden));
 blocked(backup([legacy]), 'capacity');
 assert.deepEqual(s.readSorenessEntries().entries, []);
-// 200 retained legacy deletions + another raw legacy entry: refuse deletion safely.
+// 200 retained legacy deletions do not exhaust deletion for another raw legacy entry.
 reset([legacy], env([], hidden.map(e => e.id), hidden));
-const atTombstoneLimit = snapshot();
-assert.deepEqual(s.deleteSorenessEntry(legacy.id), { ok: false, error: 'capacity' });
-unchanged(atTombstoneLimit, []);
-assert.deepEqual(s.readSorenessEntries().entries, [legacy]);
+assert.deepEqual(s.deleteSorenessEntry(legacy.id), { ok: true });
+assert.deepEqual(s.readSorenessEntries().entries, []);
+assert.ok(JSON.parse(data.get(s.SORENESS_V2_KEY)).deletedLegacyIds.includes(legacy.id));
 
 // Reader rejects malformed imported collections and all cross-collection ID collisions.
 for (const invalid of [null, {}, [modern], [legacy, legacy], Array.from({ length: 201 }, () => entry(reg(undefined)))]) {
@@ -220,6 +219,7 @@ s.restoreSorenessBackup(backup([legacy])); unchanged(noAddProtected, noAddWrites
 const freshModern = { ...entry(), date: s.localSorenessDate() };
 assert.equal(s.saveSorenessEntry(freshModern).ok, true);
 assert.equal(s.deleteSorenessEntry(freshModern.id).ok, true);
+assert.deepEqual(s.restoreSorenessBackup(backup([freshModern])), { ok: true, added: 0, skipped: 1 }, 'deleted modern ID must not silently revive');
 assert.equal(JSON.parse(data.get(s.SORENESS_V2_KEY)).schemaVersion, 3, 'never downgrade protected envelope');
 reset(); s.restoreSorenessBackup(backup([modern]));
 assert.equal(JSON.parse(data.get(s.SORENESS_V2_KEY)).schemaVersion, 2, 'ordinary new-format-only restore remains v2 compatible');

@@ -22,6 +22,7 @@ async page => {
     const recent = page.locator('section[aria-labelledby="records-recent-title"]');
     const weekly = page.locator('section[aria-labelledby="records-week-title"]');
     const summary = await weekly.innerText();
+    await filter.locator('summary').click();
     await filter.getByRole('button', {name:'髖部復健',exact:true}).last().click();
     await recent.getByText('符合部位的動作：QA hip snapshot', {exact:true}).waitFor();
     if (!await recent.getByText('QA shoulder snapshot', {exact:true}).count()) throw Error('mixed card truncated');

@@ -84,3 +84,6 @@
 .pain-slider-zero{min-height:44px}
 .variant-switcher button span{color:var(--muted);font-weight:500}
 .variant-switcher button[aria-pressed="true"] span{color:#d5e5dd}
+
+.guide-page-heading.page-heading{margin-bottom:12px}
+.guide-page-heading.page-heading h1{font-size:1.55rem;margin:0}

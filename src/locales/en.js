@@ -364,7 +364,7 @@ export default {
     hold: 'Hold',
     scapular: { start: 'Relax shoulders', finish: 'Draw shoulder blades back' },
     clam: { start: 'Knees together', finish: 'Open upper knee' },
-    chin: { start: 'Relax head', finish: 'Gently draw chin back', detailSteps: 'Step-by-step illustrations' },
+    chin: { start: 'Relax head', finish: 'Gently draw chin back' },
     thoracic: { start: 'Sit upright', finish: 'Gently extend upper back' },
     serratus: { start: 'Relax shoulder blades', finish: 'Push shoulder blades apart' },
     circle: { start: 'Toes up', finish: 'Rotate foot down' },

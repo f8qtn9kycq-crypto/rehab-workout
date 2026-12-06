@@ -83,7 +83,9 @@ export default function ExerciseDetailPage() {
         </div>
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
-            <WorkoutMovementArt id={exercise.id} loading="eager" />
+            {exercise.id === CHIN_TUCK_DETAIL_ART_ID
+              ? <ChinTuckDetailArt />
+              : <WorkoutMovementArt id={exercise.id} loading="eager" />}
           </div>
         )}
         <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
@@ -103,7 +105,6 @@ export default function ExerciseDetailPage() {
             <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
           ))}
         </ol>
-        {exercise.id === CHIN_TUCK_DETAIL_ART_ID && <ChinTuckDetailArt />}
       </section>
       <section id="safety" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSafety')}</h2>

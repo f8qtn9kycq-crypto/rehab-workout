@@ -86,10 +86,15 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const isChinDetail = exercise.id === 'shoulder-neck-chin-tuck';
       if (isChinDetail) {
         assert.equal(source, chinOriginal, 'library, session identity and records keep the canonical PNG');
-        assert(detail.includes('<details') && detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'detail has a bilingual optional illustration disclosure');
-        assert(!detail.includes(chinStart), 'optional frame is not loaded while disclosure is closed');
+        const overview = detail.match(/<section\b[^>]*id="overview"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+        const figure = overview.match(/<figure\b[^>]*data-chin-hero[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [chinStart, chinFinish], 'both phases replace the detail hero');
+        for (const label of language === 'en' ? ['Relax head', 'Gently draw chin back'] : ['頭部放鬆', '下巴輕收向後']) assert(figure.includes(`alt="${label}"`));
+        assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');
+        assert(!detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'no redundant disclosure');
+      } else {
+        assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`detail image for ${exercise.id}, ${language}`);
       }
-      assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`detail image for ${exercise.id}, ${language}`);
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(detailTitle && detail.includes(`>${detailTitle}</h1>`),`detail localized title for ${exercise.id}, ${language}`);
       for(const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`),`detail ${section} remains for ${exercise.id}`);

@@ -41,6 +41,11 @@ export function render(path) { return renderToStaticMarkup(<MemoryRouter initial
   }
   assert(app.render('/routine?new=1').includes('href="/routine?new=1#weekly-schedule"'),'new routine query is retained by the same-page date link');
   assert(routine.includes('Preserved routine'),'existing saved routine remains visible');
+  const examples = routine.match(/<details id="routine-examples"[^>]*>[\s\S]*?<\/details>/)?.[0] ?? '';
+  assert(examples.includes(language==='zh-TW' ? '查看範例課表' : 'View sample routines'),'examples grouped below the existing routine');
+  assert(!/<details[^>]*\sopen(?:=""|[\s>])/.test(examples),'examples start collapsed');
+  assert(routine.indexOf('Preserved routine') < routine.indexOf('id="routine-examples"'),'owner’s saved routine stays ahead of examples');
+  assert(examples.includes('href="/session/ankle-circles"'),'existing guarded exercise route remains in example details');
   assert.equal(JSON.stringify([...values]),before,'render/navigation entry does not write existing storage');
  }
  values.set('rehab.weeklyActivityPlan.v1','corrupt');

@@ -1,6 +1,7 @@
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, parseExerciseTaxonomy } from '../utils/exerciseTaxonomy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import ExerciseTopicIndex from '../components/ExerciseTopicIndex';
 import ExerciseCard from '../components/ExerciseCard';
 import { REHAB_DISCOVERY_GROUPS } from '../data/exercisePurposes';
 import { getExercisePurposeInfo, matchesExerciseDiscovery, parseExercisePurpose } from '../utils/exerciseDiscovery';
@@ -21,17 +22,7 @@ import { shouldStopForPain, shouldUseRecoveryMode } from '../utils/painRules';
 import { getRecommendedExercises } from '../utils/recommendationEngine';
 
 const validEquipment = EQUIPMENT_OPTIONS.map((item) => item.id);
-const libraryTopics = [
-  { id: 'breath', target: '/breathing/index.html', module: true },
-  { id: 'calf', target: '/calf-self-massage-guide.html', module: true },
-  ...(['shoulder', 'hip', 'knee', 'ankle'] as const).map(id => ({
-    id, target: `/exercises?mode=all&bodyArea=${id}`, module: false,
-  })),
-  { id: 'core', target: '/exercises?mode=all&bodyArea=all&purpose=strength&group=core', module: false },
-  { id: 'strength', target: '/exercises?mode=all&bodyArea=all&purpose=strength', module: false },
-] as const;
 const libraryFilterParams = ['mode', 'bodyArea', 'favorites', 'purpose', 'q', 'group', 'pattern', 'function'];
-const topicClass = 'focus-ring flex min-h-11 min-w-0 items-center rounded-lg border border-calm-200 bg-white px-3 py-2 font-bold text-calm-800 hover:bg-calm-50';
 const deprecatedFilterParams = ['type', 'level', 'equipment', 'noEquipment', 'duration', 'painSensitive'];
 
 function getBodyAreaParam(value: string | null): BodyArea | 'all' {
@@ -248,6 +239,12 @@ export default function ExercisesPage() {
   const showCalfShortcut = purpose === 'rehab' && filters.mode === 'all'
     && filters.bodyArea === 'all' && !query.trim() && taxonomy.rehabFunction === 'all' && !favoritesOnly;
 
+  useEffect(() => {
+    if (!showTopicIndex) return;
+    document.documentElement.classList.add('exercise-topic-index-open');
+    return () => { document.documentElement.classList.remove('exercise-topic-index-open'); };
+  }, [showTopicIndex]);
+
   const emptyMessage = (() => {
     if (showHighPainWarning) return t('exercises.painStopEmpty');
     if (filters.mode === 'recommended' && !assessment && filters.bodyArea === 'all') {
@@ -260,29 +257,12 @@ export default function ExercisesPage() {
   })();
 
   return (
-    <div className="page space-y-5">
+    <div className={`page ${showTopicIndex ? 'space-y-1 exercise-topic-page' : 'space-y-5'}`}>
       <div>
-        <h1 ref={libraryTitleRef} tabIndex={-1} className="text-3xl font-bold text-ink">{t('exercises.title')}{resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
+        <h1 ref={libraryTitleRef} tabIndex={-1} className={`font-bold text-ink ${showTopicIndex ? 'pr-24 text-2xl min-[480px]:pr-0 min-[480px]:text-3xl' : 'text-3xl'}`}>{t('exercises.title')}{resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
         {!showTopicIndex && <Link to="/exercises" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('libraryTopics.back')}</Link>}
       </div>
-      {showTopicIndex && (
-        <section className="space-y-3" aria-labelledby="library-topics-title">
-          <h2 id="library-topics-title" className="text-lg font-bold text-ink">{t('libraryTopics.title')}</h2>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {libraryTopics.map(({ id, target, module }) => (
-              <li key={id} className="min-w-0">
-                {module ? <a href={target} className={topicClass}>{t(`libraryTopics.${id}`)}</a>
-                  : <Link to={target} className={topicClass}>{t(`libraryTopics.${id}`)}</Link>}
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <Link to="/exercises?mode=recommended" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('exercises.recommendedMode')}</Link>
-            <Link to="/exercises?mode=all&bodyArea=all" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('libraryTopics.browseAll')}</Link>
-            <Link to="/exercises?mode=all&bodyArea=all&favorites=1" className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t('favorites.show')}</Link>
-          </div>
-        </section>
-      )}
+      {showTopicIndex && <ExerciseTopicIndex />}
       {!showTopicIndex && filters.mode === 'recommended' && assessment?.bodyArea ? (
         <section className="rounded-lg border border-calm-100 bg-calm-50 p-4" aria-labelledby="starting-choices-title">
           <h2 id="starting-choices-title" className="text-lg font-bold text-calm-800">{t('exercises.startingTitle')}</h2>

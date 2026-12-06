@@ -202,6 +202,7 @@ export default {
 ,
     "legend": "Discomfort level colours",
     "colorHint": "Colours show recorded severity, not clearance to train. A bold outline marks the region being edited. Unrecorded regions remain unknown.",
+    "confirmZero": "Choose 0 (no discomfort)",
     "bands": {"unknown": "Unknown", "zero": "0", "mild": "1–3", "moderate": "4–5", "high": "6–10"},
 
     "title": "Body response log",

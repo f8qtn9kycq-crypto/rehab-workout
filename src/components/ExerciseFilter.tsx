@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import ExerciseTaxonomySelector from './ExerciseTaxonomySelector';
 import { EMPTY_TAXONOMY, type ExerciseTaxonomyFilters } from '../utils/exerciseTaxonomy';
 import ExercisePurposeSelector from './ExercisePurposeSelector';
@@ -15,10 +16,14 @@ export interface FilterAvailability {
   bodyArea: Record<BodyArea, number>;
 }
 
-export function ExerciseSearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
+export function ExerciseSearchField({ query, onChange, inputRef }: {
+  query: string;
+  onChange: (value: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
+}) {
   const { t } = useI18n();
   return <label className="block text-sm font-semibold text-slate-700">{t('discovery.search')}
-    <input type="search" maxLength={100} value={query} onChange={event => onChange(event.target.value)} className="focus-ring mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base" />
+    <input ref={inputRef} type="search" maxLength={100} value={query} onChange={event => onChange(event.target.value)} className="focus-ring mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base" />
   </label>;
 }
 
@@ -26,7 +31,7 @@ export default function ExerciseFilter({
   filters,
   availability,
   onChange,
-  purpose, query, onDiscoveryChange, onClear, showSearch = true, taxonomy = EMPTY_TAXONOMY, onTaxonomyChange,
+  purpose, query, onDiscoveryChange, onClear, taxonomy = EMPTY_TAXONOMY, onTaxonomyChange,
 }: {
   filters: ExerciseFilters;
   availability: FilterAvailability;
@@ -35,7 +40,6 @@ export default function ExerciseFilter({
   query: string;
   onDiscoveryChange: (purpose: ExercisePurposeFilter, query: string) => void;
   onClear: () => void;
-  showSearch?: boolean;
   taxonomy?: ExerciseTaxonomyFilters;
   onTaxonomyChange?: (value: ExerciseTaxonomyFilters) => void;
 }) {
@@ -53,15 +57,15 @@ export default function ExerciseFilter({
   ].filter(Boolean) as string[];
 
   return (
-    <section className={showSearch ? "card space-y-3 p-3" : "space-y-3"}>
-      {showSearch && <div>
+    <section className="card space-y-3 p-3">
+      <div>
         <h2 className="text-lg font-bold text-ink">{t('exercises.filterTitle')}</h2>
         <p className="mt-1 text-sm text-slate-600">{t('exercises.filterHint')}</p>
-      </div>}
+      </div>
 
       <ExercisePurposeSelector value={purpose} onChange={value => onDiscoveryChange(value, query)} />
       {onTaxonomyChange && <ExerciseTaxonomySelector purpose={purpose} value={taxonomy} onChange={onTaxonomyChange} />}
-      {showSearch && <ExerciseSearchField query={query} onChange={value => onDiscoveryChange(purpose, value)} />}
+      <ExerciseSearchField query={query} onChange={value => onDiscoveryChange(purpose, value)} />
       <div>
         <span className="mb-2 block text-sm font-semibold text-slate-700">{t('discovery.scope')}</span>
         <div className="grid grid-cols-2 gap-2">

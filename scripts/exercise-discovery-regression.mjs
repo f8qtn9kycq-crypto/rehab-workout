@@ -85,23 +85,20 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
       '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength&amp;group=core',
       ...['hip', 'knee'].map(area => `/exercises?mode=all&amp;bodyArea=${area}`),
       '/calf-self-massage-guide.html', '/exercises?mode=all&amp;bodyArea=ankle',
-      '/exercises?mode=recommended', '/exercises?mode=all&amp;bodyArea=all',
+      '/exercises?mode=recommended', '/exercises?mode=all&amp;bodyArea=all&amp;view=search',
       '/exercises?mode=all&amp;bodyArea=all&amp;favorites=1',
     ];
     const topicLinks = [...landing.html.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
       .map(([, href, content]) => [href, content.replace(/<[^>]*>/g, '')]);
     assert.deepEqual(topicLinks, topicTargets.map((target, index) => [target, topicLabels[index]]));
-    const global = renderedIds('/exercises?mode=all&bodyArea=all');
+    const global = renderedIds('/exercises?mode=all&bodyArea=all&view=search');
     assert.equal(global.ids.length, 47);
     assert.equal((global.html.match(/type="search"/g) ?? []).length, 1);
-    assert(global.html.indexOf('type="search"') < global.html.indexOf('<details'), 'global input is visible above optional filters');
-    const globalDisclosure = global.html.match(/<details[^>]*>[\s\S]*?<\/details>/)?.[0] ?? '';
-    assert(globalDisclosure.includes(language === 'en' ? 'Filter results' : '篩選條件'));
-    assert(!globalDisclosure.includes(language === 'en' ? 'Search and filters' : '搜尋與篩選'));
-    assert(!globalDisclosure.includes('type="search"'));
-
-    const shoulderResults = renderedIds('/exercises?mode=all&bodyArea=shoulder');
-    assert(shoulderResults.html.indexOf('type="search"') > shoulderResults.html.indexOf('<details'), 'keep scoped search in filters');
+    assert(!global.html.includes('<details'), 'inline results do not show the duplicate filters');
+    const previousAll = renderedIds('/exercises?mode=all&bodyArea=all');
+    assert.deepEqual(previousAll.ids, global.ids);
+    assert(previousAll.html.indexOf('type="search"') > previousAll.html.indexOf('<details'), 'legacy browse URL preserves filters');
+    assert(renderedIds('/exercises?mode=all&bodyArea=all&view=search&q=external+rotation').ids.includes('shoulder-external-rotation-band'));
     assert.match(landing.html, /data-testid="exercise-topic-map" data-map-size="c"/);
     for (const [size, height] of Object.entries({ a: 402, b: 420, c: 437 })) {
       const { html, ids } = renderedIds(`/exercises?size=${size}`);

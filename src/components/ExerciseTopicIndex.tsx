@@ -101,11 +101,13 @@ function setTouchFeedback(event: PointerEvent<HTMLElement>) {
   action.toggleAttribute('data-touch-pressed', event.type === 'pointerdown');
 }
 
-export default function ExerciseTopicIndex() {
+export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: RefObject<HTMLAnchorElement | null> }) {
   const { t } = useI18n();
   const artId = `exercise-topic-art-${useId().replace(/:/g, '')}`;
   const [search] = useSearchParams();
   const requestedSize = search.get('size');
+  const searchView = new URLSearchParams({ mode: 'all', bodyArea: 'all', view: 'search' });
+  if (requestedSize === 'a' || requestedSize === 'b' || requestedSize === 'c') searchView.set('size', requestedSize);
   const size = requestedSize === 'a' || requestedSize === 'b' ? requestedSize : 'c';
   const topicRef = useRef<HTMLElement>(null);
   const extraHeight = useExtraMapHeight(size === 'c', topicRef);
@@ -175,7 +177,7 @@ export default function ExerciseTopicIndex() {
 
       <div className="grid grid-cols-3 gap-1" data-testid="exercise-topic-utilities">
         <Link to="/exercises?mode=recommended" className={utilityClass}><CalendarCheck size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.todayShort')}</span></Link>
-        <Link to="/exercises?mode=all&bodyArea=all" className={utilityClass}><Search size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.searchShort')}</span></Link>
+        <Link ref={searchLinkRef} to={`/exercises?${searchView}`} className={utilityClass}><Search size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.searchShort')}</span></Link>
         <Link to="/exercises?mode=all&bodyArea=all&favorites=1" className={utilityClass}><Star size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.favoritesShort')}</span></Link>
       </div>
     </section>

@@ -1,0 +1,18 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #19372f; background: #f5f6f0; }
+body { margin: 0; }
+main { max-width: 34rem; margin-inline: auto; padding: 1rem; }
+header p { margin-block: .5rem; }
+h1 { margin: 0; font-size: clamp(1.65rem, 7vw, 2rem); }
+h2 { margin: 0; font-size: 1.25rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+nav a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; padding-inline: .75rem; border-radius: .6rem; background: #e6eee4; }
+article { background: #fff; border: 1px solid #dae0d6; border-radius: 1rem; padding: .875rem; margin-block-end: .75rem; }
+figure { margin: .75rem 0 0; }
+figcaption { color: #3d514a; font-size: .875rem; margin-block-end: .25rem; }
+.frames, [data-original] img { max-width: 19rem; margin-inline: auto; }
+img { display: block; width: 100%; height: auto; }
+[hidden] { display: none !important; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.controls button { color: inherit; font-family: inherit; font-size: .875rem; cursor: pointer; min-height: 44px; border: 1px solid #bac9bc; background: #fff; border-radius: .6rem; padding-inline: .75rem; }
+.controls button[aria-pressed="true"] { color: #fff; background: #214d45; border-color: #214d45; }
+footer { color: #3d514a; font-size: .875rem; }

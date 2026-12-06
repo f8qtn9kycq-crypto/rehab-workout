@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>動作圖換版預覽 · 樂齡復健訓練</title>
+  <link rel="stylesheet" href="./rollout.css">
+  <script src="./rollout.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <p>審閱用 · 未上正式版</p>
+    <h1>動作圖換版預覽</h1>
+    <p>點按切換動作步驟，或對照原圖。</p>
+  </header>
+  <nav aria-label="跳到動作"><a href="#hip-sit-to-stand">坐到站</a><a href="#shoulder-neck-band-row-low">低位彈力帶划船</a></nav>
+  <article id="hip-sit-to-stand">
+    <h2>坐到站</h2>
+    <figure class="candidate" data-comparison>
+      <figcaption>新版候選</figcaption>
+      <div class="frames">
+        <img src="./assets/sit.webp" width="384" height="384" alt="坐在椅子前緣，身體略向前">
+        <img hidden src="./assets/stand.webp" width="384" height="384" alt="站在同一張椅子前">
+      </div>
+    </figure>
+    <div class="controls" hidden>
+      <button type="button" data-frame="0" aria-pressed="true">第 1 步</button>
+      <button type="button" data-frame="1" aria-pressed="false">第 2 步</button>
+      <button type="button" data-frame="original" aria-pressed="false">原圖</button>
+    </div>
+    <figure data-original hidden>
+      <figcaption>原圖</figcaption>
+      <img class="original" src="/exercise-visuals/movements/hip-sit-to-stand.png" width="320" height="184" alt="原圖：坐姿與椅前站姿">
+    </figure>
+  </article>
+  <article id="shoulder-neck-band-row-low">
+    <h2>低位彈力帶划船</h2>
+    <figure class="candidate" data-comparison>
+      <figcaption>新版候選</figcaption>
+      <div class="frames">
+        <img src="./assets/reach.webp" width="384" height="384" alt="坐姿，手向前連接固定的彈力帶">
+        <img hidden src="./assets/row.webp" width="384" height="384" alt="同一坐姿，手肘向後，彈力帶仍固定在前方">
+      </div>
+    </figure>
+    <div class="controls" hidden>
+      <button type="button" data-frame="0" aria-pressed="true">第 1 步</button>
+      <button type="button" data-frame="1" aria-pressed="false">第 2 步</button>
+      <button type="button" data-frame="original" aria-pressed="false">原圖</button>
+    </div>
+    <figure data-original hidden>
+      <figcaption>原圖</figcaption>
+      <img class="original" src="/exercise-visuals/movements/shoulder-neck-band-row-low.png" width="320" height="184" alt="原圖：固定彈力帶的坐姿前伸與回拉">
+    </figure>
+  </article>
+  <noscript><p>未啟用 JavaScript。<a href="/exercise-visuals/movements/hip-sit-to-stand.png">坐到站原圖</a> · <a href="/exercise-visuals/movements/shoulder-neck-band-row-low.png">划船原圖</a>。</p></noscript>
+  <footer>只做圖像對照，不是新的練習指示。姿勢、器材與呈現尚待獨立核對。</footer>
+</main>
+</body>
+</html>

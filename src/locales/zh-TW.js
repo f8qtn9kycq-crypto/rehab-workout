@@ -202,6 +202,7 @@ export default {
 ,
     "legend": "痠痛程度色階",
     "colorHint": "顏色只表示已記錄的程度，不代表可以訓練；粗框表示目前編輯部位。未記錄仍是未知。",
+    "confirmZero": "選 0 分（沒有不適）",
     "bands": {"unknown": "未知", "zero": "0", "mild": "1–3", "moderate": "4–5", "high": "6–10"},
 
     "title": "身體反應記錄",

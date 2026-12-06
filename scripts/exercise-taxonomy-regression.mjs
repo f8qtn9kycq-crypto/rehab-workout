@@ -14,7 +14,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExercisesPage from '../src/pages/ExercisesPage';
-import ExercisePurposeBadges from '../src/components/ExercisePurposeBadges';
+import ExerciseEquipmentIcon from '../src/components/ExerciseEquipmentIcon';
+export const equipmentIcon = equipment => renderToStaticMarkup(<ExerciseEquipmentIcon equipment={equipment} size={14} />);
+import ExercisePurposeBadges, { ExerciseTypeBadge } from '../src/components/ExercisePurposeBadges';
+export const typeBadge = exercise => renderToStaticMarkup(<I18nProvider><ExerciseTypeBadge exercise={exercise} /></I18nProvider>);
 export const badges = id => renderToStaticMarkup(<I18nProvider><ExercisePurposeBadges exerciseId={id} /></I18nProvider>);
 export { exercises } from '../src/data/exercises';
 export * from '../src/data/exercisePurposes';
@@ -61,6 +64,8 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
   assert.deepEqual(parseExerciseTaxonomy(new URLSearchParams('group=__proto__&pattern=constructor&function=toString'), 'strength'), EMPTY_TAXONOMY);
   assert.equal(matchesExerciseTaxonomy('missing', 'rehab', { ...EMPTY_TAXONOMY, rehabFunction: 'other' }), true, '缺標籤有其他入口');
   assert.equal(matchesExerciseTaxonomy('constructor', 'strength', { ...EMPTY_TAXONOMY, strengthGroup: 'other' }), true);
+  assert.match(api.equipmentIcon('chair'), /lucide-armchair/);
+  assert.match(api.equipmentIcon('dumbbell'), /lucide-dumbbell/);
   const snapshot = JSON.stringify({ exercises, exercisePurposes });
   let values;
   function seed(language, favorites = []) {
@@ -69,13 +74,18 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
   }
   for (const language of ['zh-TW', 'en']) {
     seed(language);
-    const labels = id => [...api.badges(id).matchAll(/<span[^>]*>([^<]*)<\/span>/g)].map(match => match[1]);
+    const labels = id => [...api.badges(id).matchAll(/<span[^>]*>(.*?)<\/span>/g)].map(match => match[1].replace(/<[^>]*>/g,''));
     const en = language === 'en';
     assert.deepEqual(labels('shoulder-neck-chin-tuck'), en
       ? ['Purpose', 'Rehab', 'Stability', 'Control', 'Stretch', 'Mobility']
       : ['用途', '復健', '穩定', '控制', '伸展', '活動度']);
     assert.deepEqual(labels('upper-trap-stretch').slice(2), en ? ['Stretch', 'Mobility'] : ['伸展', '活動度']);
     assert.deepEqual(labels('ankle-single-leg-stand').slice(2), en ? ['Stability', 'Control', 'Balance'] : ['穩定', '控制', '平衡']);
+    assert.equal((api.badges('shoulder-neck-chin-tuck').match(/aria-hidden="true"/g) ?? []).length, 4, 'decorative icons beside readable labels');
+    assert.equal(api.typeBadge({ id: 'shoulder-neck-chin-tuck', type: 'mobility' }), '', 'deduped mobility type on already-labeled card');
+    assert.equal(api.typeBadge({ id: 'upper-trap-stretch', type: 'stretch' }), '', 'deduped stretch type on already-labeled card');
+    assert.match(api.typeBadge({ id: 'missing', type: 'mobility' }), en ? /Mobility/ : /活動度/, 'do not hide Mobility if no matching purpose badge');
+    assert.match(api.typeBadge({ id: 'neck-heat-relax', type: 'relaxation' }), en ? /Relaxation/ : /放鬆/, 'do not omit different type labels');
     assert.equal(labels('neck-heat-relax').length, 3, 'care stays visible once');
     assert.equal(labels('missing').length, 0);
     assert.deepEqual(exercisePurposes['shoulder-neck-chin-tuck'].rehabFunctions, ['control'], 'short display badges do not add filter memberships');

@@ -95,6 +95,11 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     assert.equal(global.ids.length, 47);
     assert.equal((global.html.match(/type="search"/g) ?? []).length, 1);
     assert(global.html.indexOf('type="search"') < global.html.indexOf('<details'), 'global input is visible above optional filters');
+    const globalDisclosure = global.html.match(/<details[^>]*>[\s\S]*?<\/details>/)?.[0] ?? '';
+    assert(globalDisclosure.includes(language === 'en' ? 'Filter results' : '篩選條件'));
+    assert(!globalDisclosure.includes(language === 'en' ? 'Search and filters' : '搜尋與篩選'));
+    assert(!globalDisclosure.includes('type="search"'));
+
     const shoulderResults = renderedIds('/exercises?mode=all&bodyArea=shoulder');
     assert(shoulderResults.html.indexOf('type="search"') > shoulderResults.html.indexOf('<details'), 'keep scoped search in filters');
     assert.match(landing.html, /data-testid="exercise-topic-map" data-map-size="c"/);

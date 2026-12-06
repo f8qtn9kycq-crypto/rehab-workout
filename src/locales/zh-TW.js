@@ -638,6 +638,7 @@ export default {
     back: '返回練習主題',
     browseAll: '瀏覽全部',
     filters: '搜尋與篩選',
+    filterOnly: '篩選條件',
     breath: '呼吸練習',
     calf: '小腿放鬆',
     shoulderNeck: '肩頸',

@@ -53,11 +53,11 @@ export default function ExerciseFilter({
   ].filter(Boolean) as string[];
 
   return (
-    <section className="card space-y-3 p-3">
-      <div>
+    <section className={showSearch ? "card space-y-3 p-3" : "space-y-3"}>
+      {showSearch && <div>
         <h2 className="text-lg font-bold text-ink">{t('exercises.filterTitle')}</h2>
         <p className="mt-1 text-sm text-slate-600">{t('exercises.filterHint')}</p>
-      </div>
+      </div>}
 
       <ExercisePurposeSelector value={purpose} onChange={value => onDiscoveryChange(value, query)} />
       {onTaxonomyChange && <ExerciseTaxonomySelector purpose={purpose} value={taxonomy} onChange={onTaxonomyChange} />}

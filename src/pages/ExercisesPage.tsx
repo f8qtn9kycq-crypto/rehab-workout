@@ -284,8 +284,11 @@ export default function ExercisesPage() {
       )}
       {!showTopicIndex && <>
       {showCatalogSearch && <ExerciseSearchField query={query} onChange={value => handleDiscoveryChange(purpose, value)} />}
-      <details className="card p-3">
-        <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>
+      <details className={showCatalogSearch ? undefined : "card p-3"}>
+        <summary className={`focus-ring min-h-11 cursor-pointer py-2.5 text-calm-800 ${showCatalogSearch ? 'w-fit px-2 text-sm font-semibold' : 'font-bold'}`}>
+          {t(showCatalogSearch ? 'libraryTopics.filterOnly' : 'libraryTopics.filters')}
+        </summary>
+      <div className={showCatalogSearch ? "card space-y-3 p-3" : ""}>
       <div className="space-y-2">
         <button type="button" aria-pressed={favoritesOnly} onClick={() => { const next = !favoritesOnly; const params = new URLSearchParams(searchParams); if (next) params.set('favorites', '1'); else params.delete('favorites'); setSearchParams(params, { replace: true }); }} className="focus-ring min-h-11 rounded-md border border-calm-700 px-4 py-2 font-bold text-calm-800">{t(favoritesOnly ? 'favorites.showAll' : 'favorites.show')}</button>
         <p className="text-sm leading-6">{t('favorites.hint')}</p>
@@ -294,6 +297,7 @@ export default function ExercisesPage() {
       <ExerciseFilter showSearch={!showCatalogSearch} filters={filters} availability={availability} onChange={handleFilterChange}
         taxonomy={taxonomy} onTaxonomyChange={value => handleFilterChange(filters, { purpose, query, taxonomy: value })}
         purpose={purpose} query={query} onDiscoveryChange={handleDiscoveryChange} onClear={clearExerciseFilters} />
+      </div>
       </details>
       {resultGroups.filter(group => group.exercises.length > 0).map(group => <section key={group.id} className="space-y-3" aria-label={group.id === 'all' ? t('exercises.title') : t(`discovery.groups.${group.id}`)}>
         {group.id !== 'all' && <h2 className="text-xl font-bold text-ink">{t(`discovery.groups.${group.id}`)}</h2>}

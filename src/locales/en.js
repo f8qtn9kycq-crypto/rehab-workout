@@ -638,6 +638,7 @@ export default {
     back: 'Back to practice topics',
     browseAll: 'Browse all',
     filters: 'Search and filters',
+    filterOnly: 'Filter results',
     breath: 'Breathing',
     calf: 'Calf relief',
     shoulderNeck: 'Neck & shoulder',

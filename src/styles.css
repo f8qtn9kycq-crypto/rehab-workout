@@ -248,3 +248,5 @@ button:disabled,
     transition-duration: 0.01ms !important;
   }
 }
+
+body.inline-breathing-response{min-width:0}

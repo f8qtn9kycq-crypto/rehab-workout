@@ -10,7 +10,7 @@ try {
   const chinFinish = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp';
   const chinOriginal = '/exercise-visuals/movements/shoulder-neck-chin-tuck.png';
   for (const [url, digest] of [
-    [chinStart, '138e56954bd8208b4d4d4365a41f4c1cab78541f87e4718d7bf04d1c1b44f11a'],
+    [chinStart, 'b55cd389a66e4b7bc82eaa803a553da74bac8b33a75c4567c275c91973159f9e'],
     [chinFinish, '0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc'],
     [chinOriginal, '6f36f6a38cd46cc931a1ffe94806fd91c56d5ee115c534a89eb2a45e4bfa02fb'],
   ]) {

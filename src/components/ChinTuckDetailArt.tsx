@@ -49,7 +49,7 @@ export default function ChinTuckDetailArt() {
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
             <path
-              d="M 62 22 H 53 M 56 19 L 53 22 L 56 25"
+              d="M 61 22 H 56 M 59 19.5 L 56 22 L 59 24.5"
               fill="none"
               stroke="#214d45"
               strokeWidth="2.8"

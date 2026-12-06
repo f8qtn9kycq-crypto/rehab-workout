@@ -10,7 +10,7 @@ import ExerciseDetailPage from './pages/ExerciseDetailPage';
 import ExercisesPage from './pages/ExercisesPage';
 import HomePage from './pages/HomePage';
 import LogsPage from './pages/LogsPage';
-import SorenessMapPage from './pages/SorenessMapPage';
+import SorenessMapPage, { BreathingSorenessPanel } from './pages/SorenessMapPage';
 import ManualWorkoutPage from './pages/ManualWorkoutPage';
 import RoutinePage from './pages/RoutinePage';
 import OnboardingPage from './pages/OnboardingPage';
@@ -26,6 +26,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <ScrollToTop />
         <Routes>
+          <Route path="/logs/breathing-response-panel" element={<BreathingSorenessPanel />} />
           <Route element={<AppShell />}>
             {__ENTRY_DEMO__ && <Route path="/demo-entry" element={<EntryDemoPage />} />}
             <Route path="/" element={<HomePage />} />

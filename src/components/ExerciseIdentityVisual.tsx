@@ -1,4 +1,5 @@
-import { Armchair, Dumbbell, ImageOff, PersonStanding } from 'lucide-react';
+import StraightChairIcon from './StraightChairIcon';
+import { Dumbbell, ImageOff, PersonStanding } from 'lucide-react';
 import { useState } from 'react';
 import type { Exercise, TrainingLogEntry } from '../types/rehab';
 import { getExerciseById } from '../utils/exerciseModel';
@@ -52,6 +53,6 @@ export default function ExerciseIdentityVisual({ exercise, log, compact = false 
         <p className="rounded-md bg-white p-2"><span className="font-black">{t('exerciseVisual.secondaryLabel')}:</span> {t(visuals.secondary)}</p>
       </div>
       <p className="mt-2 text-xs leading-5 text-slate-600">{t('exerciseVisual.patternLegend')}</p>
-    </> : hasCanonicalArt ? null : <div className="mt-3 flex aspect-[4/3] max-w-28 items-center justify-center rounded-lg bg-white text-calm-700" role="img" aria-label={t('exerciseVisual.fallbackAlt', { exercise: name, visual: t('exerciseVisual.poseLabel') })}><PersonStanding size={28} aria-hidden="true" /><Armchair size={22} aria-hidden="true" /></div>}
+    </> : hasCanonicalArt ? null : <div className="mt-3 flex aspect-[4/3] max-w-28 items-center justify-center rounded-lg bg-white text-calm-700" role="img" aria-label={t('exerciseVisual.fallbackAlt', { exercise: name, visual: t('exerciseVisual.poseLabel') })}><PersonStanding size={28} aria-hidden="true" /><StraightChairIcon size={22} aria-hidden="true" /></div>}
   </div>;
 }

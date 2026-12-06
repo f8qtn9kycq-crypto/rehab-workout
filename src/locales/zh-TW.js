@@ -731,6 +731,7 @@ export default {
     whyBody: '先確認今天沒有需要優先處理的狀況，再依疼痛與活動感覺提供較容易控制的選擇。',
     blocked: '你勾選了需要優先留意的狀況。為了安全，今天先不要開始訓練，建議先諮詢醫師或物理治療師。',
     ready: '若沒有以上狀況，可以從低強度、慢速度、可控制的動作開始。',
+    blockedCompact: '今天先不要訓練。建議先諮詢醫師或物理治療師。',
     blockedAction: '查看安全建議',
     readyAction: '確認並繼續',
     selectRequired: '請選擇是否有以上狀況。',
@@ -741,15 +742,15 @@ export default {
     compactTitle: '開始前安全確認',
     compactInstruction: '請勾選符合狀況，或選「無以上狀況」。',
     fullDetails: '完整警訊',
-    redFlagShort: {
-      'acute-severe-pain': '小動作就更痛',
-      'neuro-symptoms': '手腳感覺或力量異常',
-      'systemic-symptoms': '全身不適或不明變化',
-      'recent-trauma': '最近撞擊或扭傷',
-      'cannot-bear-weight': '痛到無法站或走',
-      'visible-deformity': '角度異常或左右不對稱',
-      'warm-red-swollen': '局部熱、紅，或腫脹加快',
-      'pop-instability': '有聲響，之後關節不穩',
+    redFlagChecklistLabel: {
+      'acute-severe-pain': '突然劇痛，或稍微移動就明顯更痛',
+      'neuro-symptoms': '手腳麻木、刺麻、明顯無力或感覺異常',
+      'systemic-symptoms': '發燒、頭暈、噁心、不明原因體重下降等全身變化',
+      'recent-trauma': '最近跌倒、撞擊或扭傷等外傷',
+      'cannot-bear-weight': '腳、膝或髖痛到無法站或走',
+      'visible-deformity': '關節變形、角度異常或明顯不對稱',
+      'warm-red-swollen': '關節熱、紅、腫，或腫脹快速增加',
+      'pop-instability': '受傷時有聲響，之後關節不穩',
     },
     redFlags: {
       'acute-severe-pain': {

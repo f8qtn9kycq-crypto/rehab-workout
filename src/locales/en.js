@@ -731,6 +731,7 @@ export default {
     whyBody: 'First confirm there is nothing that needs attention before exercise. Then we can show options that are easier to control based on pain and movement comfort.',
     blocked: 'You selected a condition that needs attention first. For safety, skip training today and consider consulting a physician or physical therapist.',
     ready: 'If none of these apply, begin with low intensity, slow speed, and controlled movement.',
+    blockedCompact: 'Skip training today. Ask a doctor or physical therapist.',
     blockedAction: 'View safety guidance',
     readyAction: 'Confirm and continue',
     selectRequired: 'Choose whether any of the above apply today.',
@@ -741,15 +742,15 @@ export default {
     compactTitle: 'Safety check',
     compactInstruction: 'Select all that apply, or select none.',
     fullDetails: 'Full details',
-    redFlagShort: {
-      'acute-severe-pain': 'Small movements worsen it',
-      'neuro-symptoms': 'Arm or leg symptoms',
-      'systemic-symptoms': 'Whole-body changes',
-      'recent-trauma': 'Recent impact or sprain',
-      'cannot-bear-weight': 'Pain prevents standing or walking',
-      'visible-deformity': 'Unusual angle or unevenness',
-      'warm-red-swollen': 'Heat, redness or rapid swelling',
-      'pop-instability': 'Unsteady afterward',
+    redFlagChecklistLabel: {
+      'acute-severe-pain': 'Sudden severe pain or much worse pain with small movements',
+      'neuro-symptoms': 'Arm or leg numbness, tingling, clear weakness, or unusual sensation',
+      'systemic-symptoms': 'Fever, dizziness, nausea, unexplained weight loss, or other whole-body changes',
+      'recent-trauma': 'Recent fall, impact, sprain, or other injury',
+      'cannot-bear-weight': 'Foot, knee, or hip pain prevents standing or walking',
+      'visible-deformity': 'Joint deformity, unusual angle, or clear asymmetry',
+      'warm-red-swollen': 'Joint heat, redness, swelling, or rapidly increasing swelling',
+      'pop-instability': 'A pop during injury followed by joint instability',
     },
     redFlags: {
       'acute-severe-pain': {

@@ -51,11 +51,11 @@ export default function ExerciseDetailPage() {
       <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-slate-50/95 px-4 py-2 backdrop-blur md:top-[72px]">
         <Link
           to={backTarget}
-          className="focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 font-bold text-white sm:w-auto"
+          className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
         >
           {t('detail.backToLibrary')}
         </Link>
-        <nav className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label={t('detail.sectionNavLabel')}>
+        <nav className="grid grid-cols-3 gap-1 sm:grid-cols-6" aria-label={t('detail.sectionNavLabel')}>
           {sectionLinks.map(([id, label]) => (
             <a key={id} href={`#${id}`} className="focus-ring inline-flex min-h-11 items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-center text-sm font-bold text-slate-700">
               {label}
@@ -65,7 +65,16 @@ export default function ExerciseDetailPage() {
       </div>
       <SavedRoutineReturnLink exerciseId={exercise.id} />
       <section id="overview" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-5 p-4">
-        <h2 className="text-xl font-bold text-ink">{t('detail.sectionOverview')}</h2>
+        <div>
+          <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
+          {exercise.catalogOnly && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
+        </div>
+        {hasWorkoutMovementArt(exercise.id) && (
+          <div className="mx-auto w-full max-w-sm">
+            <WorkoutMovementArt id={exercise.id} loading="eager" />
+          </div>
+        )}
+        <p className="text-lg text-slate-600">{displayExercise.description}</p>
         <ExercisePurposeBadges exerciseId={exercise.id} />
         <div className="flex flex-wrap gap-2 text-sm font-semibold">
           <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
@@ -76,16 +85,6 @@ export default function ExerciseDetailPage() {
             <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(`equipmentLabels.${equipment}`)}</span>
           ))}
         </div>
-        <div>
-          <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
-          <p className="mt-2 text-lg text-slate-600">{displayExercise.description}</p>
-          {exercise.catalogOnly && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
-        </div>
-        {hasWorkoutMovementArt(exercise.id) && (
-          <div className="mx-auto w-full max-w-sm">
-            <WorkoutMovementArt id={exercise.id} loading="eager" />
-          </div>
-        )}
         <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
         <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
           <PlayCircle size={20} />

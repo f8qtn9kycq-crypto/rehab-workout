@@ -17,7 +17,8 @@ for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保�
 const guidePage = app.slice(app.indexOf('function guide(){'), app.indexOf('function painPicker'));
 assert.match(guidePage, /<h1>呼吸動作圖解<\/h1>/);
 assert.doesNotMatch(guidePage, /MOVEMENT NOTES|先看懂，再開始/);
-assert.match(guidePage, /來源與核對[\s\S]*若影片無法播放，仍可查看本站圖解與文字步驟/);
+assert.match(guidePage, /來源與核對[\s\S]*影片若失效，圖解、文字、計數與本機紀錄仍可使用/);
+assert.doesNotMatch(guidePage, /若影片無法播放，仍可查看本站圖解與文字步驟/);
 const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('function sourceLinks'));
 assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('id="single-practices"'));
 assert.doesNotMatch(todayView, /最近七天|recent-rhythm/);

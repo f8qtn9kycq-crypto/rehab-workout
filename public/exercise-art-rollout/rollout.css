@@ -16,3 +16,7 @@ img { display: block; width: 100%; height: auto; }
 .controls button { color: inherit; font-family: inherit; font-size: .875rem; cursor: pointer; min-height: 44px; border: 1px solid #bac9bc; background: #fff; border-radius: .6rem; padding-inline: .75rem; }
 .controls button[aria-pressed="true"] { color: #fff; background: #214d45; border-color: #214d45; }
 footer { color: #3d514a; font-size: .875rem; }
+/* The finish-frame cue stays outside the arm and is absent on the original. */
+#shoulder-neck-band-row-low .frames { position: relative; }
+.row-direction { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.frames img[hidden] + .row-direction { display: none; }

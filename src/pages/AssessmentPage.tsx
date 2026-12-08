@@ -64,7 +64,7 @@ export default function AssessmentPage() {
             {showBodyAreaPicker ? (
               <div className="space-y-3">
                 <h2 className="text-lg font-bold text-slate-800">{t('assessment.bodyAreaLabel')}</h2>
-                <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('assessment.bodyAreaLabel')} />
+                <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('assessment.bodyAreaLabel')} variant="assessment-preview" />
                 {hasPreselectedBodyArea ? (
                   <button type="button" onClick={() => setShowBodyAreaPicker(false)} className="focus-ring min-h-11 w-full rounded-md border border-slate-300 px-4 py-2 font-bold text-slate-700">
                     {t('assessment.keepSelectedArea', { bodyArea: t(`bodyAreas.${bodyArea}.label`) })}

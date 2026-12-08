@@ -1,13 +1,15 @@
 import { useId } from 'react';
 import geometry from '../data/bodyMapGeometry.json';
 import { useI18n } from '../services/i18n';
+import AssessmentBodyMapArt from './AssessmentBodyMapArt';
 import { BODY_AREAS, type BodyArea } from '../types/rehab';
 
 
-export default function BodyMapSelector({ selected, onChange, ariaLabel, availability, labels }: {
+export default function BodyMapSelector({ selected, onChange, ariaLabel, availability, labels, variant }: {
   selected: BodyArea | 'all';
   onChange: (area: BodyArea) => void;
   ariaLabel?: string;
+  variant?: 'assessment-preview';
   availability?: Record<BodyArea, number>;
   labels?: Partial<Record<BodyArea, string>>;
 }) {
@@ -29,6 +31,10 @@ export default function BodyMapSelector({ selected, onChange, ariaLabel, availab
 
   function selectArea(area: BodyArea, disabled: boolean): void {
     if (!disabled) onChange(area);
+  }
+
+  if (variant === 'assessment-preview' && ariaLabel && !availability && !labels) {
+    return <AssessmentBodyMapArt selected={selected} onChange={onChange} ariaLabel={ariaLabel} />;
   }
 
   return <div className="space-y-3" role="group" aria-label={ariaLabel}>

@@ -679,6 +679,7 @@ export default {
     allLevels: '全部難度',
     noEquipmentQuick: '徒手 / 無器材',
     clearEquipment: '清除器材',
+    noAssessmentExercises: '目前沒有可依這項評估推薦的動作。',
     chooseBodyArea: '請先選擇一個身體部位開始。',
     painStopEmpty: '目前疼痛分數偏高，建議先停止訓練並休息；若疼痛持續或達 6/10 以上，建議諮詢醫師或物理治療師。',
     activeFilters: '目前篩選',

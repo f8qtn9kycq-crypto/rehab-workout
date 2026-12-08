@@ -6,7 +6,7 @@ import ActivityTracking from '../components/ActivityTracking';
 import HomeSavedPlans from '../components/HomeSavedPlans';
 import TodayGoalPlan from '../components/TodayGoalPlan';
 import { onboardingStorageKey } from '../data/safety';
-import { getSavedAssessment } from '../services/assessmentStorage';
+import { getLatestAssessment } from '../services/assessmentStorage';
 import { readSavedActivityPlan } from '../services/activityStorage';
 import { useI18n } from '../services/i18n';
 import { safeGetItem } from '../services/localStorageService';
@@ -39,7 +39,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
   const safety = getSafetyStatus();
   const current = isSafetyGateCurrentForToday(safety);
   const safetyReady = current && canEnterSession(safety);
-  const assessmentReady = Boolean(getSavedAssessment());
+  const assessmentReady = Boolean(getLatestAssessment());
   const state = plan.status === 'saved' ? (activities.length ? 'scheduled' : 'rest') : plan.status;
   const hasWorkout = state === 'scheduled';
 

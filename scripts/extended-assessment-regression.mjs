@@ -40,9 +40,25 @@ for (const invalid of [
   { pain: 11 }, { confidence: 0.5 }, { sessionLength: 60 }, { equipment: ['machine'] },
   { completedAt: 'bad' },
 ]) assert.equal(area.saveExtendedAssessment({ ...core, ...invalid }), false);
+// Latest completion is separate from recommending an exercise. Retain all
+// records, including legacy records from installs without a timestamp.
+assert.equal(old.getLatestAssessment().kind, 'extended');
+assert.equal(old.getLatestAssessment().assessment.bodyArea, 'calf'); // tie: higher pain
+entries.delete(calfKey);
+assert.equal(old.getLatestAssessment().assessment.bodyArea, 'core');
+entries.delete(legacyKey);
+assert.equal(old.getLatestAssessment().kind, 'extended');
+entries.set(legacyKey, JSON.stringify({ ...JSON.parse(legacyBytes), completedAt: '2026-12-08T02:25:00.000Z' }));
+assert.equal(old.getLatestAssessment().kind, 'extended');
+const newerLegacy = JSON.stringify({ ...JSON.parse(legacyBytes), completedAt: '2026-12-08T02:31:00.000Z' });
+entries.set(legacyKey, newerLegacy);
+assert.equal(old.getLatestAssessment().kind, 'legacy');
+assert(area.saveExtendedAssessment(calf));
+assert.equal(entries.get(legacyKey), newerLegacy);
 blocked = true;
 assert.equal(area.saveExtendedAssessment({ ...calf, pain: 1 }), false);
 assert.deepEqual(area.getExtendedAssessment('calf'), calf);
+assert.equal(old.getLatestAssessment().kind, 'legacy');
 entries.set(coreKey, JSON.stringify(calf));
 assert.equal(area.getExtendedAssessment('core'), null);
 entries.set(coreKey, '{');

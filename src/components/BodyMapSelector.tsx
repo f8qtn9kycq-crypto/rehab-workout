@@ -1,15 +1,15 @@
 import { useId } from 'react';
+import AssessmentBodyMapArt from './AssessmentBodyMapArt';
+import type { AssessmentArea } from '../services/extendedAssessmentStorage';
 import geometry from '../data/bodyMapGeometry.json';
 import { useI18n } from '../services/i18n';
-import AssessmentBodyMapArt from './AssessmentBodyMapArt';
 import { BODY_AREAS, type BodyArea } from '../types/rehab';
 
 
-export default function BodyMapSelector({ selected, onChange, ariaLabel, availability, labels, variant }: {
+function LegacyBodyMapSelector({ selected, onChange, ariaLabel, availability, labels }: {
   selected: BodyArea | 'all';
   onChange: (area: BodyArea) => void;
   ariaLabel?: string;
-  variant?: 'assessment-preview';
   availability?: Record<BodyArea, number>;
   labels?: Partial<Record<BodyArea, string>>;
 }) {
@@ -31,10 +31,6 @@ export default function BodyMapSelector({ selected, onChange, ariaLabel, availab
 
   function selectArea(area: BodyArea, disabled: boolean): void {
     if (!disabled) onChange(area);
-  }
-
-  if (variant === 'assessment-preview' && ariaLabel && !availability && !labels) {
-    return <AssessmentBodyMapArt selected={selected} onChange={onChange} ariaLabel={ariaLabel} />;
   }
 
   return <div className="space-y-3" role="group" aria-label={ariaLabel}>
@@ -79,4 +75,20 @@ export default function BodyMapSelector({ selected, onChange, ariaLabel, availab
     </div>
     <p role="status" className="text-sm font-semibold text-calm-800">{selected === 'all' ? t('bodyEntry.choose') : t('bodyEntry.selected', { area: areaMeta(selected).label })}</p>
   </div>;
+}
+
+type AssessmentSelectorProps = {
+  variant: 'assessment-preview';
+  selected: AssessmentArea;
+  onChange: (area: AssessmentArea) => void;
+  ariaLabel: string;
+};
+
+export default function BodyMapSelector(props: (Parameters<typeof LegacyBodyMapSelector>[0] & {
+  variant?: never;
+}) | AssessmentSelectorProps) {
+  if (props.variant === 'assessment-preview') {
+    return <AssessmentBodyMapArt selected={props.selected} onChange={props.onChange} ariaLabel={props.ariaLabel} />;
+  }
+  return <LegacyBodyMapSelector {...props} />;
 }

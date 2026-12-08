@@ -7,16 +7,17 @@ import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
 import { ASSESSMENT_EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { saveAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
-import type { BodyArea, Equipment } from '../types/rehab';
+import { getExtendedAssessment, isExtendedArea, saveExtendedAssessment, type AssessmentArea } from '../services/extendedAssessmentStorage';
+import type { Equipment } from '../types/rehab';
 import { isBodyArea } from '../utils/exerciseModel';
 
 export default function AssessmentPage() {
   const { t } = useI18n();
   const [searchParams] = useSearchParams();
   const bodyAreaParam = searchParams.get('bodyArea');
-  const hasPreselectedBodyArea = isBodyArea(bodyAreaParam);
-  const [bodyArea, setBodyArea] = useState<BodyArea>(() => {
-    return isBodyArea(bodyAreaParam) ? bodyAreaParam : 'shoulder';
+  const hasPreselectedBodyArea = isBodyArea(bodyAreaParam) || isExtendedArea(bodyAreaParam);
+  const [bodyArea, setBodyArea] = useState<AssessmentArea>(() => {
+    return hasPreselectedBodyArea ? bodyAreaParam : 'shoulder';
   });
   const [showBodyAreaPicker, setShowBodyAreaPicker] = useState(!hasPreselectedBodyArea);
   const [step, setStep] = useState<'condition' | 'settings'>('condition');
@@ -31,6 +32,24 @@ export default function AssessmentPage() {
   const [sessionLength, setSessionLength] = useState(10);
   const [equipment, setEquipment] = useState<Equipment[]>(['bodyweight']);
 
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'failed' | null>(null);
+  const extendedArea = isExtendedArea(bodyArea) ? bodyArea : null;
+  const [savedAreas, setSavedAreas] = useState(() => ({ core: getExtendedAssessment('core'), calf: getExtendedAssessment('calf') }));
+  const previous = extendedArea ? savedAreas[extendedArea] : null;
+
+  function selectArea(area: AssessmentArea): void {
+    setBodyArea(area);
+    setSaveStatus(null);
+  }
+
+  function saveNewArea(): void {
+    if (!extendedArea) return;
+    const ok = saveExtendedAssessment({ bodyArea: extendedArea, pain, confidence, functionalBaseline,
+      equipment, sessionLength, completedAt: new Date().toISOString() });
+    if (ok) setSavedAreas(old => ({ ...old, [extendedArea]: getExtendedAssessment(extendedArea) }));
+    setSaveStatus(ok ? 'saved' : 'failed');
+  }
+
   const mode = pain > 3 ? 'recovery' : confidence <= 2 ? 'beginner' : 'standard';
   const modeLabel = mode === 'recovery'
     ? t('assessment.recoveryMode')
@@ -43,6 +62,7 @@ export default function AssessmentPage() {
   }
 
   function save(): void {
+    if (isExtendedArea(bodyArea)) return;
     saveAssessment({ bodyArea, pain, confidence, functionalBaseline, equipment, sessionLength, mode, completedAt: new Date().toISOString() });
   }
 
@@ -64,7 +84,7 @@ export default function AssessmentPage() {
             {showBodyAreaPicker ? (
               <div className="space-y-3">
                 <h2 className="text-lg font-bold text-slate-800">{t('assessment.bodyAreaLabel')}</h2>
-                <BodyMapSelector selected={bodyArea} onChange={setBodyArea} ariaLabel={t('assessment.bodyAreaLabel')} variant="assessment-preview" />
+                <BodyMapSelector selected={bodyArea} onChange={selectArea} ariaLabel={t('assessment.bodyAreaLabel')} variant="assessment-preview" />
                 {hasPreselectedBodyArea ? (
                   <button type="button" onClick={() => setShowBodyAreaPicker(false)} className="focus-ring min-h-11 w-full rounded-md border border-slate-300 px-4 py-2 font-bold text-slate-700">
                     {t('assessment.keepSelectedArea', { bodyArea: t(`bodyAreas.${bodyArea}.label`) })}
@@ -130,14 +150,22 @@ export default function AssessmentPage() {
               </div>
             </div>
             <div className="rounded-lg bg-calm-100 p-4 text-calm-700">
-              {t('assessment.recommendation', { mode: modeLabel })}
+              {extendedArea ? t('assessment.noReviewedExercises') : t('assessment.recommendation', { mode: modeLabel })}
             </div>
             <p id="assessment-save-notice" className="text-sm leading-6 text-slate-600">{t('assessment.saveNotice')}</p>
             <div className="space-y-3">
-              <Link aria-describedby="assessment-save-notice" onClick={save} to={`/exercises?mode=recommended&bodyArea=${bodyArea}`} className="focus-ring flex min-h-12 items-center justify-center rounded-md bg-calm-700 px-4 font-bold text-white">
+              {extendedArea ? <>
+                <button type="button" aria-describedby="assessment-save-notice" onClick={saveNewArea} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 font-bold text-white">
+                  {t('assessment.saveOnly')}
+                </button>
+                <p aria-live="polite" role="status">{saveStatus === null ? '' : t(saveStatus === 'saved' ? 'assessment.savedOnly' : 'assessment.saveFailed')}</p>
+                {previous ? <p className="text-sm text-slate-600" data-testid="last-extended-assessment">
+                  {t('assessment.previousIntake', { area: t(`bodyAreas.${previous.bodyArea}.label`), pain: previous.pain, minutes: previous.sessionLength })}
+                </p> : null}
+              </> : <Link aria-describedby="assessment-save-notice" onClick={save} to={`/exercises?mode=recommended&bodyArea=${bodyArea}`} className="focus-ring flex min-h-12 items-center justify-center rounded-md bg-calm-700 px-4 font-bold text-white">
                 {t('assessment.saveAndChoose')}
-              </Link>
-              <button type="button" onClick={() => setStep('condition')} className="focus-ring flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 font-bold text-slate-700">
+              </Link>}
+              <button type="button" onClick={() => { setSaveStatus(null); setStep('condition'); }} className="focus-ring flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 font-bold text-slate-700">
                 <ArrowLeft size={18} aria-hidden="true" />
                 {t('assessment.backToCondition')}
               </button>

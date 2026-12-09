@@ -86,12 +86,12 @@ export default function AssessmentPage() {
           <p className="mt-2 text-slate-600">{t('assessment.subtitle')}</p>
         </div>
 
-        {step === 'condition' && <PracticeCategoryLinks headingId="assessment-practice-options" />}
+        {step === 'condition' && !showBodyAreaPicker && <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
         {step === 'condition' ? (
           <>
             {showBodyAreaPicker ? (
-              <div className="space-y-3">
+              <div className="!mt-2 space-y-1.5">
                 <h2 className="text-lg font-bold text-slate-800">{t('assessment.bodyAreaLabel')}</h2>
                 <BodyMapSelector selected={bodyArea} onChange={selectArea} ariaLabel={t('assessment.bodyAreaLabel')} variant="assessment-preview" />
                 {hasChosenArea ? (
@@ -114,6 +114,8 @@ export default function AssessmentPage() {
                 </button>
               </div>
             )}
+
+            {showBodyAreaPicker && <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
               <h2 ref={stepHeading} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>

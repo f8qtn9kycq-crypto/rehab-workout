@@ -115,10 +115,10 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
   const scale = baseScale * (1 + 0.2 * extraHeight / maxCGrowth);
   const height = baseHeight + extraHeight;
   const pins = regions.map(region => {
-    const x = 140 + (region.x - 512) * scale;
+    const offsetX = (region.x - 512) * scale;
     const y = 1 + (region.y - 76) * scale;
     // Clear the fingertips with the hip label while leaving the anatomical pin fixed.
-    return { ...region, x, y, labelY: y + (region.id === 'hip' ? Math.round(22 + 115 * scale) : region.labelOffset ?? 0) };
+    return { ...region, offsetX, y, labelY: y + (region.id === 'hip' ? Math.round(22 + 115 * scale) : region.labelOffset ?? 0) };
   });
   return (
     <section ref={topicRef} className="exercise-topic-layout max-w-md" aria-labelledby="library-topics-title"
@@ -141,7 +141,8 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
         <div className="relative mx-auto max-w-[328px]" style={{ height }} data-testid="exercise-topic-map" data-map-size={size}>
           <div aria-hidden="true" data-testid="exercise-topic-backdrop"
             className="pointer-events-none absolute inset-y-0 left-1/2 w-[78%] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,#fbf3e5_32%,#fbf7ef_60%,transparent_75%)]" />
-          <svg viewBox={`0 0 280 ${height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
+          {/* Keep the drawing in a centered pixel space, independent of the width available to the labels. */}
+          <svg viewBox={`0 0 280 ${height}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-[280px] -translate-x-1/2" aria-hidden="true" focusable="false">
             <g transform={`translate(140 1) scale(${scale}) translate(-512 -76)`}>
               <path id={artId} data-testid="exercise-topic-existing-body-art" d={bodyMapGeometry.silhouette} fill="#e4b393" />
               <defs><clipPath id={`${artId}-clip`}><use href={`#${artId}`} /></clipPath></defs>
@@ -152,13 +153,13 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
             </g>
           </svg>
           <ul>
-            {pins.map(({ id, side, x, y, labelY, to }) => (
+            {pins.map(({ id, side, offsetX, y, labelY, to }) => (
               <li key={id}>
                 <Link
                   to={to}
                   reloadDocument={id === 'calf'}
                   className={`exercise-topic-map-action absolute flex min-h-11 -translate-y-1/2 items-center rounded-md ${side === 'left' ? 'left-0' : 'flex-row-reverse'} ${id === 'core' ? '-right-2 [--map-shift:8px] min-[350px]:-right-3 min-[350px]:[--map-shift:12px]' : side === 'right' ? 'right-0' : ''}`}
-                  style={{ top: labelY, width: `calc(${(side === 'left' ? x : 280 - x) / 2.8}% + 4.5px + var(--map-shift, 0px))` }}
+                  style={{ top: labelY, width: `calc(50% + ${side === 'left' ? offsetX : -offsetX}px + 4.5px + var(--map-shift, 0px))` }}
                 >
                   <span data-map-label className="inline-flex min-h-11 min-w-[3rem] max-w-[5rem] shrink-0 items-center justify-center rounded-lg border border-[#d7ddd0] bg-[#fffdf9] px-1.5 text-center text-sm font-bold leading-tight text-[#214d45]">{t(`libraryTopics.${id}`)}</span>
                   {/* Share the flex layout with the real label, so translated text never leaves a gap. */}

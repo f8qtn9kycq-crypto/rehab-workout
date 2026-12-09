@@ -104,7 +104,7 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
       const { html, ids } = renderedIds(`/exercises?size=${size}`);
       assert.equal(ids.length, 0, 'preview size keeps the topic index');
       assert(html.includes(`data-testid="exercise-topic-map" data-map-size="${size}"`));
-      assert(html.includes(`viewBox="0 0 280 ${height}"`));
+      assert(html.includes(`viewBox="0 0 280 ${height}" preserveAspectRatio="xMidYMid meet"`));
     }
     assert(renderedIds('/exercises?size=unknown').html.includes('data-map-size="c"'));
     assert.match(landing.html, /aria-hidden="true" data-testid="exercise-topic-backdrop"/);

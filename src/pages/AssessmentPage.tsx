@@ -1,25 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Dumbbell, MapPin, PersonStanding, StretchHorizontal, Weight, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import BodyMapSelector from '../components/BodyMapSelector';
 import PainScale from '../components/PainScale';
 import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
-import StraightChairIcon from '../components/StraightChairIcon';
+import EquipmentRequirementIcon from '../components/EquipmentRequirementIcon';
 import { ASSESSMENT_EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { saveAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
 import type { BodyArea, Equipment } from '../types/rehab';
 import { isBodyArea } from '../utils/exerciseModel';
-
-// Match the recording picker. Wall and foam roller retain text only rather
-// than reusing the less recognizable hand and wave symbols.
-const assessmentEquipmentIcons: Partial<Record<Equipment, LucideIcon | typeof StraightChairIcon>> = {
-  bodyweight: PersonStanding,
-  chair: StraightChairIcon,
-  resistance_band: StretchHorizontal,
-  dumbbell: Dumbbell,
-  kettlebell: Weight,
-};
 
 export default function AssessmentPage() {
   const { t } = useI18n();
@@ -124,12 +114,11 @@ export default function AssessmentPage() {
               <span className="mb-2 block font-semibold text-slate-800">{t('assessment.equipmentLabel')}</span>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
                 {ASSESSMENT_EQUIPMENT_OPTIONS.map((item) => {
-                  const Icon = assessmentEquipmentIcons[item.id];
                   const pressed = equipment.includes(item.id);
                   return (
                     <button key={item.id} type="button" aria-pressed={equipment.includes(item.id)} onClick={() => toggle(item.id)} className={`focus-ring min-h-11 min-w-0 rounded-md px-2 py-2 text-start text-sm font-semibold ${pressed ? 'bg-calm-700 text-white ring-2 ring-inset ring-white/90' : 'bg-slate-100 text-slate-700'}`}>
                       <span className="block break-words">
-                        {Icon && <Icon aria-hidden="true" size={15} className="mr-1.5 inline-block align-[-0.16em]" />}
+                        <EquipmentRequirementIcon equipment={item.id} size={15} className="mr-1.5 inline-block align-[-0.16em]" />
                         {t(`equipmentLabels.${item.id}`)}
                       </span>
                     </button>

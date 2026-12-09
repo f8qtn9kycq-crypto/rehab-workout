@@ -307,7 +307,7 @@ export default {
     sources: { soreness: 'Exact location', training: 'After guided training', manual: 'After logged training', breathing: 'After breathing practice' },
     score: '{score} / 10', details: 'View or add exact location', breathingStorageError: 'Breathing records are invalid. Original data was preserved and is not displayed or overwritten.',
   },
-  weeklySchedule: { edit: 'Edit weekly dates', explanation: 'Weekly dates set when you intend to train. Saved routines below keep exercises in your chosen order; saving a routine does not assign it to a date or start a workout.' },
+  weeklySchedule: { nextTitle: 'Next on this week’s schedule', nextEmpty: 'Nothing else is scheduled this week.', edit: 'Edit weekly dates', explanation: 'Weekly dates set when you intend to train. Saved routines below keep exercises in your chosen order; saving a routine does not assign it to a date or start a workout.' },
   homePlans: { title: 'My plans', empty: 'No plans yet. Bookmark exercises, then arrange them in a plan.', count: '{count} exercises', all: 'View all', create: 'Create a plan', fromFavorites: 'Create a plan from favorites', favorites: '★ Favorites · {count} exercises', find: 'Browse and bookmark exercises', progress: 'This week’s progress', back: 'View plans on Today', },
 
   favorites: {
@@ -703,6 +703,7 @@ export default {
     subtitle: 'This is not a diagnosis. It only helps choose a safer training level for today.',
     bodyAreaLabel: 'Choose a body area',
     stepLabel: 'Step {current} of {total}',
+    browseExercises: 'Browse exercises first',
     selectedAreaLabel: 'Today’s selected area',
     changeArea: 'Change area',
     keepSelectedArea: 'Keep {bodyArea}',

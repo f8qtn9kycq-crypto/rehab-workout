@@ -14,6 +14,11 @@ const html = fs.readFileSync('public/breathing/index.html', 'utf8');
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);
+const guidePage = app.slice(app.indexOf('function guide(){'), app.indexOf('function painPicker'));
+assert.match(guidePage, /<h1>呼吸動作圖解<\/h1>/);
+assert.doesNotMatch(guidePage, /MOVEMENT NOTES|先看懂，再開始/);
+assert.match(guidePage, /來源與核對[\s\S]*影片若失效，圖解、文字、計數與本機紀錄仍可使用/);
+assert.doesNotMatch(guidePage, /若影片無法播放，仍可查看本站圖解與文字步驟/);
 const todayView = app.slice(app.indexOf('function today(){'), app.indexOf('function sourceLinks'));
 assert(todayView.indexOf('practice-entry-title') < todayView.indexOf('id="single-practices"'));
 assert.doesNotMatch(todayView, /最近七天|recent-rhythm/);
@@ -152,14 +157,14 @@ assert.match(logsPage, /observedOn: record.date/);
 
 assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);
 
-const el = Object.fromEntries(['#pain-before-value', '#gate-message', '#start'].map(id => [id, {}]));
+const el = Object.fromEntries(['#pain-before-value', '#gate-message', '#start', '#pain-after-value', '#after-warning', '#save'].map(id => [id, {}]));
 const sliderRuntime = vm.createContext({
   $: id => el[id], draft: null, plannedMove: null, preflightDraftIntent: null,
   before: null, flags: null, fit: false, view: 'today',
   draftIntent: () => null, render: () => {}, window: { scrollTo() {} }, main: { focus() {} },
 });
 for (const [name, next] of [
-  ['preflightPainPicker', 'redFlags'], ['gate', 'currentQueue'], ['enterPreflight', 'beginSession'],
+  ['painSlider', 'redFlags'], ['afterWarning', 'history'], ['gate', 'currentQueue'], ['enterPreflight', 'beginSession'],
 ]) {
   vm.runInContext(app.slice(app.indexOf(`function ${name}(`), app.indexOf(`function ${next}(`)), sliderRuntime);
 }
@@ -173,7 +178,7 @@ assert.equal(el['#start'].disabled, true);
 sliderCall('fit=true; gate()');
 assert.equal(el['#start'].disabled, false);
 assert.equal(sliderCall('canStart()'), true);
-for (const value of [3, 4, 6, 10, 0]) {
+for (const value of [3, 4, 6, 10, 0, 5, 0]) {
   sliderCall(`updatePreflightPain({ valueAsNumber: ${value}, setAttribute() {} })`);
   assert.equal(sliderCall('canStart()'), value <= 3);
   assert.equal(el['#start'].disabled, value > 3);
@@ -186,12 +191,26 @@ assert.equal(el['#start'].disabled, true);
 sliderCall('enterPreflight(4)');
 assert.deepEqual([sliderRuntime.before, sliderRuntime.flags, sliderRuntime.fit], [0, null, false]);
 sliderCall("draft={kind:'practice',painBefore:1}; enterPreflight(); flags=false; fit=true; gate()");
-assert.equal(sliderRuntime.before, null);
-assert.match(sliderCall('preflightPainPicker(before)'), /尚未選擇/);
-assert.match(sliderCall('preflightPainPicker(before)'), /id="pain-before-zero"/);
-assert.equal(sliderCall('canStart()'), false, 'resuming never treats the untouched slider as a new 0');
+assert.equal(sliderRuntime.before, 0);
+assert.match(sliderCall('preflightPainPicker(before)'), /value="0"/);
+assert.doesNotMatch(sliderCall('preflightPainPicker(before)'), /<button/);
+assert.equal(sliderCall('canStart()'), true, 'visible default zero requires no separate confirmation after flags and posture');
 sliderCall('updatePreflightPain({ valueAsNumber: 2, setAttribute() {} })');
 assert.equal(sliderCall('canStart()'), false, 'higher pain still blocks resume');
 sliderCall('updatePreflightPain({ valueAsNumber: 0, setAttribute() {} })');
 assert.equal(sliderCall('canStart()'), true);
 console.log('呼吸開始前滑桿：預設 0、必要確認、疼痛界線、警訊、重新進入與續練防護通過。');
+
+assert.match(app, /session.stopReason=reason;after=0;persistDraft\(\)/);
+sliderCall("view='finish'; session={painBefore:1}; after=0; afterWarning()");
+assert.match(sliderCall("painSlider('after',after)"), /0 分｜完全不痛/);
+assert.equal(el['#save'].disabled,false,'visibly default zero can be saved without a second input');
+for(const value of [0,4,6,10]){
+  sliderCall(`updatePainSlider({valueAsNumber:${value},setAttribute(){}},'after')`);
+  assert.equal(sliderRuntime.after,value);
+  assert.equal(el['#save'].disabled,false);
+  assert.equal(Boolean(el['#after-warning'].textContent),value>1);
+}
+assert.match(app,/painSlider\('after',after\)/);
+assert.match(app,/painPicker\('symptom',null\)/);
+console.log('呼吸結束後滑桿：可見預設 0、警示、高分與儲存動作通過。');

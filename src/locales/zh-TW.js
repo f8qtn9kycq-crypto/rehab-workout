@@ -202,6 +202,7 @@ export default {
 ,
     "legend": "痠痛程度色階",
     "colorHint": "顏色只表示已記錄的程度，不代表可以訓練；粗框表示目前編輯部位。未記錄仍是未知。",
+    "confirmZero": "選 0 分（沒有不適）",
     "bands": {"unknown": "未知", "zero": "0", "mild": "1–3", "moderate": "4–5", "high": "6–10"},
 
     "title": "身體反應記錄",
@@ -306,7 +307,7 @@ export default {
     sources: { soreness: '詳細位置', training: '引導訓練後', manual: '補記訓練後', breathing: '呼吸練習後' },
     score: '{score} / 10', details: '查看或新增詳細位置', breathingStorageError: '呼吸練習紀錄格式異常，原始資料已保留；目前不顯示或覆寫。',
   },
-  weeklySchedule: { edit: '編輯每週日期安排', explanation: '日期安排決定預計哪天訓練；下方的常用組合保存動作順序。儲存組合不會指定日期，也不會直接開始訓練。' },
+  weeklySchedule: { nextTitle: '本週接下來的安排', nextEmpty: '本週沒有後續安排。', edit: '編輯每週日期安排', explanation: '日期安排決定預計哪天訓練；下方的常用組合保存動作順序。儲存組合不會指定日期，也不會直接開始訓練。' },
   homePlans: { title: '我的計畫', empty: '尚未建立計畫。先收藏喜歡的動作，再安排順序。', count: '{count} 個動作', all: '查看全部', create: '建立計畫', fromFavorites: '從收藏建立計畫', favorites: '★ 收藏 · {count} 個動作', find: '到動作庫挑選並收藏', progress: '本週進度', back: '回 Today 查看計畫', },
 
   favorites: {
@@ -594,6 +595,7 @@ export default {
     },
   },
   weeklyRoutine: {
+    examplesDisclosure: '查看範例課表',
     title: '本週訓練計畫',
     subtitle: '選一個短計畫，從既有保守動作開始；開始訓練前仍會經過安全檢查。',
     recovery5: '5 分鐘恢復',
@@ -701,6 +703,7 @@ export default {
     subtitle: '這不是診斷，只幫你選擇今天較合適的訓練強度。',
     bodyAreaLabel: '選擇身體部位',
     stepLabel: '第 {current}／{total} 步',
+    browseExercises: '先看動作',
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
     keepSelectedArea: '維持「{bodyArea}」',

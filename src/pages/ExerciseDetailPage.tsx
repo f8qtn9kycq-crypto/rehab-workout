@@ -1,7 +1,7 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
-import { Clock, MapPin, PlayCircle } from 'lucide-react';
+import { ChevronDown, Clock, MapPin, PlayCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
@@ -37,13 +37,15 @@ export default function ExerciseDetailPage() {
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
-  const sectionLinks = [
-    ['overview', t('detail.sectionOverview')],
+  const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
+    ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
+  ] as const;
+  const secondarySectionLinks = [
+    ['overview', t('detail.sectionOverview')],
     ['adjustments', t('detail.sectionAdjustments')],
     ['record', t('detail.recordingSetup')],
-    ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
   ] as const;
 
   return (
@@ -55,16 +57,46 @@ export default function ExerciseDetailPage() {
         >
           {t('detail.backToLibrary')}
         </Link>
-        <nav className="grid grid-cols-3 gap-1 sm:grid-cols-6" aria-label={t('detail.sectionNavLabel')}>
-          {sectionLinks.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="focus-ring inline-flex min-h-11 items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-center text-sm font-bold text-slate-700">
+        <nav className="flex gap-1" aria-label={t('detail.sectionNavLabel')}>
+          {primarySectionLinks.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="focus-ring inline-flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-md px-1 text-center text-sm font-semibold text-calm-800 hover:bg-calm-100">
               {label}
             </a>
           ))}
+          <details
+            key={exercise.id}
+            className="relative min-w-11 flex-1"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector('summary')?.focus();
+              }
+            }}
+          >
+            <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 rounded-md px-1 text-center text-sm font-semibold text-calm-800 hover:bg-calm-100 [&::-webkit-details-marker]:hidden">
+              {t('nav.more')} <ChevronDown size={14} className="shrink-0" aria-hidden="true" />
+            </summary>
+            <ul className="absolute right-0 z-10 mt-1 w-48 rounded-md border border-slate-200 bg-white p-1 shadow-md">
+              {secondarySectionLinks.map(([id, label]) => (
+                <li key={id}>
+                  <a
+                    href={`#${id}`}
+                    onClick={(event) => {
+                      const disclosure = event.currentTarget.closest('details');
+                      if (disclosure) disclosure.open = false;
+                    }}
+                    className="focus-ring flex min-h-11 items-center rounded-md px-3 py-1 text-sm font-semibold text-calm-800 hover:bg-calm-100"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
         </nav>
       </div>
       <SavedRoutineReturnLink exerciseId={exercise.id} />
-      <section id="overview" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-5 p-4">
+      <section id="overview" className="card scroll-mt-36 md:scroll-mt-56 space-y-5 p-4">
         <div>
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
           {exercise.catalogOnly && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
@@ -95,7 +127,7 @@ export default function ExerciseDetailPage() {
           <p className="mt-3"><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
         </div>
       </section>
-      <section id="steps" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 p-4">
+      <section id="steps" className="card scroll-mt-36 md:scroll-mt-56 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSteps')}</h2>
         <ol className="mt-3 space-y-2">
           {displayExercise.steps.map((step, index) => (
@@ -103,7 +135,7 @@ export default function ExerciseDetailPage() {
           ))}
         </ol>
       </section>
-      <section id="safety" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-4 p-4">
+      <section id="safety" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSafety')}</h2>
         <div>
           <h3 className="font-bold text-slate-900">{t('detail.safetyCautions')}</h3>
@@ -118,7 +150,7 @@ export default function ExerciseDetailPage() {
           </ul>
         </div>
       </section>
-      <section id="adjustments" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-4 p-4">
+      <section id="adjustments" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionAdjustments')}</h2>
         <div>
           <h3 className="font-bold text-slate-900">{t('detail.regressions')}</h3>
@@ -135,7 +167,7 @@ export default function ExerciseDetailPage() {
           </div>
         ) : null}
       </section>
-      {!exercise.catalogOnly && <section id="start" className="card scroll-mt-60 sm:scroll-mt-40 md:scroll-mt-52 space-y-4 p-4">
+      {!exercise.catalogOnly && <section id="start" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionStart')}</h2>
         <div className="grid grid-cols-3 gap-2 text-center text-sm">
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.sets}</strong>{t('exercises.setsUnit')}</div>

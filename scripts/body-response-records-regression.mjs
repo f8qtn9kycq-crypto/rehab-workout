@@ -44,6 +44,11 @@ for (const linkedRecordId of ['training:t1', 'manual-instance:m1:row-1']) {
 const attached = { ...soreness, context: { source: 'breathing', linkedRecordId: 'breathing:b1' } };
 const grouped = buildBodyResponseRecords([attached], [log], [workout], [breathing]);
 assert.deepEqual(grouped.find(row => row.id === 'breathing:b1').observations, [attached], '補記合併在同一呼吸列，原練習資料不消失');
+const differentDay = { ...attached, id: 'different-day', date: '2026-12-01' };
+const differentDayRows = buildBodyResponseRecords([attached, differentDay], [], [], [breathing]);
+assert.equal(differentDayRows.length, 1, 'different observation dates do not split a linked breathing row');
+assert.equal(differentDayRows[0].date, breathing.date, 'practice date is unchanged');
+assert.deepEqual(new Set(differentDayRows[0].observations.map(entry => entry.date)), new Set([attached.date, differentDay.date]), 'each observation retains its own saved date for display');
 assert.equal(grouped.some(row => row.id === 'soreness:s1'), false, '主站不得重複列出補記');
 assert.equal(buildBodyResponseRecords([attached], [], [], [])[0].id, 'soreness:s1', '母紀錄不存在時保留補記');
 assert.equal(buildBodyResponseRecords([{ ...soreness, linkedRecordId: 'breathing:b1' }], [], [], [breathing])[0].observations.length, 1, '兼容舊有完整來源 ID');

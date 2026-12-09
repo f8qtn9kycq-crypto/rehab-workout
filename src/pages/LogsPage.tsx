@@ -258,13 +258,16 @@ export default function LogsPage() {
                 </ul> : null}
                 {typeof record.log.stopReason === 'string' && record.log.stopReason && <p>{record.log.stopReason.slice(0, 500)}</p>}
                 {typeof record.log.notes === 'string' && record.log.notes && <p className="whitespace-pre-wrap break-words">{record.log.notes.slice(0, 500)}</p>}
-                {record.observations.map(entry => <ul key={entry.id} className="space-y-1 border-t border-slate-200 pt-2">
-                  {entry.regions.map(region => <li key={`${region.view ?? 'legacy'}:${region.regionId}:${region.side}`}>
-                    {sorenessPositionLabel(region, t)} · {t('bodyResponses.score', { score: region.severity })}
-                    {region.symptoms.length ? ` · ${region.symptoms.map(symptom => t(`soreness.symptoms.${symptom}`)).join(' · ')}` : ''}
-                    {region.note && <p className="whitespace-pre-wrap break-words">{region.note}</p>}
-                  </li>)}
-                </ul>)}
+                {record.observations.map(entry => <div key={entry.id} className="space-y-1 border-t border-slate-200 pt-2">
+                  <time dateTime={entry.date} className="block text-sm font-semibold text-slate-700">{entry.date}</time>
+                  <ul className="space-y-1">
+                    {entry.regions.map(region => <li key={`${region.view ?? 'legacy'}:${region.regionId}:${region.side}`}>
+                      {sorenessPositionLabel(region, t)} · {t('bodyResponses.score', { score: region.severity })}
+                      {region.symptoms.length ? ` · ${region.symptoms.map(symptom => t(`soreness.symptoms.${symptom}`)).join(' · ')}` : ''}
+                      {region.note && <p className="whitespace-pre-wrap break-words">{region.note}</p>}
+                    </li>)}
+                  </ul>
+                </div>)}
               </> : <p>{t('bodyResponses.score', { score: record.painAfter })}{'bodyArea' in record && record.bodyArea ? ` · ${t(`bodyAreas.${record.bodyArea}.label`)}` : ''}</p>}
             <Link to={bodyResponseLink(record)} className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('bodyResponses.details')}</Link>
           </article>)}

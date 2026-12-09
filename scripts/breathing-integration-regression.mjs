@@ -173,7 +173,7 @@ assert.equal(el['#start'].disabled, true);
 sliderCall('fit=true; gate()');
 assert.equal(el['#start'].disabled, false);
 assert.equal(sliderCall('canStart()'), true);
-for (const value of [3, 4, 6, 10, 0]) {
+for (const value of [3, 4, 6, 10, 0, 5, 0]) {
   sliderCall(`updatePreflightPain({ valueAsNumber: ${value}, setAttribute() {} })`);
   assert.equal(sliderCall('canStart()'), value <= 3);
   assert.equal(el['#start'].disabled, value > 3);
@@ -186,10 +186,10 @@ assert.equal(el['#start'].disabled, true);
 sliderCall('enterPreflight(4)');
 assert.deepEqual([sliderRuntime.before, sliderRuntime.flags, sliderRuntime.fit], [0, null, false]);
 sliderCall("draft={kind:'practice',painBefore:1}; enterPreflight(); flags=false; fit=true; gate()");
-assert.equal(sliderRuntime.before, null);
-assert.match(sliderCall('preflightPainPicker(before)'), /尚未選擇/);
-assert.match(sliderCall('preflightPainPicker(before)'), /id="pain-before-zero"/);
-assert.equal(sliderCall('canStart()'), false, 'resuming never treats the untouched slider as a new 0');
+assert.equal(sliderRuntime.before, 0);
+assert.match(sliderCall('preflightPainPicker(before)'), /value="0"/);
+assert.doesNotMatch(sliderCall('preflightPainPicker(before)'), /<button/);
+assert.equal(sliderCall('canStart()'), true, 'visible default zero requires no separate confirmation after flags and posture');
 sliderCall('updatePreflightPain({ valueAsNumber: 2, setAttribute() {} })');
 assert.equal(sliderCall('canStart()'), false, 'higher pain still blocks resume');
 sliderCall('updatePreflightPain({ valueAsNumber: 0, setAttribute() {} })');

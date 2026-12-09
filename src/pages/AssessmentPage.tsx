@@ -88,7 +88,7 @@ export default function AssessmentPage() {
 
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
               <h2 ref={stepHeading} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>
-              <PainScale label={t('assessment.painLabel')} value={pain} onChange={setPain} />
+              <PainScale usePainBands label={t('assessment.painLabel')} value={pain} onChange={setPain} />
               <PainScale label={t('assessment.confidenceLabel')} value={confidence} onChange={setConfidence} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`assessment.confidenceLevels.${value}`)]))} />
               <PainScale label={t('assessment.functionalLabel')} value={functionalBaseline} onChange={setFunctionalBaseline} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`outcomes.scoreLabels.${value}`)]))} />
             </div>

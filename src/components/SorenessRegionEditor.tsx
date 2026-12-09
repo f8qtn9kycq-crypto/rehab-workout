@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import PainScale from './PainScale';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
-import { sorenessTone } from '../utils/sorenessPresentation';
 import { useI18n } from '../services/i18n';
 import { MAX_NOTE, symptoms, type NewSorenessRegion } from '../services/sorenessStorage';
 export type DraftRegion = Omit<NewSorenessRegion, 'severity'> & { severity?: number };
@@ -16,7 +15,7 @@ export default function SorenessRegionEditor({ region, onChange, onRemove }: { r
       value={region.severity ?? null}
       emptyLabel={t('soreness.bands.unknown')}
       zeroLabel={t('soreness.confirmZero')}
-      valueClassName={`border ${sorenessTone(region.severity).classes}`}
+      usePainBands
       onChange={severity => onChange({ ...region, severity })}
     />
     <details className="rounded-md border p-3"><summary className="focus-ring flex min-h-11 cursor-pointer items-center font-bold">{t('soreness.optionalDetails')}</summary>

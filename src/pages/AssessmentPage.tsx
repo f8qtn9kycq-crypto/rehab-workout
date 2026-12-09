@@ -57,7 +57,7 @@ export default function AssessmentPage() {
           <p className="mt-2 text-slate-600">{t('assessment.subtitle')}</p>
         </div>
 
-        <PracticeCategoryLinks headingId="assessment-practice-options" />
+        {step === 'condition' && <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
         {step === 'condition' ? (
           <>
@@ -88,7 +88,7 @@ export default function AssessmentPage() {
 
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
               <h2 ref={stepHeading} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>
-              <PainScale label={t('assessment.painLabel')} value={pain} onChange={setPain} />
+              <PainScale usePainBands label={t('assessment.painLabel')} value={pain} onChange={setPain} />
               <PainScale label={t('assessment.confidenceLabel')} value={confidence} onChange={setConfidence} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`assessment.confidenceLevels.${value}`)]))} />
               <PainScale label={t('assessment.functionalLabel')} value={functionalBaseline} onChange={setFunctionalBaseline} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`outcomes.scoreLabels.${value}`)]))} />
             </div>
@@ -141,6 +141,9 @@ export default function AssessmentPage() {
                 <ArrowLeft size={18} aria-hidden="true" />
                 {t('assessment.backToCondition')}
               </button>
+              <Link to="/exercises" className="focus-ring flex min-h-11 items-center justify-center rounded-md px-4 font-semibold text-calm-800 underline underline-offset-4">
+                {t('assessment.browseExercises')}
+              </Link>
             </div>
           </>
         )}

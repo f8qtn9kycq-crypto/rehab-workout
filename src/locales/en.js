@@ -702,6 +702,7 @@ export default {
     subtitle: 'This is not a diagnosis. It only helps choose a safer training level for today.',
     bodyAreaLabel: 'Choose a body area',
     stepLabel: 'Step {current} of {total}',
+    browseExercises: 'Browse exercises first',
     selectedAreaLabel: 'Today’s selected area',
     changeArea: 'Change area',
     keepSelectedArea: 'Keep {bodyArea}',

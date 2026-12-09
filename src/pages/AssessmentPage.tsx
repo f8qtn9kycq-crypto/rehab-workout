@@ -57,7 +57,7 @@ export default function AssessmentPage() {
           <p className="mt-2 text-slate-600">{t('assessment.subtitle')}</p>
         </div>
 
-        <PracticeCategoryLinks headingId="assessment-practice-options" />
+        {step === 'condition' && <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
         {step === 'condition' ? (
           <>
@@ -141,6 +141,9 @@ export default function AssessmentPage() {
                 <ArrowLeft size={18} aria-hidden="true" />
                 {t('assessment.backToCondition')}
               </button>
+              <Link to="/exercises" className="focus-ring flex min-h-11 items-center justify-center rounded-md px-4 font-semibold text-calm-800 underline underline-offset-4">
+                {t('assessment.browseExercises')}
+              </Link>
             </div>
           </>
         )}

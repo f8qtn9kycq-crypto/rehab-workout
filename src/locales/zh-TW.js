@@ -702,6 +702,7 @@ export default {
     subtitle: '這不是診斷，只幫你選擇今天較合適的訓練強度。',
     bodyAreaLabel: '選擇身體部位',
     stepLabel: '第 {current}／{total} 步',
+    browseExercises: '先看動作',
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
     keepSelectedArea: '維持「{bodyArea}」',

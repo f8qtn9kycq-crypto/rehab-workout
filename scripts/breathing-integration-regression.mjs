@@ -152,14 +152,14 @@ assert.match(logsPage, /observedOn: record.date/);
 
 assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);
 
-const el = Object.fromEntries(['#pain-before-value', '#gate-message', '#start'].map(id => [id, {}]));
+const el = Object.fromEntries(['#pain-before-value', '#gate-message', '#start', '#pain-after-value', '#after-warning', '#save'].map(id => [id, {}]));
 const sliderRuntime = vm.createContext({
   $: id => el[id], draft: null, plannedMove: null, preflightDraftIntent: null,
   before: null, flags: null, fit: false, view: 'today',
   draftIntent: () => null, render: () => {}, window: { scrollTo() {} }, main: { focus() {} },
 });
 for (const [name, next] of [
-  ['preflightPainPicker', 'redFlags'], ['gate', 'currentQueue'], ['enterPreflight', 'beginSession'],
+  ['painSlider', 'redFlags'], ['afterWarning', 'history'], ['gate', 'currentQueue'], ['enterPreflight', 'beginSession'],
 ]) {
   vm.runInContext(app.slice(app.indexOf(`function ${name}(`), app.indexOf(`function ${next}(`)), sliderRuntime);
 }
@@ -195,3 +195,17 @@ assert.equal(sliderCall('canStart()'), false, 'higher pain still blocks resume')
 sliderCall('updatePreflightPain({ valueAsNumber: 0, setAttribute() {} })');
 assert.equal(sliderCall('canStart()'), true);
 console.log('呼吸開始前滑桿：預設 0、必要確認、疼痛界線、警訊、重新進入與續練防護通過。');
+
+assert.match(app, /session.stopReason=reason;after=0;persistDraft\(\)/);
+sliderCall("view='finish'; session={painBefore:1}; after=0; afterWarning()");
+assert.match(sliderCall("painSlider('after',after)"), /0 分｜完全不痛/);
+assert.equal(el['#save'].disabled,false,'visibly default zero can be saved without a second input');
+for(const value of [0,4,6,10]){
+  sliderCall(`updatePainSlider({valueAsNumber:${value},setAttribute(){}},'after')`);
+  assert.equal(sliderRuntime.after,value);
+  assert.equal(el['#save'].disabled,false);
+  assert.equal(Boolean(el['#after-warning'].textContent),value>1);
+}
+assert.match(app,/painSlider\('after',after\)/);
+assert.match(app,/painPicker\('symptom',null\)/);
+console.log('呼吸結束後滑桿：可見預設 0、警示、高分與儲存動作通過。');

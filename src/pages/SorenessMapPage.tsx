@@ -14,7 +14,7 @@ import { recentSorenessEntries } from '../utils/sorenessHistory';
 import { linkedBreathingId } from '../utils/bodyResponseRecords';
 export function BreathingSorenessPanel() {
   const { hash } = useLocation();
-  const { language } = useI18n();
+  const { t } = useI18n();
   const id = new URLSearchParams(hash.slice(1)).get('record');
   let embedded = false;
   try {
@@ -27,7 +27,7 @@ export function BreathingSorenessPanel() {
     return () => document.body.classList.remove('inline-breathing-response');
   }, []);
   const record = embedded && id && /^[A-Za-z0-9._-]{1,160}$/.test(id) ? readBreathingLogs().logs.find(log => log.id === id) : undefined;
-  if (!record) return <div data-inline-breathing-panel className="flow-root p-2" role="alert">{language === 'en' ? 'This breathing record is not available here.' : '無法在此開啟這筆呼吸紀錄。'}</div>;
+  if (!record) return <div data-inline-breathing-panel className="flow-root p-2" role="alert">{t('bodyResponses.breathingRecordUnavailable')}</div>;
   return <SorenessMapPage key={record.id} breathingRecord={record} />;
 }
 
@@ -108,7 +108,7 @@ export default function SorenessMapPage({ breathingRecord }: { breathingRecord?:
     {context?.label && <p className="rounded-md bg-calm-50 p-3 font-bold text-calm-800">{t('soreness.linkedContext', { label: context.label })}</p>}
     <p className="rounded-md border border-amber-300 bg-amber-50 p-4 leading-7">{t('soreness.redFlags')}</p>
     {storageError && <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-md border border-red-300 bg-red-50 p-4">{t(`soreness.errors.${storageError}`)}</p>}
-    {saved ? <section className="card space-y-3 p-4"><h2 role="status" className="text-xl font-bold">{t('soreness.saved')}</h2>{breathingRecord && <p>{language === 'en' ? 'Also visible in Rehab‑Workout Records on this browser.' : '同一筆也能在這個瀏覽器的復健主站紀錄查看。'}</p>}<button type="button" className="focus-ring rounded-md bg-calm-700 px-4 text-white" onClick={() => { setRegions([]); setActive(undefined); setSaved(false); submitLock.current = false; entryId.current = undefined; createdAt.current = undefined; }}>{t('soreness.newEntry')}</button></section> : <>
+    {saved ? <section className="card space-y-3 p-4"><h2 role="status" className="text-xl font-bold">{t('soreness.saved')}</h2>{breathingRecord && <p>{t('bodyResponses.breathingRecordAlsoVisible')}</p>}<button type="button" className="focus-ring rounded-md bg-calm-700 px-4 text-white" onClick={() => { setRegions([]); setActive(undefined); setSaved(false); submitLock.current = false; entryId.current = undefined; createdAt.current = undefined; }}>{t('soreness.newEntry')}</button></section> : <>
       <label className="block font-bold">{t('soreness.date')}<input ref={dateInput} type="date" defaultValue={initialObservationDate(observedOn)} max={localSorenessDate()} className="focus-ring mt-2 block min-h-11 max-w-full rounded-md border bg-white p-2" /></label>
       <div ref={mapSection} tabIndex={-1} className="card p-4"><AnatomicalBodyMap selected={regions} activeKey={active} onSelect={select} /></div>
       <div className="flex flex-wrap gap-2" aria-label={t('soreness.selected')}>{regions.map(r => <button key={regionKey(r)} type="button" aria-pressed={active === regionKey(r)} className={`focus-ring min-h-11 rounded-md border p-2 ${sorenessTone(r.severity).classes} ${active === regionKey(r) ? 'ring-2 ring-ink ring-offset-2' : ''}`} onClick={() => setActive(regionKey(r))}>{sorenessPositionLabel(r, t)} · {r.severity ?? t('soreness.unknown')}</button>)}</div>

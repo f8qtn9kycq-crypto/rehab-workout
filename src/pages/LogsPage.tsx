@@ -252,7 +252,7 @@ export default function LogsPage() {
                     const count = (record.log.counts as unknown[])[index];
                     if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > 999) return null;
                     return <li key={index}>{breathingMoveTitle(item.move, language)}：{count}{item.target === null ? '' : ` / ${item.target}`}
-                      {Array.isArray(record.log.skipped) && record.log.skipped[index] === true ? (language === 'en' ? ' (skipped)' : '（跳過）') : ''}
+                      {Array.isArray(record.log.skipped) && record.log.skipped[index] === true ? t('bodyResponses.breathingMoveSkipped') : ''}
                     </li>;
                   })}
                 </ul> : null}

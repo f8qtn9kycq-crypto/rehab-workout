@@ -306,7 +306,7 @@ export default {
     sources: { soreness: '詳細位置', training: '引導訓練後', manual: '補記訓練後', breathing: '呼吸練習後' },
     score: '{score} / 10', details: '查看或新增詳細位置', breathingStorageError: '呼吸練習紀錄格式異常，原始資料已保留；目前不顯示或覆寫。',
   },
-  weeklySchedule: { edit: '編輯每週日期安排', explanation: '日期安排決定預計哪天訓練；下方的常用組合保存動作順序。儲存組合不會指定日期，也不會直接開始訓練。' },
+  weeklySchedule: { nextTitle: '本週接下來的安排', nextEmpty: '本週沒有後續安排。', edit: '編輯每週日期安排', explanation: '日期安排決定預計哪天訓練；下方的常用組合保存動作順序。儲存組合不會指定日期，也不會直接開始訓練。' },
   homePlans: { title: '我的計畫', empty: '尚未建立計畫。先收藏喜歡的動作，再安排順序。', count: '{count} 個動作', all: '查看全部', create: '建立計畫', fromFavorites: '從收藏建立計畫', favorites: '★ 收藏 · {count} 個動作', find: '到動作庫挑選並收藏', progress: '本週進度', back: '回 Today 查看計畫', },
 
   favorites: {
@@ -702,8 +702,6 @@ export default {
     subtitle: '這不是診斷，只幫你選擇今天較合適的訓練強度。',
     bodyAreaLabel: '選擇身體部位',
     stepLabel: '第 {current}／{total} 步',
-    conditionStep: '今天狀況',
-    settingsStep: '訓練設定',
     browseExercises: '先看動作',
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
@@ -725,7 +723,7 @@ export default {
     recoveryMode: '恢復模式',
     beginnerPlan: '初學者計畫',
     standardPlan: '標準計畫',
-    saveAndChoose: '儲存並查看建議動作',
+    saveAndChoose: '儲存評估並查看動作',
     saveNotice: '評估資料會保存在這台裝置的瀏覽器，可到「紀錄」清除。共用裝置請留意。',
   },
   safety: {

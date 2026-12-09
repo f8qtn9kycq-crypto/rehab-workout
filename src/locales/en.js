@@ -362,6 +362,13 @@ export default {
     }
   },
   movementArt: {
+    sitToStand: {
+      group: 'Sit-to-stand illustrations',
+      seated: 'Seated',
+      standing: 'Standing',
+      seatedAlt: 'Seated near the front of the chair with one hand visible on the thigh',
+      standingAlt: 'Standing in front of the same chair',
+    },
     hold: 'Hold',
     scapular: { start: 'Relax shoulders', finish: 'Draw shoulder blades back' },
     clam: { start: 'Knees together', finish: 'Open upper knee' },

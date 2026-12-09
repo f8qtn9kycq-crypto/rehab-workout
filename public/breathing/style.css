@@ -87,3 +87,11 @@
 
 .guide-page-heading.page-heading{margin-bottom:12px}
 .guide-page-heading.page-heading h1{font-size:1.55rem;margin:0}
+@media(max-width:760px){
+ .guide-grid>.guide-card:first-child{position:relative}
+ .guide-grid>.guide-card:first-child>.guide-number{position:absolute;inset-block-start:20px;inset-inline-end:16px;font-size:.9rem}
+ .guide-grid>.guide-card:first-child>div:last-child>.eyebrow{display:block;padding-inline-end:2.2rem}
+ .guide-grid>.guide-card:first-child .diagram{margin-top:12px}
+ .guide-grid>.guide-card:first-child .diagram-summary{margin-top:6px}
+ .guide-grid>.guide-card:first-child .diagram-frames{margin-top:8px}
+}

@@ -9,6 +9,7 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import ExerciseDetailModal from '../components/ExerciseDetailModal';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
+import SitToStandDetailArt from '../components/SitToStandDetailArt';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
@@ -83,7 +84,7 @@ export default function ExerciseDetailPage() {
         </div>
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
-            <WorkoutMovementArt id={exercise.id} loading="eager" />
+            {exercise.id === 'hip-sit-to-stand' ? <SitToStandDetailArt /> : <WorkoutMovementArt id={exercise.id} loading="eager" />}
           </div>
         )}
         <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />

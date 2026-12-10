@@ -11,6 +11,38 @@ async function load(entry) {
 
 const app = fs.readFileSync('public/breathing/app.js', 'utf8');
 const html = fs.readFileSync('public/breathing/index.html', 'utf8');
+// #299 NAV-01/02: only blocked guidance changes, not the guard or data.
+const navSource = app.slice(app.indexOf('function nav(tab)'), app.indexOf('function updateNav()'));
+assert.match(navSource, /role="status" tabindex="-1"/);
+assert.match(app.slice(app.indexOf('function sessionPage()')), /\$\{blockedNavNotice\}<div class="session-top">/);
+assert.match(app.slice(app.indexOf('function finishPage()')), /\$\{blockedNavNotice\}<button id="save"/);
+for (const [view, active, after, expectedNotice] of [
+  ['preflight', false, null, null],
+  ['session', true, null, '要切頁，請先按「結束並記錄」。'],
+  ['finish', true, null, '要切頁，請先選擇結束後疼痛分數，再按「儲存今天的紀錄」。'],
+  ['finish', true, 0, '要切頁，請先按「儲存今天的紀錄」。'],
+  ['finish', true, 5, '要切頁，請先按「儲存今天的紀錄」。'],
+  ['history', false, 0, null],
+]) {
+  const focus = [];
+  const draft = active ? Object.freeze({id: 'synthetic'}) : null;
+  const notice = {textContent: '', focus: () => focus.push('notice')};
+  const error = {textContent: 'Existing save error'};
+  const context = vm.createContext({
+    view, session: draft, after,
+    $: selector => ({'#blocked-nav-notice': notice, '#save-error': error})[selector],
+    render: () => focus.push('render'), window: {scrollTo: () => focus.push('scroll')},
+    main: {focus: () => focus.push('main')},
+  });
+  vm.runInContext(navSource + "\nnav('guide');", context);
+  assert.equal(context.view, expectedNotice ? view : 'guide');
+  assert.equal(notice.textContent, expectedNotice ?? '');
+  assert.deepEqual(focus, expectedNotice ? ['notice'] : ['render', 'scroll', 'main']);
+  assert.equal(context.after, after);
+  assert.equal(context.session, draft);
+  assert.equal(error.textContent, 'Existing save error');
+}
+
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);

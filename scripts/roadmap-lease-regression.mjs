@@ -29,6 +29,11 @@ async function fixtures(){
   check(race.filter(x=>x.ok).length===1&&race.filter(x=>x.reason==="claim-conflict").length===1);
   check((await transact({read:async()=>{throw Error("API fail")}},claim,1000)).reason==="unknown-store");
   check((await transact({read:async()=>({version:"1",state:empty}),compareAndSwap:async()=>{throw Error("lost response")}},claim,1000)).reason==="unknown-store");
+  for(const response of [undefined,null,0,"true"]){
+    let committed=empty;
+    const ambiguous={read:async()=>({version:"1",state:committed}),compareAndSwap:async(v,next)=>{committed=next;return response;}};
+    check((await transact(ambiguous,claim,1000)).reason==="unknown-store"&&committed.fence===1);
+  }
   return n;
 }
 console.log('Lease fixtures passed:', await fixtures());

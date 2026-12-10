@@ -38,7 +38,7 @@ async function transact(store,cmd,now){
     const result=transition(snapshot.state,cmd,now);
     if(!result.ok)return result;
     const applied=await store.compareAndSwap(snapshot.version,result.next);
-    return applied===true?{ok:true,state:result.next}:{ok:false,reason:"claim-conflict"};
+    return applied===true?{ok:true,state:result.next}:{ok:false,reason:applied===false?"claim-conflict":"unknown-store"};
   }catch{return {ok:false,reason:"unknown-store"};}
 }
 

@@ -11,6 +11,54 @@ async function load(entry) {
 
 const app = fs.readFileSync('public/breathing/app.js', 'utf8');
 const html = fs.readFileSync('public/breathing/index.html', 'utf8');
+// #329 keeps the warning non-modal and uses confirmation only for explicit exit.
+const navSource = app.slice(app.indexOf('const rehabHome='), app.indexOf('function updateNav()'));
+assert.match(html, /id="blocked-nav-message" role="status" tabindex="-1"/);
+assert.match(html, /<dialog id="rehab-exit-dialog"/);
+assert.equal((html.match(/class="rehab-home"/g) ?? []).length, 1);
+const css = fs.readFileSync('public/breathing/style.css', 'utf8');
+assert.match(css, /35%\); pointer-events: none/);
+assert.match(css, /width: min\(90vw, 420px\); min-height: 112px/);
+assert.match(css, /text-align: center/);
+for (const [view, active, after] of [['preflight', false, null],['session', true, null],['finish', true, 0],['finish', true, 5],['history', false, 0]]) {
+  const focus = [], routes = [];
+  const session = active ? Object.freeze({ id: 'synthetic' }) : null;
+  const element = () => ({ hidden: true, textContent: '', isConnected: true, events: {},
+    classList: { add() {}, remove() {} }, focus: () => focus.push('control'), getBoundingClientRect: () => ({top: 0, bottom: 40}),
+    addEventListener(type, fn) { this.events[type] = fn; }, contains: () => false });
+  const selectors = Object.fromEntries(['a.rehab-home','#blocked-nav-notice','#blocked-nav-message','#rehab-exit-dialog','#rehab-exit-stay','#rehab-exit-message','#rehab-exit-confirm','#blocked-nav-close'].map(selector => [selector,element()]));
+  const home = selectors['a.rehab-home'], notice = selectors['#blocked-nav-notice'], dialog = selectors['#rehab-exit-dialog'];
+  home.href = 'https://example.test/';
+  dialog.open = false; dialog.showModal = () => { dialog.open = true; }; dialog.close = () => { dialog.open = false; };
+  const document = element(); document.querySelector = () => dialog.open ? dialog : null;
+  const context = vm.createContext({ view, session, after, $: key => selectors[key], document, trigger: element(),
+    render: () => focus.push('render'), main: element(),
+    window: {innerHeight: 664, addEventListener() {},scrollTo() {},location:{assign: value => routes.push(value)}} });
+  vm.runInContext(navSource+"\nnav('guide',trigger,true);", context);
+  assert.equal(context.view, active ? view : 'guide');
+  assert.equal(notice.hidden, !active);
+  if (active) {
+    assert.match(selectors['#blocked-nav-message'].textContent, view==='session' ? /先結束/ : /先儲存/);
+    document.events.keydown({key:'Escape',preventDefault() {}});
+    assert.equal(notice.hidden,true);
+    vm.runInContext("nav('guide',trigger);",context);
+    document.events.click({target:{}});
+    assert.equal(notice.hidden,true);
+    let prevented=false;
+    home.events.click({preventDefault() { prevented=true; }});
+    assert.equal(prevented,true); assert.equal(dialog.open,true); assert.deepEqual(routes,[]);
+    selectors['#rehab-exit-stay'].events.click();
+    assert.equal(dialog.open,false);
+    home.events.click({preventDefault() {}});
+    selectors['#rehab-exit-confirm'].events.click();
+    assert.deepEqual(routes,[home.href]);
+  } else {
+    home.events.click({preventDefault() { assert.fail('ordinary link was blocked'); }});
+    assert.equal(dialog.open,false);
+  }
+  assert.equal(context.session,session); assert.equal(context.after,after);
+}
+
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);

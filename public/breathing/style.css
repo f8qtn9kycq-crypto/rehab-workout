@@ -95,3 +95,31 @@
  .guide-grid>.guide-card:first-child .diagram-summary{margin-top:6px}
  .guide-grid>.guide-card:first-child .diagram-frames{margin-top:8px}
 }
+
+/* A visual scrim only: the warning is not a modal and links stay operable. */
+body:has(#blocked-nav-notice:not([hidden]))::after {
+  content: ""; position: fixed; inset: 0; z-index: 10;
+  background: rgb(42 43 45 / 35%); pointer-events: none;
+}
+#blocked-nav-notice {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 11;
+  width: min(90vw, 420px); min-height: 112px; max-height: calc(100dvh - 32px);
+  overflow: auto; display: grid; align-items: center; padding: 18px 48px;
+  background: #fff0f0; border: 2px solid #ba514d; border-radius: 14px;
+  color: #832a26; box-shadow: 0 10px 26px #832a262b;
+}
+#blocked-nav-notice[hidden] { display: none; }
+#blocked-nav-message {
+  margin: 0; font-size: .96rem; font-weight: 750; line-height: 1.35;
+  text-align: center; overflow-wrap: anywhere;
+}
+#blocked-nav-close {
+  position: absolute; top: 4px; right: 4px; min-width: 44px; min-height: 44px;
+  border: 0; background: transparent; color: inherit; padding: 0; font-size: 1.25rem;
+}
+.rehab-home.is-notice-pinned {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); right: 12px; z-index: 12;
+  background: #fff; color: #214d45; border: 1px solid #c6d3c6;
+  border-radius: 10px; padding: 6px 11px;
+}
+#rehab-exit-dialog { max-width: min(410px, calc(100% - 24px)); }

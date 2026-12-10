@@ -95,3 +95,10 @@
  .guide-grid>.guide-card:first-child .diagram-summary{margin-top:6px}
  .guide-grid>.guide-card:first-child .diagram-frames{margin-top:8px}
 }
+
+/* Checkout actions stay together above the existing mobile navigation. */
+.checkout-record-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.checkout-record-actions button{min-height:44px;padding-inline:8px}
+@media(max-width:760px){
+ .checkout-record-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2;padding-block:6px;background:var(--paper)}
+}

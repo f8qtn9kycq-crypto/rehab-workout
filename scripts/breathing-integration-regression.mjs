@@ -15,7 +15,7 @@ const html = fs.readFileSync('public/breathing/index.html', 'utf8');
 const navSource = app.slice(app.indexOf('function nav(tab)'), app.indexOf('function updateNav()'));
 assert.match(navSource, /role="status" tabindex="-1"/);
 assert.match(app.slice(app.indexOf('function sessionPage()')), /\$\{blockedNavNotice\}<div class="session-top">/);
-assert.match(app.slice(app.indexOf('function finishPage()')), /\$\{blockedNavNotice\}<button id="save"/);
+assert.match(app.slice(app.indexOf('function finishPage()')), /\$\{blockedNavNotice\}<div class="checkout-record-actions"><button id="save"/);
 for (const [view, active, after, expectedNotice] of [
   ['preflight', false, null, null],
   ['session', true, null, '要切頁，請先按「結束並記錄」。'],
@@ -41,6 +41,51 @@ for (const [view, active, after, expectedNotice] of [
   assert.equal(context.after, after);
   assert.equal(context.session, draft);
   assert.equal(error.textContent, 'Existing save error');
+}
+
+// #306: skip is a checkout-only explicit discard; storage access is draft-only.
+const discardSource = app.slice(app.indexOf('function discardRecord()'), app.indexOf('function showVideo('));
+assert.match(app.slice(app.indexOf('function finishPage()'), app.indexOf('function afterWarning()')), /id="skip-record"[\s\S]*id="cancel-discard-record" autofocus[\s\S]*id="confirm-discard-record"/);
+assert.doesNotMatch(app.slice(app.indexOf('function sessionPage()'), app.indexOf('function finishPage()')), /id="skip-record"/);
+const aDraft = {id: 'current', kind: 'practice', paused: true};
+const aRaw = JSON.stringify(aDraft);
+for (const fixture of [
+  {view:'finish', open:true, locked:true, stored:aRaw, success:true, removed:true},
+  {view:'finish', open:true, locked:true, stored:null, success:true, removed:false},
+  {view:'finish', open:true, locked:true, stored:JSON.stringify({...aDraft,kind:'rest'}), draft:{...aDraft,kind:'rest'}, success:true, removed:true},
+  {view:'session', open:true, locked:true, stored:aRaw, success:false},
+  {view:'finish', open:false, locked:true, stored:aRaw, success:false},
+  {view:'finish', open:true, locked:false, stored:aRaw, success:false, message:/無法確認/},
+  {view:'finish', open:true, locked:true, stored:JSON.stringify({...aDraft,id:'newer'}), success:false, message:/暫存已變更/},
+  {view:'finish', open:true, locked:true, stored:JSON.stringify({...aDraft,counts:[99]}), success:false, message:/暫存已變更/},
+  {view:'finish', open:true, locked:true, stored:'not JSON', success:false, message:/暫存已變更/},
+  {view:'finish', open:true, locked:true, stored:aRaw, failure:true, success:false, message:/無法清除/},
+]) {
+  const log = [];
+  const storedHistory = '[{"id":"earlier"}]';
+  const records = new Map([['history',storedHistory],['draft',fixture.stored]]);
+  const dialog = {open:fixture.open,close:()=>{dialog.open=false;log.push('close');}};
+  const error = {textContent:''};
+  const original = fixture.draft ?? aDraft;
+  const context = vm.createContext({
+    view:fixture.view, session:original, draft:original, after:0, plannedMove:4, preflightDraftIntent:'same',
+    releaseSessionLock:fixture.locked ? ()=>log.push('unlock') : null, DRAFT:'draft',
+    $: id => ({'#discard-record-dialog':dialog,'#discard-record-error':error})[id],
+    localStorage:{
+      getItem(key){assert.equal(key,'draft');return records.get(key);},
+      removeItem(key){assert.equal(key,'draft');if(fixture.failure)throw Error('storage blocked');log.push('remove');records.delete(key);},
+    },
+    nav: view=>log.push(view), notify: ()=>log.push('notify'),
+  });
+  vm.runInContext(discardSource + "\n discardRecord(); discardRecord();",context);
+  assert.equal(records.get('history'),storedHistory);
+  assert.equal(context.session,fixture.success?null:original);
+  assert.equal(records.has('draft'),!fixture.removed);
+  assert.equal(log.filter(x=>x==='today').length,fixture.success?1:0);
+  assert.equal(log.filter(x=>x==='unlock').length,fixture.success?1:0);
+  assert.equal(log.includes('remove'),Boolean(fixture.removed));
+  if(fixture.message)assert.match(error.textContent,fixture.message);
+  if(!fixture.removed)assert.equal(records.get('draft'),fixture.stored);
 }
 
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');

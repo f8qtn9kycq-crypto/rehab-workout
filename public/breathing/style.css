@@ -123,3 +123,8 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
   border-radius: 10px; padding: 6px 11px;
 }
 #rehab-exit-dialog { max-width: min(410px, calc(100% - 24px)); }
+
+/* Keep the existing check-in safety content scannable without changing the gate. */
+.preflight-flag-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .7rem;margin:.5rem 0 .75rem;padding-inline-start:1.1rem;overflow-wrap:anywhere}
+#preflight-warning-actions{scroll-margin-block:1rem}
+#preflight-warning-actions .blocked{margin:.65rem 0 .1rem}

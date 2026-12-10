@@ -23,23 +23,29 @@ function useExtraMapHeight(enabled: boolean, topicRef: RefObject<HTMLElement | n
   useEffect(() => {
     if (!enabled) return;
     const topics = topicRef.current;
-    const title = topics?.parentElement?.querySelector('h1');
+    const page = topics?.parentElement;
+    const title = page?.querySelector('h1');
     const shortcutsRow = topics?.querySelector('[data-testid="exercise-topic-shortcuts"]');
     const utilityRow = topics?.querySelector('[data-testid="exercise-topic-utilities"]');
-    if (!title || !shortcutsRow || !utilityRow) return;
+    if (!page || !title || !shortcutsRow || !utilityRow) return;
     const viewport = window.visualViewport;
     const bottomNav = document.querySelector('.mobile-bottom-nav');
     const update = () => {
+      if (bottomNav && window.innerWidth <= 768) {
+        page.style.setProperty('--exercise-topic-nav-offset', `${bottomNav.getBoundingClientRect().height}px`);
+      } else {
+        page.style.removeProperty('--exercise-topic-nav-offset');
+      }
       const screen = viewport?.height ?? window.innerHeight;
       const visibleTop = Math.min(screen, bottomNav?.getBoundingClientRect().top ?? screen);
       const baseBottom = title.getBoundingClientRect().bottom + window.scrollY
         + shortcutsRow.getBoundingClientRect().height + mapSizes.c.height + utilityRow.getBoundingClientRect().height
         + 12; // Minimum 4px gaps between the four page rows, before distributing spare space.
-      // Reserve 8px for spacing. On iPhone-size screens with a bottom safe area,
-      // let the art give back a little height before the utility row gets covered.
-      const available = Math.floor(visibleTop - baseBottom - 8);
+      // On short safe-area screens, reserve room for the utility row before
+      // growing the illustration. Keep the 44px targets unchanged.
       const hasBottomInset = bottomNav && Number.parseFloat(getComputedStyle(bottomNav).paddingBottom) > 0;
-      const minimum = window.innerWidth >= 390 && hasBottomInset ? -56 : 0;
+      const available = Math.floor(visibleTop - baseBottom - (hasBottomInset ? 24 : 8));
+      const minimum = hasBottomInset ? -88 : 0;
       setExtra(window.innerWidth <= 768 && (viewport?.scale ?? 1) === 1
         ? Math.max(minimum, Math.min(maxCGrowth, available)) : 0);
     };
@@ -50,6 +56,7 @@ function useExtraMapHeight(enabled: boolean, topicRef: RefObject<HTMLElement | n
     window.addEventListener('resize', update);
     viewport?.addEventListener('resize', update);
     return () => {
+      page.style.removeProperty('--exercise-topic-nav-offset');
       resize?.disconnect();
       window.removeEventListener('resize', update);
       viewport?.removeEventListener('resize', update);
@@ -176,7 +183,7 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-1" data-testid="exercise-topic-utilities">
+      <div className="exercise-topic-utilities grid grid-cols-3 gap-1" data-testid="exercise-topic-utilities">
         <Link to="/exercises?mode=recommended" className={utilityClass}><CalendarCheck size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.todayShort')}</span></Link>
         <Link ref={searchLinkRef} to={`/exercises?${searchView}`} className={utilityClass}><Search size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.searchShort')}</span></Link>
         <Link to="/exercises?mode=all&bodyArea=all&favorites=1" className={utilityClass}><Star size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.favoritesShort')}</span></Link>

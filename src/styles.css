@@ -169,15 +169,19 @@ button,
   .page.exercise-topic-page {
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - var(--mobile-bottom-nav-offset));
-    min-height: calc(100dvh - var(--mobile-bottom-nav-offset));
-    margin-bottom: var(--mobile-bottom-nav-offset);
+    min-height: calc(100vh - var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)));
+    min-height: calc(100dvh - var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)));
+    margin-bottom: var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset));
     padding-bottom: 0;
   }
 
   .exercise-topic-layout {
     flex: 1 0 auto;
     justify-content: space-evenly;
+  }
+
+  .exercise-topic-utilities a {
+    scroll-margin-bottom: calc(var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)) + 8px);
   }
 
   /* Clear the centered shortcuts while keeping the language targets full size. */

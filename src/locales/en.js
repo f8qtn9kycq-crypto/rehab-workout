@@ -202,6 +202,7 @@ export default {
 ,
     "legend": "Discomfort level colours",
     "colorHint": "Colours show recorded severity, not clearance to train. A bold outline marks the region being edited. Unrecorded regions remain unknown.",
+    "confirmZero": "Choose 0 (no discomfort)",
     "bands": {"unknown": "Unknown", "zero": "0", "mild": "1–3", "moderate": "4–5", "high": "6–10"},
 
     "title": "Body response log",
@@ -306,7 +307,7 @@ export default {
     sources: { soreness: 'Exact location', training: 'After guided training', manual: 'After logged training', breathing: 'After breathing practice' },
     score: '{score} / 10', details: 'View or add exact location', breathingStorageError: 'Breathing records are invalid. Original data was preserved and is not displayed or overwritten.',
   },
-  weeklySchedule: { edit: 'Edit weekly dates', explanation: 'Weekly dates set when you intend to train. Saved routines below keep exercises in your chosen order; saving a routine does not assign it to a date or start a workout.' },
+  weeklySchedule: { nextTitle: 'Next on this week’s schedule', nextEmpty: 'Nothing else is scheduled this week.', edit: 'Edit weekly dates', explanation: 'Weekly dates set when you intend to train. Saved routines below keep exercises in your chosen order; saving a routine does not assign it to a date or start a workout.' },
   homePlans: { title: 'My plans', empty: 'No plans yet. Bookmark exercises, then arrange them in a plan.', count: '{count} exercises', all: 'View all', create: 'Create a plan', fromFavorites: 'Create a plan from favorites', favorites: '★ Favorites · {count} exercises', find: 'Browse and bookmark exercises', progress: 'This week’s progress', back: 'View plans on Today', },
 
   favorites: {
@@ -709,6 +710,7 @@ export default {
     subtitle: 'This is not a diagnosis. It only helps choose a safer training level for today.',
     bodyAreaLabel: 'Choose a body area',
     stepLabel: 'Step {current} of {total}',
+    browseExercises: 'Browse exercises first',
     selectedAreaLabel: 'Today’s selected area',
     changeArea: 'Change area',
     keepSelectedArea: 'Keep {bodyArea}',
@@ -740,7 +742,10 @@ export default {
     blocked: 'You selected a condition that needs attention first. For safety, skip training today and consider consulting a physician or physical therapist.',
     ready: 'If none of these apply, begin with low intensity, slow speed, and controlled movement.',
     blockedCompact: 'Skip training today. Ask a doctor or physical therapist.',
+    saveWarnings: 'Save warning signs',
     blockedAction: 'View safety guidance',
+    readyCompact: 'Low intensity, slow and controlled.',
+    continueCompact: 'Continue',
     readyAction: 'Confirm and continue',
     selectRequired: 'Choose whether any of the above apply today.',
     noneOfAbove: 'None of the above',

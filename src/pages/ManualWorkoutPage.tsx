@@ -182,7 +182,7 @@ export default function ManualWorkoutPage() {
   }
 
   return <div className="page mx-auto max-w-2xl space-y-5">
-    <Link to="/logs" className="focus-ring inline-flex min-h-11 items-center text-calm-800 underline">{t('manualWorkout.back')}</Link>
+    <Link to="/logs" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('soreness.backToRecords')}</Link>
     <div><h1 className="text-3xl font-black text-ink">{t('manualWorkout.title')}</h1><p className="mt-2 leading-7 text-slate-600">{t('manualWorkout.hint')}</p></div>
     {source && <p role="status" className="rounded-md bg-calm-50 p-3">{t('manualWorkout.reuseSource', { date: source.date })}</p>}
     {invalidLibrarySelection && <p role="alert">{t('detail.recordingSelectionUnavailable')}</p>}
@@ -190,7 +190,6 @@ export default function ManualWorkoutPage() {
     {!resumed && !source && draftState.drafts.filter(d => d.date === localDate()).map(d => <Link key={d.id} className="focus-ring block min-h-11 font-bold text-calm-800 underline" to={`/logs/new?draft=${encodeURIComponent(d.id)}`} reloadDocument>{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
     {(draftState.error || missingResume) && <p role="alert">{t('manualWorkout.storageError')}</p>}
     <p role="status" className={saveStatus ? undefined : 'invisible'}>{t('manualWorkout.draftSaved')}</p>
-    <Link to="/logs" className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('manualWorkout.viewSaved')}</Link>
     <form onBlur={() => persist()} onSubmit={save} className="space-y-5">
       <label className="block font-bold">{t('manualWorkout.date')}<input className={control} type="date" required max={localDate()} value={date} onChange={event => setDate(event.target.value)} /></label>
       {exercises.map((exercise, index) => {

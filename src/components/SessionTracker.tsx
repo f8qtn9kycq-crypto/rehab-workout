@@ -257,7 +257,7 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
         <p id="session-exit-description" className="mt-3 text-slate-700">{t('session.exitConfirmCopy')}</p>
         {hasStartedExercise ? (
           <div className="mt-4 space-y-3">
-            <PainScale label={t('session.painAfter')} value={painAfter} onChange={setPainAfter} zeroLabel={t('session.confirmNoPain')} />
+            <PainScale usePainBands label={t('session.painAfter')} value={painAfter} onChange={setPainAfter} zeroLabel={t('session.confirmNoPain')} />
             {!hasPainValue(painAfter) ? (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
                 {t('session.exitPainAfterRequired')}
@@ -316,7 +316,7 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
         {exitDialog}
         <section className="card space-y-5 p-4">
           <h1 className="text-2xl font-bold text-ink">{exercise.title}</h1>
-          <PainScale label={t('session.painBefore')} value={painBefore} onChange={setPainBefore} zeroLabel={t('session.confirmNoPain')} />
+          <PainScale usePainBands label={t('session.painBefore')} value={painBefore} onChange={setPainBefore} zeroLabel={t('session.confirmNoPain')} />
           {!hasPainValue(painBefore) ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
               {t('session.painRequiredBefore')}
@@ -410,7 +410,7 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
             <h1 className="text-2xl font-bold text-ink">{t('session.finishTitle')}</h1>
           </div>
           <ExerciseIdentityVisual exercise={exercise} />
-          <PainScale label={t('session.painAfter')} value={painAfter} onChange={setPainAfter} zeroLabel={t('session.confirmNoPain')} />
+          <PainScale usePainBands label={t('session.painAfter')} value={painAfter} onChange={setPainAfter} zeroLabel={t('session.confirmNoPain')} />
           {!hasPainValue(painAfter) ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">
               {t('session.painRequiredAfter')}

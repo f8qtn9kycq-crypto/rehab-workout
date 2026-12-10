@@ -710,6 +710,7 @@ export default {
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
     keepSelectedArea: '維持「{bodyArea}」',
+    leaveForAllExercises: '離開評估，瀏覽所有練習',
     conditionTitle: '今天這個部位感覺如何？',
     continueToSettings: '繼續設定今天訓練',
     settingsTitle: '設定今天的訓練',

@@ -710,6 +710,7 @@ export default {
     selectedAreaLabel: 'Today’s selected area',
     changeArea: 'Change area',
     keepSelectedArea: 'Keep {bodyArea}',
+    leaveForAllExercises: 'Leave assessment and browse all exercises',
     conditionTitle: 'How does this area feel today?',
     continueToSettings: 'Continue to training settings',
     settingsTitle: 'Set up today’s training',

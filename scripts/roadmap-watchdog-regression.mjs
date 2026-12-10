@@ -36,6 +36,15 @@ for (const p of [undefined, { ...production, revision: 'b'.repeat(40) }, { ...pr
   assert.equal(inspectRoadmap(snapshot([merged(p)])).productionCount, 0);
 }
 assert.equal(inspectRoadmap({ ...snapshot([merged(production)]), productionCoverage: 'unknown' }).productionCount, null);
+for (const [rows, workers, expectedState] of [
+  [[{ ...merged(production), blocked: true }], [], 'blocked'],
+  [[merged(production)], [worker], 'running'],
+  [[merged(production)], [{ ...worker, state: 'queued' }], 'queued'],
+]) {
+  const observed = inspectRoadmap(snapshot(rows, workers));
+  assert.equal(observed.tickets[0].state, expectedState);
+  assert.equal(observed.productionCount, 1, 'scheduling state cannot erase independent production evidence');
+}
 const bad = spawnSync(process.execPath, ['scripts/roadmap-watchdog.mjs'], { input: 'bad input', encoding: 'utf8' });
 assert.equal(bad.status, 1);
 assert.equal(JSON.parse(bad.stdout).candidate, null);

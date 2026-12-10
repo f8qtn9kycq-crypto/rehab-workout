@@ -7,6 +7,8 @@ const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128
 const issueKey = value => typeof value === 'string' && /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+#[1-9]\d*$/.test(value);
 const unknown = reason => ({ state: 'unknown', activeCount: null, productionCount: null, candidate: null, reason, tickets: [] });
 const status = (key, state) => ({ key, state });
+const productionVerified = row => sha(row.mergedRevision) && row.production?.revision === row.mergedRevision &&
+  row.production.ready === true && row.production.canonicalSmoke === 'pass';
 
 // Pure projection from trusted, normalized observations. Never a dispatcher or a merge gate.
 export function inspectRoadmap(snapshot) {
@@ -42,9 +44,7 @@ export function inspectRoadmap(snapshot) {
     if (row.closed === true || row.mergedRevision !== undefined) {
       if (row.mergedRevision === undefined) return status(key, 'closed');
       if (!sha(row.mergedRevision)) return status(key, 'unknown');
-      const p = row.production;
-      return status(key, p?.revision === row.mergedRevision && p.ready === true && p.canonicalSmoke === 'pass'
-        ? 'production-verified' : 'merged-unverified');
+      return status(key, productionVerified(row) ? 'production-verified' : 'merged-unverified');
     }
     if (row.openPr === true) return status(key, 'review');
     if (row.openPr !== false || row.closed !== false || row.blocked !== false ||
@@ -57,12 +57,8 @@ export function inspectRoadmap(snapshot) {
   });
   ready.sort((a, b) => priorityRank.get(a.priority) - priorityRank.get(b.priority) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const hasUnknown = tickets.some(ticket => ticket.state === 'unknown');
-  const distinctProduction = new Set();
-  tickets.forEach((ticket, i) => {
-    if (ticket.state === 'production-verified') {
-      distinctProduction.add(ticket.key.split('#')[0] + ':' + snapshot.tickets[i].mergedRevision);
-    }
-  });
+  const distinctProduction = new Set(snapshot.tickets.filter(productionVerified)
+    .map(row => row.key.split('#')[0] + ':' + row.mergedRevision));
   return {
     state: active.size ? 'occupied' : hasUnknown ? 'unknown' : ready.length ? 'ready-idle' : 'no-known-candidate',
     activeCount: running.size,

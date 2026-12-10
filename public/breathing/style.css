@@ -95,3 +95,5 @@
  .guide-grid>.guide-card:first-child .diagram-summary{margin-top:6px}
  .guide-grid>.guide-card:first-child .diagram-frames{margin-top:8px}
 }
+
+.breathing-response iframe{display:block;width:100%;height:0;border:0}

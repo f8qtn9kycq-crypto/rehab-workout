@@ -17,7 +17,13 @@ export type BodyResponseRecord =
   | (BodyResponseRecordFields & { source: 'soreness'; entry: LinkedSorenessEntry })
   | (BodyResponseRecordFields & { source: 'training'; log: TrainingLogEntry; painAfter: number; bodyArea: BodyArea })
   | (BodyResponseRecordFields & { source: 'manual'; workout: ManualWorkout; exercise: ManualExercise; exerciseIndex: number; painAfter: number; bodyArea?: BodyArea })
-  | (BodyResponseRecordFields & { source: 'breathing'; log: BreathingLogEntry; painAfter: number });
+  | (BodyResponseRecordFields & { source: 'breathing'; log: BreathingLogEntry; painAfter: number; observations: LinkedSorenessEntry[] });
+
+/** Join only explicit, stable breathing references. Orphan observations remain independent. */
+export function linkedBreathingId(entry: LinkedSorenessEntry): string | undefined {
+  const id = entry.context ? (entry.context.source === 'breathing' ? entry.context.linkedRecordId : undefined) : entry.linkedRecordId;
+  return typeof id === 'string' && /^breathing:[A-Za-z0-9._-]{1,160}$/.test(id) ? id : undefined;
+}
 
 function observationDate(value: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -34,9 +40,19 @@ export function buildBodyResponseRecords(
   breathingLogs: readonly BreathingLogEntry[] = [],
 ): BodyResponseRecord[] {
   const linkedIds = new Set(sorenessEntries.map(entry => entry.context?.manualExerciseLink ?? entry.context?.linkedRecordId ?? entry.linkedRecordId).filter((id): id is string => typeof id === 'string'));
-  const records: BodyResponseRecord[] = sorenessEntries.map(entry => ({
-    id: `soreness:${entry.id}`, source: 'soreness', date: entry.date, createdAt: entry.createdAt, entry,
-  }));
+  const breathingIds = new Set(breathingLogs.map(log => `breathing:${log.id}`));
+  const breathingObservations = new Map<string, LinkedSorenessEntry[]>();
+  const records: BodyResponseRecord[] = [];
+  for (const entry of sorenessEntries) {
+    const id = linkedBreathingId(entry);
+    if (id && breathingIds.has(id)) {
+      const observations = breathingObservations.get(id) ?? [];
+      observations.push(entry);
+      breathingObservations.set(id, observations);
+    } else {
+      records.push({ id: `soreness:${entry.id}`, source: 'soreness', date: entry.date, createdAt: entry.createdAt, entry });
+    }
+  }
   for (const log of logs) {
     const id = `training:${log.id}`;
     if (linkedIds.has(id) || typeof log.painAfter !== 'number' || !Number.isFinite(log.painAfter)) continue;
@@ -55,8 +71,7 @@ export function buildBodyResponseRecords(
   }
   for (const log of breathingLogs) {
     const id = `breathing:${log.id}`;
-    if (linkedIds.has(id)) continue;
-    records.push({ id, source: 'breathing', date: log.date, createdAt: log.endedAt, log, painAfter: log.painAfter });
+    records.push({ id, source: 'breathing', date: log.date, createdAt: log.endedAt, log, painAfter: log.painAfter, observations: breathingObservations.get(id) ?? [] });
   }
   return records.sort((a, b) => b.date.localeCompare(a.date)
     || (Date.parse(b.createdAt) - Date.parse(a.createdAt)));

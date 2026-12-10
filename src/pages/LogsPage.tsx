@@ -15,7 +15,7 @@ import { getLogs } from '../services/logService';
 import { readActivities } from '../services/activityStorage';
 import { readManualWorkouts } from '../services/manualWorkoutStorage';
 import { getSavedAssessment } from '../services/assessmentStorage';
-import { readSorenessEntries } from '../services/sorenessStorage';
+import { readSorenessEntries, SORENESS_KEY, SORENESS_V2_KEY } from '../services/sorenessStorage';
 import { clearRehabLocalData } from '../services/localStorageService';
 import { createOutcomeEntry, getOutcomeEntries, saveOutcomeEntry } from '../services/outcomeStorage';
 import type { BodyArea, OutcomeScore } from '../types/rehab';
@@ -27,7 +27,7 @@ import { getLocalizedExercise } from '../utils/localizedExercise';
 import RecordsPurposeEvidence from '../components/RecordsPurposeEvidence';
 import { buildBodyResponseRecords, type BodyResponseRecord } from '../utils/bodyResponseRecords';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
-import { breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
+import { breathingLogTitle, breathingMoveTitle, BREATHING_LOGS_KEY, readBreathingLogs } from '../services/breathingLogStorage';
 
 function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title: string; subtitle: string; icon: typeof Activity }) {
   return (
@@ -57,6 +57,20 @@ export default function LogsPage() {
   const [sorenessState, setSorenessState] = useState(readSorenessEntries);
   const [breathingState, setBreathingState] = useState(readBreathingLogs);
   const [draftState, setDraftState] = useState(readManualDrafts);
+  const [bodyResponseLimit, setBodyResponseLimit] = useState(10);
+  useEffect(() => {
+    function refresh(event: Event) {
+      const key = event.type === 'storage' ? (event as StorageEvent).key : null;
+      if (key === null || key === SORENESS_KEY || key === SORENESS_V2_KEY) setSorenessState(readSorenessEntries());
+      if (key === null || key === BREATHING_LOGS_KEY) setBreathingState(readBreathingLogs());
+    }
+    window.addEventListener('storage', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, []);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
   const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial'>('idle');
   const [purpose, setPurpose] = useState<RecordsPurposeFilter>('all');
@@ -226,14 +240,38 @@ export default function LogsPage() {
         {sorenessState.error && <p role="alert" className="card p-4 text-red-800">{t(`soreness.errors.${sorenessState.error}`)}</p>}
         {breathingState.error && <p role="alert" className="card p-4 text-red-800">{t('bodyResponses.breathingStorageError')}</p>}
         {bodyResponses.length ? <div className="space-y-3">
-          {bodyResponses.slice(0, 10).map(record => <article key={record.id} data-body-response-id={record.id} className="card space-y-2 p-4">
+          {bodyResponses.slice(0, bodyResponseLimit).map(record => <article key={record.id} data-body-response-id={record.id} className="card space-y-2 p-4">
             <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-calm-800"><span>{t(`bodyResponses.sources.${record.source}`)}</span><time dateTime={record.date}>{record.date}</time></p>
             <h3 className="text-lg font-black text-ink">{bodyResponseDetails(record)}</h3>
             {record.source === 'soreness'
               ? <ul className="space-y-1">{record.entry.regions.map(region => <li key={`${region.view ?? 'legacy'}:${region.regionId}:${region.side}`}>{sorenessPositionLabel(region, t)} · {t('bodyResponses.score', { score: region.severity })}</li>)}</ul>
-              : <p>{t('bodyResponses.score', { score: record.painAfter })}{'bodyArea' in record && record.bodyArea ? ` · ${t(`bodyAreas.${record.bodyArea}.label`)}` : ''}</p>}
+              : record.source === 'breathing' ? <>
+                <p>{t('session.painBefore')}：{record.log.painBefore ?? t('soreness.unknown')} → {t('session.painAfter')}：{record.painAfter}/10</p>
+                {record.log.kind === 'practice' && record.log.queue?.length && Array.isArray(record.log.counts) ? <ul className="space-y-1">
+                  {record.log.queue.map((item, index) => {
+                    const count = (record.log.counts as unknown[])[index];
+                    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0 || count > 999) return null;
+                    return <li key={index}>{breathingMoveTitle(item.move, language)}：{count}{item.target === null ? '' : ` / ${item.target}`}
+                      {Array.isArray(record.log.skipped) && record.log.skipped[index] === true ? t('bodyResponses.breathingMoveSkipped') : ''}
+                    </li>;
+                  })}
+                </ul> : null}
+                {typeof record.log.stopReason === 'string' && record.log.stopReason && <p>{record.log.stopReason.slice(0, 500)}</p>}
+                {typeof record.log.notes === 'string' && record.log.notes && <p className="whitespace-pre-wrap break-words">{record.log.notes.slice(0, 500)}</p>}
+                {record.observations.map(entry => <div key={entry.id} className="space-y-1 border-t border-slate-200 pt-2">
+                  <time dateTime={entry.date} className="block text-sm font-semibold text-slate-700">{entry.date}</time>
+                  <ul className="space-y-1">
+                    {entry.regions.map(region => <li key={`${region.view ?? 'legacy'}:${region.regionId}:${region.side}`}>
+                      {sorenessPositionLabel(region, t)} · {t('bodyResponses.score', { score: region.severity })}
+                      {region.symptoms.length ? ` · ${region.symptoms.map(symptom => t(`soreness.symptoms.${symptom}`)).join(' · ')}` : ''}
+                      {region.note && <p className="whitespace-pre-wrap break-words">{region.note}</p>}
+                    </li>)}
+                  </ul>
+                </div>)}
+              </> : <p>{t('bodyResponses.score', { score: record.painAfter })}{'bodyArea' in record && record.bodyArea ? ` · ${t(`bodyAreas.${record.bodyArea}.label`)}` : ''}</p>}
             <Link to={bodyResponseLink(record)} className="focus-ring inline-flex min-h-11 items-center font-bold text-calm-800 underline">{t('bodyResponses.details')}</Link>
           </article>)}
+          {bodyResponses.length > bodyResponseLimit && <button type="button" className="focus-ring min-h-11 rounded-md border px-4" onClick={() => setBodyResponseLimit(limit => limit + 10)}>{t('soreness.showMore')}</button>}
         </div> : <p className="card p-4 text-slate-600">{t('bodyResponses.empty')}</p>}
       </section>
 

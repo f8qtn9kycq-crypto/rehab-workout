@@ -709,6 +709,7 @@ export default {
     browseExercises: '先看動作',
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
+    areaRequired: '先選今天要評估的部位。',
     keepSelectedArea: '維持「{bodyArea}」',
     conditionTitle: '今天這個部位感覺如何？',
     continueToSettings: '繼續設定今天訓練',

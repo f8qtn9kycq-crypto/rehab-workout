@@ -709,6 +709,7 @@ export default {
     browseExercises: 'Browse exercises first',
     selectedAreaLabel: 'Today’s selected area',
     changeArea: 'Change area',
+    areaRequired: 'Choose the body area you want to assess today.',
     keepSelectedArea: 'Keep {bodyArea}',
     conditionTitle: 'How does this area feel today?',
     continueToSettings: 'Continue to training settings',

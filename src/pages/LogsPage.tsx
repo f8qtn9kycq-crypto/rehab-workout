@@ -58,7 +58,7 @@ export default function LogsPage() {
   const [breathingState, setBreathingState] = useState(readBreathingLogs);
   const [draftState, setDraftState] = useState(readManualDrafts);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
-  const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial'>('idle');
+  const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial' | 'busy' | 'unavailable'>('idle');
   const [purpose, setPurpose] = useState<RecordsPurposeFilter>('all');
   const [bodyArea, setBodyArea] = useState<BodyArea | 'all'>('all');
   const summary = useMemo(() => buildWeeklyProgressSummary(logs, outcomes), [logs, outcomes]);
@@ -125,10 +125,18 @@ export default function LogsPage() {
     setClearStatus('idle');
   }
 
-  function clearLocalData(): void {
+  async function clearLocalData(): Promise<void> {
     if (!window.confirm(t('logs.clearLocalDataConfirm'))) return;
-
-    const result = clearRehabLocalData();
+    if (!navigator.locks?.request) { setClearStatus('unavailable'); return; }
+    let result: ReturnType<typeof clearRehabLocalData> | null;
+    try {
+      result = await navigator.locks.request('cyfit-daily-active-session', { ifAvailable: true },
+        lock => lock ? clearRehabLocalData() : null);
+    } catch {
+      setClearStatus('unavailable');
+      return;
+    }
+    if (!result) { setClearStatus('busy'); return; }
     setDraftState(readManualDrafts());
     setActivities([]);
     setManualWorkouts(readManualWorkouts().workouts);
@@ -300,7 +308,9 @@ export default function LogsPage() {
         </div>
         {clearStatus !== 'idle' ? (
           <p className="rounded-md bg-white/80 p-3 text-sm font-semibold text-amber-900" role="status">
-            {clearStatus === 'success' ? t('logs.clearLocalDataSuccess') : t('logs.clearLocalDataPartial')}
+            {clearStatus === 'success' ? t('logs.clearLocalDataSuccess')
+              : clearStatus === 'partial' ? t('logs.clearLocalDataPartial')
+              : clearStatus === 'busy' ? t('logs.clearLocalDataBreathingBusy') : t('logs.clearLocalDataUnavailable')}
           </p>
         ) : null}
         <button

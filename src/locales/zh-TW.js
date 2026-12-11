@@ -807,6 +807,8 @@ export default {
 
     backToLibrary: '← 返回動作庫',
     enlargeVideo: '放大觀看影片',
+    alternateVideo: '替代示範：{credit}（YouTube）',
+    alternateVideoNote: '僅供參考，影片幅度較大，請以站內步驟與注意事項為準。',
     sectionNavLabel: '動作詳細內容區段',
     sectionOverview: '總覽',
     sectionSteps: '步驟',

@@ -807,6 +807,8 @@ export default {
 
     backToLibrary: '← Back to library',
     enlargeVideo: 'Enlarge video',
+    alternateVideo: 'Alternate demo: {credit} (YouTube)',
+    alternateVideoNote: 'For reference only. The video shows a deeper movement; follow the app’s instructions and cautions.',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',
     sectionSteps: 'Steps',

@@ -126,6 +126,19 @@ export default function ExerciseDetailPage() {
           <PlayCircle size={20} />
           {t('detail.enlargeVideo')}
         </button>
+        {exercise.alternateVideo && (
+          <div className="rounded-lg border border-calm-100 px-3 pb-2">
+            <a
+              href={exercise.alternateVideo.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-800 underline underline-offset-4"
+            >
+              {t('detail.alternateVideo', { credit: exercise.alternateVideo.credit })}
+            </a>
+            <p className="text-sm text-slate-600">{t('detail.alternateVideoNote')}</p>
+          </div>
+        )}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
           <p>{displayExercise.detail}</p>
           <p className="mt-3"><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>

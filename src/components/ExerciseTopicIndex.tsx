@@ -1,7 +1,7 @@
 import { CalendarCheck, Dumbbell, Search, Star, Wind } from 'lucide-react';
 import { type PointerEvent, type RefObject, useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import bodyMapGeometry from '../data/bodyMapGeometry.json';
+import ColoredBodyMapArt from './ColoredBodyMapArt';
 import { useI18n } from '../services/i18n';
 
 const shortcuts = [
@@ -64,23 +64,6 @@ function useExtraMapHeight(enabled: boolean, topicRef: RefObject<HTMLElement | n
   }, [enabled, topicRef]);
   return enabled ? extra : 0;
 }
-
-// Reuse closed interior contours in the original app ink path. The first move
-// identifies each contour without copying, redrawing, or editing that shared asset.
-const originalContours = bodyMapGeometry.ink.match(/M[^M]+/g) ?? [];
-const bodyPaint = [
-  { part: 'hair', fill: '#433930', starts: ['M492 85'] },
-  { part: 'shirt', fill: '#96a796', starts: ['M434 309'] },
-  { part: 'shorts', fill: '#526771', starts: ['M621 730'] },
-  { part: 'socks', fill: '#85998d', starts: ['M389 1312', 'M623 1312'] },
-  { part: 'shoes', fill: '#f4eee3', starts: ['M354 1335', 'M653 1335'] },
-  { part: 'soles', fill: '#fffaf1', starts: ['M590 1370', 'M423 1372'] },
-].flatMap(({ part, fill, starts }) =>
-  starts.flatMap(start => {
-    const contour = originalContours.find(path => path.startsWith(`${start}L`));
-    return contour ? [{ start, part, fill, contour }] : [];
-  }),
-);
 
 // Navigation markers only: existing front joint centers, neck junction, trunk and lower leg.
 // Offset the knee and calf labels to keep their 44px touch rows separate.
@@ -151,12 +134,7 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
           {/* Keep the drawing in a centered pixel space, independent of the width available to the labels. */}
           <svg viewBox={`0 0 280 ${height}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-[280px] -translate-x-1/2" aria-hidden="true" focusable="false">
             <g transform={`translate(140 1) scale(${scale}) translate(-512 -76)`}>
-              <path id={artId} data-testid="exercise-topic-existing-body-art" d={bodyMapGeometry.silhouette} fill="#e4b393" />
-              <defs><clipPath id={`${artId}-clip`}><use href={`#${artId}`} /></clipPath></defs>
-              <g clipPath={`url(#${artId}-clip)`}>
-                {bodyPaint.map(({ start, part, fill, contour }) => <path key={start} data-body-paint={part} d={contour} fill={fill} />)}
-              </g>
-              <path d={bodyMapGeometry.ink} fill="#24332c" fillRule="evenodd" />
+              <ColoredBodyMapArt artId={artId} />
             </g>
           </svg>
           <ul>

@@ -79,7 +79,7 @@ export interface Exercise {
   avoidIfPainHigh?: boolean;
   youtubeEmbedUrl: string;
   youtubeSearchUrl: string;
-  alternateVideo?: { url: string; credit: string };
+  alternateVideos?: { url: string; credit: string }[];
   sourceRef: string;
   /** Catalog-only content is searchable but never enters conservative recommendations. */
   catalogOnly?: boolean;

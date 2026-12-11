@@ -138,6 +138,8 @@ section('red flags still block training and none-of-above stays exclusive', () =
   assertIncludes(source.safetyUtils, 'blocked: input.redFlags.length > 0', 'red flags block status');
   assertIncludes(source.safetyUtils, 'return isSafetyGateCurrentForToday(status) && !status.blocked', 'blocked status prevents entry');
   assertIncludes(source.safetyGate, 'if (canEnterSession(nextStatus)) navigate(from)', 'blocked safety gate does not navigate forward');
+  assertIncludes(source.safetyGate, 'setSubmissionFailed(!nextStatus.completed)', 'only an unsuccessful save reports a storage error');
+  assertIncludes(source.safetyGate, 'id="safety-storage-error" role="alert"', 'storage failure is announced and identified');
   assertIncludes(source.redFlagChecklist, 'onNoneChange(false)', 'choosing a red flag clears none-of-above');
   assertIncludes(source.redFlagChecklist, 'if (nextSelected) onChange([])', 'choosing none-of-above clears red flags');
 });
@@ -149,7 +151,9 @@ section('pain rules and required pain inputs are preserved', () => {
   assertIncludes(source.painRules, 'pain !== null', 'pain zero remains valid');
   assertIncludes(source.sessionTracker, 'useState<number | null>(null)', 'pain state starts unset');
   assertIncludes(source.sessionTracker, 'const painBlocksStart = shouldStopForPain(painBefore)', 'pain-before stop check');
-  assertIncludes(source.sessionTracker, 'const canStart = hasPainValue(painBefore) && !painBlocksStart', 'pain-before required to start');
+  assertIncludes(source.sessionTracker, 'const canStart = !safetyInvalidated && hasPainValue(painBefore) && !painBlocksStart', 'valid safety and pain are required to start');
+  assertIncludes(source.sessionTracker, "window.addEventListener('storage', onStorage)", 'open preflight listens for safety changes across tabs');
+  assertIncludes(source.sessionTracker, 'if (!canEnterSession(getSafetyStatus()))', 'starting rechecks safety even before a storage event arrives');
   assertIncludes(source.sessionTracker, 'const canSaveLog = hasPainValue(painBefore) && hasPainValue(painAfter)', 'pain-before and pain-after required to save');
   assertIncludes(source.sessionTracker, 'if (!hasPainValue(painBefore) || !hasPainValue(painAfter)) return', 'save guard requires both pain values');
   assertIncludes(source.sessionTracker, "t('session.painRequiredBefore')", 'pain-before required copy');

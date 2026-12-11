@@ -17,7 +17,7 @@ export { exercises } from '../src/data/exercises';
 export { exercisePurposes } from '../src/data/exercisePurposes';
 export * from '../src/utils/exerciseDiscovery';
 export { getRecommendedExercises } from '../src/utils/recommendationEngine';
-export function library(url) { return renderToStaticMarkup(<MemoryRouter initialEntries={[url]}><I18nProvider><ExercisesPage /></I18nProvider></MemoryRouter>); }
+export function library(url, standaloneShoulderNeck) { return renderToStaticMarkup(<MemoryRouter initialEntries={[url]}><I18nProvider><ExercisesPage standaloneShoulderNeck={standaloneShoulderNeck} /></I18nProvider></MemoryRouter>); }
 `);
   const result = await build({ configFile: false, logLevel: 'silent', esbuild: { jsx: 'automatic' }, build: { ssr: entry, write: false } });
   const chunks = Array.isArray(result) ? result[0].output : result.output;
@@ -60,9 +60,9 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
       removeItem: () => { throw Error('discovery must not remove storage'); },
     } };
   }
-  function renderedIds(url) {
+  function renderedIds(url, standaloneShoulderNeck = false) {
     const before = JSON.stringify([...values]);
-    const html = api.library(url);
+    const html = api.library(url, standaloneShoulderNeck);
     assert.equal(JSON.stringify([...values]), before);
     const links = [...html.matchAll(/href="\/exercise\/([^?/#"]+)/g)].map(match => match[1]);
     const unique = [...new Set(links)];
@@ -71,6 +71,12 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
   }
   for (const language of ['zh-TW', 'en']) {
     seed(language);
+    const integratedNeck = renderedIds('/exercises?mode=all&bodyArea=shoulder_neck');
+    const standaloneNeck = renderedIds('/shoulder-neck?bodyArea=hip&q=not-applied', true);
+    assert.deepEqual(standaloneNeck.ids, integratedNeck.ids);
+    assert.deepEqual(standaloneNeck.ids, exercises.filter(item => item.bodyArea === 'shoulder_neck').map(item => item.id));
+    assert(standaloneNeck.ids.every(id => standaloneNeck.html.includes('/exercise/' + id + '?from=shoulder-neck')));
+    assert(!integratedNeck.html.includes('from=shoulder-neck'));
     const landing = renderedIds('/exercises');
     assert.equal(landing.ids.length, 0, 'topic index does not show unrelated results');
     assert(!landing.html.includes('type="search"'), 'search is progressively disclosed');

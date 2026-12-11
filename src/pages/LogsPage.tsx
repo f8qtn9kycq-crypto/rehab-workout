@@ -27,7 +27,7 @@ import { getLocalizedExercise } from '../utils/localizedExercise';
 import RecordsPurposeEvidence from '../components/RecordsPurposeEvidence';
 import { buildBodyResponseRecords, type BodyResponseRecord } from '../utils/bodyResponseRecords';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
-import { breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
+import { BREATHING_DRAFT_KEY, breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
 
 function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title: string; subtitle: string; icon: typeof Activity }) {
   return (
@@ -58,7 +58,7 @@ export default function LogsPage() {
   const [breathingState, setBreathingState] = useState(readBreathingLogs);
   const [draftState, setDraftState] = useState(readManualDrafts);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
-  const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial'>('idle');
+  const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial' | 'busy' | 'unavailable'>('idle');
   const [purpose, setPurpose] = useState<RecordsPurposeFilter>('all');
   const [bodyArea, setBodyArea] = useState<BodyArea | 'all'>('all');
   const summary = useMemo(() => buildWeeklyProgressSummary(logs, outcomes), [logs, outcomes]);
@@ -125,10 +125,27 @@ export default function LogsPage() {
     setClearStatus('idle');
   }
 
-  function clearLocalData(): void {
+  async function clearLocalData(): Promise<void> {
     if (!window.confirm(t('logs.clearLocalDataConfirm'))) return;
-
-    const result = clearRehabLocalData();
+    let result: ReturnType<typeof clearRehabLocalData> | null;
+    try {
+      if (navigator.locks?.request) {
+        result = await navigator.locks.request('cyfit-daily-active-session', { ifAvailable: true },
+          lock => lock ? clearRehabLocalData() : null);
+      } else {
+        // Session creation needs Web Locks. With no persisted draft, keep the existing browser-local clear path.
+        // If a legacy draft does exist, do not assume another tab cannot still own it.
+        if (window.localStorage.getItem(BREATHING_DRAFT_KEY) !== null) {
+          setClearStatus('unavailable');
+          return;
+        }
+        result = clearRehabLocalData();
+      }
+    } catch {
+      setClearStatus('unavailable');
+      return;
+    }
+    if (!result) { setClearStatus('busy'); return; }
     setDraftState(readManualDrafts());
     setActivities([]);
     setManualWorkouts(readManualWorkouts().workouts);
@@ -300,7 +317,9 @@ export default function LogsPage() {
         </div>
         {clearStatus !== 'idle' ? (
           <p className="rounded-md bg-white/80 p-3 text-sm font-semibold text-amber-900" role="status">
-            {clearStatus === 'success' ? t('logs.clearLocalDataSuccess') : t('logs.clearLocalDataPartial')}
+            {clearStatus === 'success' ? t('logs.clearLocalDataSuccess')
+              : clearStatus === 'partial' ? t('logs.clearLocalDataPartial')
+              : clearStatus === 'busy' ? t('logs.clearLocalDataBreathingBusy') : t('logs.clearLocalDataUnavailable')}
           </p>
         ) : null}
         <button

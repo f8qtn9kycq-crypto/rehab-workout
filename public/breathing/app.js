@@ -145,7 +145,16 @@ function withUnchangedDraft(expected,action){
 const supineVariants=[3,5,6];
 let cached=read(DRAFT,null),draft=validDraft(cached)?cached:null,session=null,plannedMove=null,preflightDraftIntent=null,view='today',before=null,flags=null,fit=false,after=null,symptomPain=null,symptomFlag=null,videoTrigger=null,toastTimer,selectedSupineMove=3;
 function notify(text){$('#notice').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#notice').textContent='',5500);}
-function persistDraft(){draft=session;try{localStorage.setItem(DRAFT,JSON.stringify(session));}catch{notify('此瀏覽器無法保存暫存，請保持頁面開啟並匯出紀錄。');}}
+let persistedDraftId=null;
+function draftWasRemoved(){
+  return session&&session.id===persistedDraftId&&JSON.parse(localStorage.getItem(DRAFT)||'null')?.id!==session.id;
+}
+function persistDraft(){
+  try{
+    if(draftWasRemoved()){notify('這次暫存已從本機移除，未寫入。');return;}
+    localStorage.setItem(DRAFT,JSON.stringify(session));persistedDraftId=session.id;draft=session;
+  }catch{notify('此瀏覽器無法保存暫存，請保持頁面開啟並匯出紀錄。');}
+}
 const rehabHome=$('a.rehab-home'), navNotice=$('#blocked-nav-notice'), navMessage=$('#blocked-nav-message');
 const rehabExit=$('#rehab-exit-dialog'), rehabExitStay=$('#rehab-exit-stay');
 let navTrigger=null;
@@ -338,7 +347,21 @@ function canStart(){return (plannedMove!==null||!!draft)&&before!==null&&before>
 function beginSession(){if(!canStart())return;if(draft?.kind==='rest'){session=draft;finish(draft.stopReason||'上次休息紀錄尚未完成');return;}const selectedQueue=draft?null:queueForMove(plannedMove);session=draft?{...draft,paused:false,notes:draft.notes||'',checkIns:[...(draft.checkIns||[]),{at:new Date().toISOString(),pain:before}]}:{version:2,id:crypto.randomUUID(),kind:'practice',mode:'single',queue:selectedQueue,startedAt:new Date().toISOString(),painBefore:before,counts:selectedQueue.map(()=>0),skipped:selectedQueue.map(()=>false),index:0,paused:false,stoppedEarly:false,stopReason:'',checkIns:[]};if(session.index>=queueForRecord(session).length){finish(session.stopReason||'上次練習尚未填寫結束紀錄');return;}persistDraft();view='session';render();window.scrollTo(0,0);main.focus({preventScroll:true});}
 function finish(reason=''){session.paused=true;session.stoppedEarly=session.kind==='practice'&&session.index<queueForRecord(session).length;session.stopReason=reason;after=0;persistDraft();view='finish';render();window.scrollTo(0,0);main.focus({preventScroll:true});}
 function exportLogs(data=logs){const blob=new Blob([JSON.stringify({version:1,sourceVideo:VIDEO,exportedAt:new Date().toISOString(),logs:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`日常練習-${dateKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function save(){if(after===null)return;const record={...session,date:dateKey(),endedAt:new Date().toISOString(),painAfter:after,notes:$('#notes').value.trim()};let next=[...logs.filter(l=>l.id!==record.id),record];try{const latest=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(latest)||latest.some(l=>!l||typeof l.id!=='string')||(latest.length>=MAX_BREATHING_LOGS&&!latest.some(l=>l.id===record.id)))throw new Error('invalid stored logs');next=[...latest.filter(l=>l.id!==record.id),record];localStorage.setItem(KEY,JSON.stringify(next));}catch{$('#save-error').innerHTML='<p class="note warning">儲存失敗，進度仍保留在畫面。請匯出備份，或釋放空間後再按儲存。</p><button id="export-pending">匯出含這次紀錄的備份</button>';$('#export-pending').onclick=()=>exportLogs(next);return;}logs=next;try{const stored=JSON.parse(localStorage.getItem(DRAFT)||'null');if(stored?.id===record.id)localStorage.removeItem(DRAFT);}catch{}session=null;draft=null;if(releaseSessionLock){releaseSessionLock();releaseSessionLock=null;}view='history';render();window.scrollTo(0,0);notify('已儲存。今天的練習到這裡就好。');}
+function save(){if(after===null)return;try{if(draftWasRemoved()){
+  $('#save-error').innerHTML='<p class="note warning" role="status">這次暫存已從本機移除，未儲存。</p><button id="abandon-cleared-draft" type="button">不儲存，返回練習</button>';
+  $('#save').disabled=true;
+  const abandon=$('#abandon-cleared-draft');
+  abandon.onclick=()=>{
+    session=null;persistedDraftId=null;
+    const current=read(DRAFT,null);draft=validDraft(current)?current:null;
+    plannedMove=null;preflightDraftIntent=null;before=null;flags=null;fit=false;after=null;
+    if(releaseSessionLock){releaseSessionLock();releaseSessionLock=null;}
+    closeNavNotice();
+    nav('today');main.focus({preventScroll:true});
+  };
+  abandon.focus({preventScroll:true});
+  return;
+}}catch{notify('無法確認暫存狀態，未儲存。請稍後再試。');return;}const record={...session,date:dateKey(),endedAt:new Date().toISOString(),painAfter:after,notes:$('#notes').value.trim()};let next=[...logs.filter(l=>l.id!==record.id),record];try{const latest=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(latest)||latest.some(l=>!l||typeof l.id!=='string')||(latest.length>=MAX_BREATHING_LOGS&&!latest.some(l=>l.id===record.id)))throw new Error('invalid stored logs');next=[...latest.filter(l=>l.id!==record.id),record];localStorage.setItem(KEY,JSON.stringify(next));}catch{$('#save-error').innerHTML='<p class="note warning">儲存失敗，進度仍保留在畫面。請匯出備份，或釋放空間後再按儲存。</p><button id="export-pending">匯出含這次紀錄的備份</button>';$('#export-pending').onclick=()=>exportLogs(next);return;}logs=next;try{const stored=JSON.parse(localStorage.getItem(DRAFT)||'null');if(stored?.id===record.id)localStorage.removeItem(DRAFT);}catch{}session=null;draft=null;if(releaseSessionLock){releaseSessionLock();releaseSessionLock=null;}view='history';render();window.scrollTo(0,0);notify('已儲存。今天的練習到這裡就好。');}
 function showVideo({id,title,start=0,end=null},trigger){videoTrigger=trigger;if(session&&view==='session'){session.paused=true;persistDraft();updateCounter();}$('#video-title').textContent=title;$('#video-link').href=`https://www.youtube.com/watch?v=${id}${start?`&t=${start}s`:''}`;$('#video-frame').innerHTML=`<iframe title="${esc(title)}" src="https://www.youtube-nocookie.com/embed/${id}?${start?`start=${start}&`:''}${end?`end=${end}&`:''}playsinline=1&rel=0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;$('#video-dialog').showModal();$('#close-video').focus();}
 function openVideo(index,trigger){const m=index==='all'?null:moves[Number(index)],video=m?.sourceVideo;if(video){showVideo({id:video.id,title:video.title,start:video.start,end:video.end},trigger);return;}showVideo({id:VIDEO,title:m?m.name+'｜動作示範':'側躺前後滾動／四足跪對側滑動／跪姿推牆呼吸',start:m?.time||0,end:m?.end||null},trigger);}
 function openSupplementalVideo(value,trigger){const [moveIndex,videoIndex]=value.split(':').map(Number),video=moves[moveIndex]?.supplementalVideos?.[videoIndex];if(video)showVideo(video,trigger);}

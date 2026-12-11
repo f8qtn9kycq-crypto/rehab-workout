@@ -27,7 +27,7 @@ import { getLocalizedExercise } from '../utils/localizedExercise';
 import RecordsPurposeEvidence from '../components/RecordsPurposeEvidence';
 import { buildBodyResponseRecords, type BodyResponseRecord } from '../utils/bodyResponseRecords';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
-import { breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
+import { BREATHING_DRAFT_KEY, breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
 
 function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title: string; subtitle: string; icon: typeof Activity }) {
   return (
@@ -127,11 +127,20 @@ export default function LogsPage() {
 
   async function clearLocalData(): Promise<void> {
     if (!window.confirm(t('logs.clearLocalDataConfirm'))) return;
-    if (!navigator.locks?.request) { setClearStatus('unavailable'); return; }
     let result: ReturnType<typeof clearRehabLocalData> | null;
     try {
-      result = await navigator.locks.request('cyfit-daily-active-session', { ifAvailable: true },
-        lock => lock ? clearRehabLocalData() : null);
+      if (navigator.locks?.request) {
+        result = await navigator.locks.request('cyfit-daily-active-session', { ifAvailable: true },
+          lock => lock ? clearRehabLocalData() : null);
+      } else {
+        // Session creation needs Web Locks. With no persisted draft, keep the existing browser-local clear path.
+        // If a legacy draft does exist, do not assume another tab cannot still own it.
+        if (window.localStorage.getItem(BREATHING_DRAFT_KEY) !== null) {
+          setClearStatus('unavailable');
+          return;
+        }
+        result = clearRehabLocalData();
+      }
     } catch {
       setClearStatus('unavailable');
       return;

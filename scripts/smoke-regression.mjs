@@ -137,7 +137,7 @@ section('assessment progressively reuses a preselected body area', () => {
 section('red flags still block training and none-of-above stays exclusive', () => {
   assertIncludes(source.safetyUtils, 'blocked: input.redFlags.length > 0', 'red flags block status');
   assertIncludes(source.safetyUtils, 'return isSafetyGateCurrentForToday(status) && !status.blocked', 'blocked status prevents entry');
-  assertIncludes(source.safetyGate, 'if (!nextStatus.blocked) navigate(from)', 'blocked safety gate does not navigate forward');
+  assertIncludes(source.safetyGate, 'if (canEnterSession(nextStatus)) navigate(from)', 'blocked safety gate does not navigate forward');
   assertIncludes(source.redFlagChecklist, 'onNoneChange(false)', 'choosing a red flag clears none-of-above');
   assertIncludes(source.redFlagChecklist, 'if (nextSelected) onChange([])', 'choosing none-of-above clears red flags');
 });

@@ -737,6 +737,7 @@ export default {
     whyBody: 'First confirm there is nothing that needs attention before exercise. Then we can show options that are easier to control based on pain and movement comfort.',
     blocked: 'You selected a condition that needs attention first. For safety, skip training today and consider consulting a physician or physical therapist.',
     ready: 'If none of these apply, begin with low intensity, slow speed, and controlled movement.',
+    storageUnavailable: 'Safety status could not be updated. Stay on this page and check that this browser allows local storage.',
     blockedCompact: 'Skip training today. Ask a doctor or physical therapist.',
     saveWarnings: 'Save warning signs',
     blockedAction: 'View safety guidance',

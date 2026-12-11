@@ -1,5 +1,5 @@
 import { safetyStorageKey } from '../data/safety';
-import { safeReadJson, safeSetItem } from '../services/localStorageService';
+import { safeGetItem, safeReadJson, safeRemoveItem, safeSetItem } from '../services/localStorageService';
 import { shouldStopForPain, shouldUseRecoveryMode } from './painRules';
 
 export interface SafetyStatus {
@@ -14,6 +14,25 @@ export interface CompleteSafetyGateInput {
   redFlags: string[];
 }
 
+type StoredSafetyStatus = Partial<SafetyStatus> & { pendingRecheck?: boolean };
+
+let pendingRecheckInMemory = false;
+const pendingSessionKey = 'rehab.safetyRecheckPending.session';
+
+function readSessionPending(): boolean {
+  try { return window.sessionStorage.getItem(pendingSessionKey) === '1'; }
+  catch { return false; }
+}
+
+function setSessionPending(value: boolean): void {
+  try {
+    if (value) window.sessionStorage.setItem(pendingSessionKey, '1');
+    else window.sessionStorage.removeItem(pendingSessionKey);
+  } catch {
+    // Guarded routes still verify the restored affirmative result is writable.
+  }
+}
+const pendingSafetyStatus: SafetyStatus = { completed: false, blocked: true, redFlags: [] };
 const defaultSafetyStatus: SafetyStatus = {
   completed: false,
   blocked: false,
@@ -45,9 +64,34 @@ function normalizeSafetyStatus(rawStatus: Partial<SafetyStatus>): SafetyStatus {
   };
 }
 
+export function markSafetyRecheckPending(): void {
+  const previous = safeReadJson<StoredSafetyStatus | null>(safetyStorageKey, null);
+  pendingRecheckInMemory = true;
+  if (previous?.pendingRecheck === true) return;
+  // Preserve saved answers; never persist the user's draft warning selections.
+  if (!safeSetItem(safetyStorageKey, JSON.stringify({ ...previous, pendingRecheck: true }))) {
+    // Do not leave the affirmative result usable if replacement fails.
+    if (!safeRemoveItem(safetyStorageKey)) setSessionPending(true);
+  }
+}
+
 export function getSafetyStatus(): SafetyStatus {
-  const parsed = safeReadJson<Partial<SafetyStatus> | null>(safetyStorageKey, null);
+  const parsed = safeReadJson<StoredSafetyStatus | null>(safetyStorageKey, null);
+  if (pendingRecheckInMemory || readSessionPending() || parsed?.pendingRecheck === true) return pendingSafetyStatus;
   return parsed && typeof parsed === 'object' ? normalizeSafetyStatus(parsed) : defaultSafetyStatus;
+}
+
+// A restored affirmative result is not safe to use if this browser cannot
+// invalidate it on a new warning. Call only from the guarded-route effect.
+export function canUpdateSavedSafety(): boolean {
+  const raw = safeGetItem(safetyStorageKey);
+  if (!raw || !safeSetItem(safetyStorageKey, raw)) return false;
+  const probeKey = `${safetyStorageKey}.writeProbe`;
+  const probe = 'p'.repeat(128);
+  if (!safeSetItem(probeKey, probe)) return false;
+  const wrote = safeGetItem(probeKey) === probe;
+  const removed = safeRemoveItem(probeKey);
+  return wrote && removed;
 }
 
 export function saveSafetyStatus(input: CompleteSafetyGateInput): SafetyStatus {
@@ -60,8 +104,14 @@ export function saveSafetyStatus(input: CompleteSafetyGateInput): SafetyStatus {
     completedAt,
   };
 
-  safeSetItem(safetyStorageKey, JSON.stringify(status));
-  return status;
+  if (!safeSetItem(safetyStorageKey, JSON.stringify(status))) {
+    pendingRecheckInMemory = true;
+    if (!safeRemoveItem(safetyStorageKey)) setSessionPending(true);
+    return pendingSafetyStatus;
+  }
+  pendingRecheckInMemory = false;
+  setSessionPending(false);
+  return readSessionPending() ? pendingSafetyStatus : status;
 }
 
 export function isSafetyGateCurrentForToday(status: SafetyStatus): boolean {

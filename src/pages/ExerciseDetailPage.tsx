@@ -12,6 +12,7 @@ import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/Workout
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
+import { isBreathingGuideRelated, matchesBrowseArea } from '../data/exerciseBrowseMembership';
 
 export default function ExerciseDetailPage() {
   const { exerciseId } = useParams();
@@ -19,8 +20,10 @@ export default function ExerciseDetailPage() {
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
   const [modalOpen, setModalOpen] = useState(false);
-  const fromShoulderNeck = exercise?.bodyArea === 'shoulder_neck' && new URLSearchParams(location.search).get('from') === 'shoulder-neck';
-  const backTarget = fromShoulderNeck ? '/shoulder-neck' : `/exercises${location.search}`;
+  const origin = new URLSearchParams(location.search).get('from');
+  const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
+  const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
+  const backTarget = fromShoulderNeck ? '/shoulder-neck' : fromBreathingRelated ? '/breathing-related' : `/exercises${location.search}`;
 
   useEffect(() => {
     if (location.hash === '#record') {
@@ -56,7 +59,7 @@ export default function ExerciseDetailPage() {
           to={backTarget}
           className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
         >
-          {t(fromShoulderNeck ? 'discovery.bodyAreas.shoulder_neck' : 'detail.backToLibrary')}
+          {t(fromShoulderNeck ? 'discovery.bodyAreas.shoulder_neck' : fromBreathingRelated ? 'exercises.breathingRelated' : 'detail.backToLibrary')}
         </Link>
         <nav className="flex gap-1" aria-label={t('detail.sectionNavLabel')}>
           {primarySectionLinks.map(([id, label]) => (

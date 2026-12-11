@@ -148,6 +148,35 @@ function notify(text){$('#notice').textContent=text;clearTimeout(toastTimer);toa
 function persistDraft(){draft=session;try{localStorage.setItem(DRAFT,JSON.stringify(session));}catch{notify('此瀏覽器無法保存暫存，請保持頁面開啟並匯出紀錄。');}}
 const rehabHome=$('a.rehab-home'), navNotice=$('#blocked-nav-notice'), navMessage=$('#blocked-nav-message');
 const rehabExit=$('#rehab-exit-dialog'), rehabExitStay=$('#rehab-exit-stay');
+const relatedGuideAvailable=rehabHome.getAttribute?.('href')==='/';
+let relatedGuideMembership;
+function mountRelatedGuideLink(){
+ const heading=main.querySelector('.guide-page-heading');
+ if(!heading||!relatedGuideAvailable)return;
+ relatedGuideMembership??=fetch('./related-exercises.json')
+  .then(response=>{
+   if(!response.ok)throw new Error('Related exercises unavailable');
+   return response.json();
+  })
+  .then(entries=>{
+   if(!entries||typeof entries!=='object'||Array.isArray(entries))throw new Error('Invalid related-exercise list');
+   return Object.values(entries).some(entry=>entry?.breathingGuide===true);
+  })
+  .catch(()=>{
+   // Retry on the next visit to the guide, not in a background loop.
+   relatedGuideMembership=undefined;
+   return false;
+  });
+ return relatedGuideMembership.then(hasRelated=>{
+  if(!hasRelated||!heading.isConnected)return;
+  const link=document.createElement('a');
+  link.href='/breathing-related';
+  link.textContent='查看相關動作';
+  link.className='text-btn';
+  heading.append(link);
+ });
+}
+
 let navTrigger=null;
 function hasActivePractice(){return Boolean(session&&['session','finish'].includes(view));}
 function alignNavNotice(){
@@ -327,7 +356,7 @@ function updateCounter(){const q=current(),n=session.counts[session.index],done=
 function finishPage(){const items=currentQueue();return `<div class="narrow"><div class="page-heading"><div class="eyebrow">CHECK OUT / 結束後</div><h1>${session.kind==='rest'?'休息，也是一種照顧。':'把今天的感受留下來。'}</h1><p class="muted">${session.kind==='rest'?'今天沒有開始練習。':'已保留實際計數；跳過與提早停止不會算成完成。'}</p></div><section class="card">${session.kind==='practice'?`<div class="note">${items.map((q,i)=>`${moves[q.move].name}（${q.side}）：${countDisplay(q,session.counts[i])}${session.skipped[i]?'，已跳過':''}`).join('<br>')}</div>`:''}${painSlider('after',after)}<div id="after-warning" aria-live="polite"></div><div class="form-section"><label for="notes">今天的感受 <span class="muted small">（選填）</span></label><textarea id="notes" maxlength="500" placeholder="例如：某個姿勢不舒服、今天想休息">${esc(session.notes||'')}</textarea></div><p class="small muted">${session.stopReason?`結束原因：${esc(session.stopReason)}`:session.mode==='single'?'已完成這次單項練習。':'已完成這次練習。'}</p><button id="save" class="primary wide" ${after===null?'disabled':''}>儲存今天的紀錄</button><div id="save-error" role="alert"></div></section><p class="note">${safetyText}</p></div>`;}
 function afterWarning(){const el=$('#after-warning');if(!el)return;let warning=after>=6?'請停止訓練，並建議諮詢醫師或物理治療師。':after!==null&&session.painBefore!==null&&after-session.painBefore>2?'疼痛比開始前增加超過 2 分。請停止，並與專業人員討論調整方式。':after>3?'目前疼痛超過 3 分。先休息，與專業人員討論較輕鬆的方式。':after!==null&&session.painBefore!==null&&after>session.painBefore?'疼痛比開始前增加，今天先停止練習；若持續不適，請諮詢專業人員。':'';el.className=warning?'note warning':'';el.textContent=warning;$('#save').disabled=after===null;}
 function history(){return `<div class="page-heading"><div class="eyebrow">YOUR NOTES / 我的紀錄</div><h1>看見自己的節奏。</h1><p class="muted">只記錄實際發生的練習，不把次數當成療效。</p></div><div class="card"><div class="row"><h2>最近七天</h2><span class="badge">本機保存</span></div>${week()}</div><div class="section-head"><h2>練習與休息</h2><button id="export" ${logs.length?'':'disabled'}>匯出 JSON</button></div><section class="card">${logs.length?logs.slice().reverse().map(l=>{const items=queueForRecord(l),label=l.mode==='single'&&items.length===1?moves[items[0].move].name:'呼吸與身體控制練習',responseUrl=`/logs/body-response?source=breathing&linkedRecordId=${encodeURIComponent(`breathing:${l.id}`)}&label=${encodeURIComponent(label)}&observedOn=${encodeURIComponent(l.date??'')}`;return `<article class="log-item"><div class="log-head"><h3>${esc(l.date)}</h3><span class="badge">${l.kind==='rest'?'休息紀錄':l.stoppedEarly?'部分練習':l.skipped?.some(Boolean)?'已結束 · 含跳過':l.mode==='single'?'完成單項':'已完成'}</span></div><p>疼痛：${l.painBefore??'未填'} → ${l.painAfter??'未填'} / 10</p>${l.kind==='practice'?`<p>${items.map((q,i)=>`${moves[q.move].name} ${countDisplay(q,Number(l.counts?.[i]??0))}${l.skipped?.[i]?'（跳過）':''}`).join(' · ')}</p>`:''}${l.stopReason?`<p>原因：${esc(l.stopReason)}</p>`:''}${l.notes?`<p>${esc(l.notes)}</p>`:''}<a class="body-response-link" href="${responseUrl}">補記身體反應的精確位置</a></article>`;}).join(''):'<div class="empty"><div class="empty-symbol">◌</div><h3>你的第一筆紀錄，從今天開始。</h3><p class="muted">練習或休息後，留下身體的感受。</p><button class="primary" data-tab="today" style="margin-top:20px">回到練習</button></div>'}</section><details><summary>紀錄存在哪裡？</summary><p class="small muted">紀錄只存在此瀏覽器，不會上傳或跨裝置同步。無痕模式或清除網站資料可能使紀錄消失。可匯出 JSON 備份，目前不支援匯入。</p></details>`;}
-function render(){updateNav();main.innerHTML=view==='today'?today():view==='guide'?guide():view==='history'?history():view==='preflight'?preflight():view==='session'?sessionPage():finishPage();if(view==='preflight')gate();if(view==='finish')afterWarning();}
+function render(){updateNav();main.innerHTML=view==='today'?today():view==='guide'?guide():view==='history'?history():view==='preflight'?preflight():view==='session'?sessionPage():finishPage();if(view==='guide')mountRelatedGuideLink();if(view==='preflight')gate();if(view==='finish')afterWarning();}
 function enterPreflight(move=null){
  if(move===null&&!draft){nav('today');notify('沒有未完成的練習。請選一個動作。');return;}
  const expected=draftIntent(draft);
@@ -365,4 +394,5 @@ $('#video-dialog').addEventListener('cancel',e=>{e.preventDefault();closeVideo()
 $('#symptom-dialog').addEventListener('cancel',()=>{$('#report')?.focus();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&view==='session'){session.paused=true;persistDraft();updateCounter();}});
 // 重開頁面只顯示暫存入口；不以 URL 或暫存直接進入練習。
+if(relatedGuideAvailable&&location.hash==='#related-guide')view='guide';
 render();

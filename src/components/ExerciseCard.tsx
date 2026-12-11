@@ -13,7 +13,7 @@ export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
   const location = useLocation();
   const { language, t } = useI18n();
   const displayExercise = getLocalizedExercise(exercise, language);
-  const detailSearch = location.pathname === '/exercises' ? location.search : '';
+  const detailSearch = location.pathname === '/shoulder-neck' ? '?from=shoulder-neck' : location.pathname === '/breathing-related' ? '?from=breathing-related' : location.pathname === '/exercises' ? location.search : '';
   const equipmentBadges = getExerciseEquipment(exercise);
 
   return (

@@ -74,7 +74,9 @@ function removeDeprecatedFilterParams(searchParams: URLSearchParams): URLSearchP
   return changed ? nextSearchParams : null;
 }
 
-export default function ExercisesPage() {
+const shoulderNeckParams = new URLSearchParams({ mode: "all", bodyArea: "shoulder_neck" });
+
+export default function ExercisesPage({ standaloneShoulderNeck = false }: { standaloneShoulderNeck?: boolean } = {}) {
   const [favorites, setFavorites] = useState(readFavorites);
   useEffect(() => {
     const refresh = () => setFavorites(readFavorites());
@@ -82,7 +84,8 @@ export default function ExercisesPage() {
     window.addEventListener('storage', refresh);
     return () => { window.removeEventListener('rehab:favorites', refresh); window.removeEventListener('storage', refresh); };
   }, []);
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [urlParams, setSearchParams] = useSearchParams();
+  const searchParams = standaloneShoulderNeck ? shoulderNeckParams : urlParams;
   const navigate = useNavigate();
   const topicSize = searchParams.get('size');
   const mapTarget = topicSize === 'a' || topicSize === 'b' || topicSize === 'c' ? `/exercises?size=${topicSize}` : '/exercises';
@@ -280,8 +283,8 @@ export default function ExercisesPage() {
         navigate(mapTarget, { replace: true });
       } : undefined}>
       <div>
-        <h1 ref={libraryTitleRef} tabIndex={-1} className={`font-bold text-ink ${showTopicIndex ? 'pr-24 text-2xl min-[480px]:pr-0 min-[480px]:text-3xl' : 'text-3xl'}`}>{t('exercises.title')}{resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
-        {!showTopicIndex && <Link to={showInlineSearch ? mapTarget : '/exercises'} replace={showInlineSearch} className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t(showInlineSearch ? 'libraryTopics.backToMap' : 'libraryTopics.back')}</Link>}
+        <h1 ref={libraryTitleRef} tabIndex={-1} className={`font-bold text-ink ${showTopicIndex ? 'pr-24 text-2xl min-[480px]:pr-0 min-[480px]:text-3xl' : 'text-3xl'}`}>{standaloneShoulderNeck ? t('discovery.bodyAreas.shoulder_neck') : t('exercises.title')}{!standaloneShoulderNeck && resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
+        {!showTopicIndex && <Link to={standaloneShoulderNeck ? '/' : showInlineSearch ? mapTarget : '/exercises'} replace={showInlineSearch} className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t(standaloneShoulderNeck ? 'nav.home' : showInlineSearch ? 'libraryTopics.backToMap' : 'libraryTopics.back')}</Link>}
       </div>
       {showTopicIndex && <ExerciseTopicIndex searchLinkRef={searchLinkRef} />}
       {!showTopicIndex && filters.mode === 'recommended' && assessment?.bodyArea ? (
@@ -304,7 +307,7 @@ export default function ExercisesPage() {
       )}
       {!showTopicIndex && <>
       {showInlineSearch && <ExerciseSearchField inputRef={searchInputRef} query={query} onChange={value => handleDiscoveryChange(purpose, value)} />}
-      {!showInlineSearch && <details className="card p-3">
+      {!standaloneShoulderNeck && !showInlineSearch && <details className="card p-3">
         <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>
       <div className="space-y-2">
         <button type="button" aria-pressed={favoritesOnly} onClick={() => { const next = !favoritesOnly; const params = new URLSearchParams(searchParams); if (next) params.set('favorites', '1'); else params.delete('favorites'); setSearchParams(params, { replace: true }); }} className="focus-ring min-h-11 rounded-md border border-calm-700 px-4 py-2 font-bold text-calm-800">{t(favoritesOnly ? 'favorites.showAll' : 'favorites.show')}</button>
@@ -332,7 +335,7 @@ export default function ExercisesPage() {
           {filters.mode === 'recommended' && <button type="button" className="focus-ring min-h-11 rounded-md bg-calm-700 px-3 font-bold text-white" onClick={() => handleFilterChange({ ...filters, mode: 'all' })}>{t('discovery.viewAll')}</button>}
         </div>
       </section>}
-      {!discoveryEmpty && filtered.length === 0 && !showHighPainWarning && !(filters.mode === 'recommended' && !assessment && filters.bodyArea === 'all') ? (
+      {!standaloneShoulderNeck && !discoveryEmpty && filtered.length === 0 && !showHighPainWarning && !(filters.mode === 'recommended' && !assessment && filters.bodyArea === 'all') ? (
         <div className="card space-y-4 p-5 text-slate-700">
           <div>
             <h2 className="text-lg font-bold text-ink">{t('exercises.emptyTitle')}</h2>

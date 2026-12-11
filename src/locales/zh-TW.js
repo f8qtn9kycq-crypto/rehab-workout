@@ -653,6 +653,9 @@ export default {
     strength: '肌力',
   },
   exercises: {
+    breathingRelated: '呼吸圖解的相關動作',
+    backToBreathingGuide: '返回呼吸圖解',
+    breathingRelatedEmpty: '目前沒有相關動作。',
     title: '動作庫',
     subtitle: '先選用途或直接搜尋動作，再依需要選部位。文字步驟與安全提醒會一直保留。',
     startingTitle: '今天可以從這些動作開始',

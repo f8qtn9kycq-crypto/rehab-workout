@@ -41,7 +41,7 @@ export default function ExerciseDetailPage() {
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
-  const alternate = exercise.alternateVideo;
+  const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
@@ -126,6 +126,7 @@ export default function ExerciseDetailPage() {
           <div className="space-y-3">
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
             <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            {additionalVideos.map(({ url, credit }) => <YouTubeEmbed key={url} title={t('detail.alternateVideo', { credit })} url={url} fallbackUrl={url} />)}
           </div>
         ) : (
           <>

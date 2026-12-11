@@ -1000,7 +1000,7 @@ export const exercises: Exercise[] = [
     joint: 'hip', bodyArea: 'hip', condition: '下肢肌力與側向控制（動作庫）',
     type: 'strength', level: 'intermediate',
     description: '雙腳保持寬站距，臀部向後並將重心緩慢移向一側。',
-    detail: '動作庫參考，供查閱與補記已完成的訓練，不提供引導訓練。站內版本為徒手、小幅度；兩支影片是外部參考，幅度與訓練量以本頁說明為準。',
+    detail: '動作庫參考，供查閱與補記已完成的訓練，不提供引導訓練。站內版本為徒手、小幅度。',
     steps: ['雙腳比肩略寬站穩，腳掌貼地；需要時扶穩固椅背', '臀部向後，緩慢將重心移向右側並彎曲右膝，左腿保持延伸但不鎖死', '右膝與腳尖同向，軀幹保持穩定；只下蹲到舒適且可控制的深度', '受控回到中間，再換左側；右側與左側各完成一次，分別計次'],
     sets: 1, reps: 5, holdSeconds: 0, restSeconds: 60,
     durationText: '參考量：1 組，每側 5 次，依實際完成量補記',

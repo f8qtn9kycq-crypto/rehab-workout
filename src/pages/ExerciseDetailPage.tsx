@@ -19,7 +19,7 @@ export default function ExerciseDetailPage() {
   const location = useLocation();
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
-  const [modalVideo, setModalVideo] = useState<'original' | 'alternate' | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const origin = new URLSearchParams(location.search).get('from');
   const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
   const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
@@ -42,23 +42,6 @@ export default function ExerciseDetailPage() {
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
   const alternate = exercise.alternateVideo;
-  const modalExercise = modalVideo === 'alternate' && alternate
-    ? { ...exercise, youtubeEmbedUrl: alternate.url, youtubeSearchUrl: alternate.url }
-    : exercise;
-  const renderVideo = (kind: 'original' | 'alternate', title: string, url: string, fallbackUrl: string) => (
-    <>
-      <YouTubeEmbed title={title} url={url} fallbackUrl={fallbackUrl} />
-      <button
-        type="button"
-        onClick={(event) => { event.currentTarget.focus(); setModalVideo(kind); }}
-        className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800"
-      >
-        <PlayCircle size={20} aria-hidden="true" />
-        {t('detail.enlargeVideo')}
-      </button>
-    </>
-  );
-  const videoLinkClass = 'focus-ring inline-flex min-h-11 items-center rounded-md px-1 font-semibold text-calm-800 underline underline-offset-4';
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
@@ -140,20 +123,20 @@ export default function ExerciseDetailPage() {
           ))}
         </div>
         {alternate ? (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">{t('detail.alternateVideoNote')}</p>
+            <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
+            <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+          </div>
+        ) : (
           <>
-            <section className="space-y-2" aria-labelledby="alternate-video-title">
-              <h2 id="alternate-video-title" className="text-lg font-bold text-ink">{t('detail.alternateVideo', { credit: alternate.credit })}</h2>
-              <p className="text-sm text-slate-600">{t('detail.alternateVideoNote')}</p>
-              {renderVideo('alternate', alternate.credit, alternate.url, alternate.url)}
-              <a href={alternate.url} target="_blank" rel="noopener noreferrer" className={videoLinkClass}>{t('detail.watchOnYoutube')}</a>
-            </section>
-            <section className="space-y-2" aria-labelledby="original-video-title">
-              <h2 id="original-video-title" className="text-lg font-bold text-ink">{t('detail.originalVideo')}</h2>
-              {renderVideo('original', displayExercise.title, exercise.youtubeEmbedUrl, exercise.youtubeSearchUrl)}
-              <a href={exercise.youtubeSearchUrl} target="_blank" rel="noopener noreferrer" className={videoLinkClass}>{t('detail.watchOnYoutube')}</a>
-            </section>
+            <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
+              <PlayCircle size={20} />
+              {t('detail.enlargeVideo')}
+            </button>
           </>
-        ) : renderVideo('original', displayExercise.title, exercise.youtubeEmbedUrl, exercise.youtubeSearchUrl)}
+        )}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
           <p>{displayExercise.detail}</p>
           <p className="mt-3"><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
@@ -219,7 +202,7 @@ export default function ExerciseDetailPage() {
         </Link>
       </section>}
       <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />
-      <ExerciseDetailModal exercise={modalExercise} isOpen={modalVideo !== null} onClose={() => setModalVideo(null)} />
+      <ExerciseDetailModal exercise={exercise} isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 }

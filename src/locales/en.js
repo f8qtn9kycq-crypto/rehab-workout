@@ -807,10 +807,9 @@ export default {
 
     backToLibrary: '← Back to library',
     enlargeVideo: 'Enlarge video',
-    alternateVideo: 'Alternate demo: {credit} (YouTube)',
-    alternateVideoNote: 'The alternate demo uses a wider stance and a deeper squat. Follow the steps and cautions on this page rather than matching the video’s range.',
+    alternateVideo: 'Alternate demo: {credit}',
+    alternateVideoNote: 'For reference only. Follow this page’s range and repetition guidance.',
     originalVideo: 'Original demo',
-    watchOnYoutube: 'Open on YouTube',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',
     sectionSteps: 'Steps',

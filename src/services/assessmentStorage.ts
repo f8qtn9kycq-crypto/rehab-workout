@@ -7,6 +7,7 @@ import {
   type Equipment,
   type SavedAssessment,
 } from '../types/rehab';
+import { EXTENDED_ASSESSMENT_AREAS, getExtendedAssessment, type ExtendedAssessment } from './extendedAssessmentStorage';
 import { safeReadJson, safeSetItem } from './localStorageService';
 
 const ASSESSMENT_MODES: AssessmentMode[] = ['recovery', 'beginner', 'standard'];
@@ -60,6 +61,25 @@ function normalizeAssessment(rawAssessment: Partial<SaveAssessmentInput>): Saved
 export function getSavedAssessment(): SavedAssessment | null {
   const parsed = safeReadJson<Partial<SaveAssessmentInput> | null>(assessmentStorageKey, null);
   return parsed && typeof parsed === 'object' ? normalizeAssessment(parsed) : null;
+}
+
+type LatestAssessment =
+  | { kind: 'legacy'; assessment: SavedAssessment }
+  | { kind: 'extended'; assessment: ExtendedAssessment };
+
+export function getLatestAssessment(): LatestAssessment | null {
+  const raw = safeReadJson<Partial<SaveAssessmentInput> | null>(assessmentStorageKey, null);
+  const legacy = raw ? normalizeAssessment(raw) : null;
+  const legacyTime = typeof raw?.completedAt === 'string' ? Date.parse(raw.completedAt) : NaN;
+  const extended = EXTENDED_ASSESSMENT_AREAS.map(getExtendedAssessment)
+    .filter((entry): entry is ExtendedAssessment => entry !== null)
+    .sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt) || b.pain - a.pain)[0];
+  // Old installs may have no timestamp. Never present an undated legacy record
+  // as the current recommendation once a dated, valid assessment exists.
+  if (extended && (!legacy || !Number.isFinite(legacyTime) || Date.parse(extended.completedAt) >= legacyTime)) {
+    return { kind: 'extended', assessment: extended };
+  }
+  return legacy ? { kind: 'legacy', assessment: legacy } : null;
 }
 
 export function hasSavedAssessment(): boolean {

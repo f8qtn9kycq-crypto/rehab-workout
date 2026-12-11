@@ -13,8 +13,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import HomePage from '../src/pages/HomePage';
+import ExercisesPage from '../src/pages/ExercisesPage';
 export function render(path = '/') {
-  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><I18nProvider><HomePage /></I18nProvider></MemoryRouter>);
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><I18nProvider>{path.startsWith('/exercises') ? <ExercisesPage /> : <HomePage />}</I18nProvider></MemoryRouter>);
 }
 `);
   const result = await build({ configFile: false, logLevel: 'silent', build: { ssr: entry, write: false } });
@@ -33,7 +34,7 @@ export function render(path = '/') {
 
   for (const language of ['zh-TW', 'en']) {
     const zh = language === 'zh-TW';
-    function render({ plan = JSON.stringify(one), safety = currentSafety, assessment = true, onboarded = true, path = '/', denied = false } = {}) {
+    function render({ plan = JSON.stringify(one), safety = currentSafety, assessment = true, extendedArea = null, onboarded = true, path = '/', denied = false } = {}) {
       const values = new Map([
         ['rehab.language.v1', language],
         ['rehab.safetyGate.v1', JSON.stringify(safety)],
@@ -41,6 +42,10 @@ export function render(path = '/') {
       ]);
       if (onboarded) values.set('rehab.onboardingSeen.v1', 'true');
       if (assessment) values.set('rehab.assessment.v1', '{"bodyArea":"ankle","pain":1,"mode":"beginner","equipment":[]}');
+      if (extendedArea) values.set(`rehab.assessment.${extendedArea}.v1`, JSON.stringify({
+        bodyArea: extendedArea, completedAt: now.toISOString(), pain: 1, confidence: 5,
+        functionalBaseline: 5, equipment: [], sessionLength: 5,
+      }));
       if (plan !== null) values.set('rehab.weeklyActivityPlan.v1', plan);
       const before = JSON.stringify([...values]);
       globalThis.window = { localStorage: {
@@ -84,6 +89,20 @@ export function render(path = '/') {
     const blocked = { ...currentSafety, blocked: true, redFlags: ['acute-severe-pain'] };
     checkHome(render({ safety: blocked, path: '/?today=preview' }), zh ? '查看安全確認' : 'View safety check', '/safety');
     checkHome(render({ assessment: false, path: '/?today=preview' }), zh ? '確認今天狀況' : 'Check today’s condition', '/assessment');
+    for (const extendedArea of ['core', 'calf']) {
+      const input = { assessment: false, extendedArea, path: '/?today=preview' };
+      assert(render(input).includes('id="today-preview-title"'));
+      checkHome(render({ ...input, safety: blocked }), zh ? '查看安全確認' : 'View safety check', '/safety');
+      const plan = render({ ...input, path: '/?today=plan' });
+      assert(!plan.includes('href="/assessment"'));
+      const oldPlusExtended = { assessment: true, extendedArea };
+      const recommended = render({ ...oldPlusExtended, path: '/exercises?mode=recommended' });
+      assert(recommended.includes('id="no-assessment-exercises"'));
+      assert(!recommended.includes('id="starting-choices-title"'));
+      assert(!recommended.includes('href="/exercise/'));
+      assert(render({ ...oldPlusExtended, path: '/exercises?mode=all&bodyArea=hip' }).includes('href="/exercise/'));
+      assert(render({ path: '/exercises?mode=recommended' }).includes('id="starting-choices-title"'));
+    }
     checkHome(render({ plan: JSON.stringify(off) }), zh ? '今天休息' : 'Rest day', '/routine#weekly-schedule');
     checkHome(render({ plan: null }), zh ? '尚未設定課表' : 'No saved schedule', '/routine#weekly-schedule');
     checkHome(render({ plan: 'corrupt' }), zh ? '暫時讀不到課表' : 'Schedule unavailable', '/routine#weekly-schedule');

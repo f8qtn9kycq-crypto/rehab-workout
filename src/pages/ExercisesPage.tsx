@@ -9,7 +9,7 @@ import ExerciseFilter, { ExerciseSearchField, type FilterAvailability } from '..
 import { EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { exercises } from '../data/exercises';
 import { readFavorites } from '../services/favoriteStorage';
-import { getSavedAssessment } from '../services/assessmentStorage';
+import { getLatestAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
 import { getLogs } from '../services/logService';
 import { BODY_AREAS, type BodyArea, type ExerciseFilterMode, type ExerciseFilters, type SavedAssessment, type Exercise } from '../types/rehab';
@@ -112,11 +112,13 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
   const query = searchParams.get('q') ?? '';
   const taxonomy = parseExerciseTaxonomy(searchParams, purpose);
   const { t } = useI18n();
-  const assessment = useMemo(() => getSavedAssessment(), []);
+  const latest = useMemo(() => getLatestAssessment(), []);
+  const assessment = latest?.kind === 'legacy' ? latest.assessment : null;
   const logs = useMemo(() => getLogs(), []);
   const [filters, setFilters] = useState<ExerciseFilters>(() => buildInitialFilters(searchParams, assessment));
   const assessmentEquipment = useMemo(() => assessment?.equipment?.filter((item) => validEquipment.includes(item)) ?? [], [assessment]);
-  const showHighPainWarning = shouldStopForPain(assessment?.pain ?? null);
+  const showHighPainWarning = shouldStopForPain(latest?.assessment.pain ?? null);
+  const noFit = filters.mode === 'recommended' && latest?.kind === 'extended';
   const isRecoveryRecommendation =
     filters.mode === 'recommended' &&
     (assessment?.mode === 'recovery' || shouldUseRecoveryMode(assessment?.pain ?? null));
@@ -164,7 +166,7 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
   }
 
   function getFilteredExercises(nextFilters: ExerciseFilters) {
-    if (nextFilters.mode === 'recommended' && !assessment && nextFilters.bodyArea === 'all') {
+    if (nextFilters.mode === 'recommended' && (latest?.kind === 'extended' || (!assessment && nextFilters.bodyArea === 'all'))) {
       return [];
     }
 
@@ -305,7 +307,13 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
           {t('libraryTopics.calf')}
         </a>
       )}
-      {!showTopicIndex && <>
+      {!showTopicIndex && noFit && (
+        <section className="card space-y-3 p-4" aria-labelledby="no-assessment-exercises">
+          <h2 id="no-assessment-exercises" className="font-semibold">{t('exercises.noAssessmentExercises')}</h2>
+          <Link className="focus-ring inline-flex min-h-11 items-center font-semibold underline" to="/exercises?mode=all&bodyArea=all">{t('discovery.viewAll')}</Link>
+        </section>
+      )}
+      {!showTopicIndex && !noFit && <>
       {showInlineSearch && <ExerciseSearchField inputRef={searchInputRef} query={query} onChange={value => handleDiscoveryChange(purpose, value)} />}
       {!standaloneShoulderNeck && !showInlineSearch && <details className="card p-3">
         <summary className="focus-ring min-h-11 cursor-pointer py-2.5 font-bold text-calm-800">{t('libraryTopics.filters')}</summary>

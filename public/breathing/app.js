@@ -149,25 +149,19 @@ function persistDraft(){draft=session;try{localStorage.setItem(DRAFT,JSON.string
 const rehabHome=$('a.rehab-home'), navNotice=$('#blocked-nav-notice'), navMessage=$('#blocked-nav-message');
 const rehabExit=$('#rehab-exit-dialog'), rehabExitStay=$('#rehab-exit-stay');
 const relatedGuideAvailable=rehabHome.getAttribute?.('href')==='/';
-let relatedGuideMembership;
+let relatedGuideRequest;
 function mountRelatedGuideLink(){
  const heading=main.querySelector('.guide-page-heading');
  if(!heading||!relatedGuideAvailable)return;
- relatedGuideMembership??=fetch('./related-exercises.json')
-  .then(response=>{
-   if(!response.ok)throw new Error('Related exercises unavailable');
-   return response.json();
+ relatedGuideRequest??=fetch('/breathing-related',{cache:'no-store'})
+  .then(async response=>{
+   if(!response.ok||response.redirected)return false;
+   const target=new DOMParser().parseFromString(await response.text(),'text/html');
+   return target.querySelector('meta[name="rehab-breathing-related"]')?.getAttribute('content')==='available';
   })
-  .then(entries=>{
-   if(!entries||typeof entries!=='object'||Array.isArray(entries))throw new Error('Invalid related-exercise list');
-   return Object.values(entries).some(entry=>entry?.breathingGuide===true);
-  })
-  .catch(()=>{
-   // Retry on the next visit to the guide, not in a background loop.
-   relatedGuideMembership=undefined;
-   return false;
-  });
- return relatedGuideMembership.then(hasRelated=>{
+  .catch(()=>false)
+  .finally(()=>{relatedGuideRequest=undefined;});
+ return relatedGuideRequest.then(hasRelated=>{
   if(!hasRelated||!heading.isConnected)return;
   const link=document.createElement('a');
   link.href='/breathing-related';

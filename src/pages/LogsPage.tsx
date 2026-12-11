@@ -27,7 +27,7 @@ import { getLocalizedExercise } from '../utils/localizedExercise';
 import RecordsPurposeEvidence from '../components/RecordsPurposeEvidence';
 import { buildBodyResponseRecords, type BodyResponseRecord } from '../utils/bodyResponseRecords';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
-import { BREATHING_DRAFT_KEY, breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
+import { BREATHING_DRAFT_KEY, BREATHING_LOGS_KEY, breathingLogTitle, readBreathingLogs } from '../services/breathingLogStorage';
 
 function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title: string; subtitle: string; icon: typeof Activity }) {
   return (
@@ -56,6 +56,13 @@ export default function LogsPage() {
   const [manualWorkouts, setManualWorkouts] = useState(() => readManualWorkouts().workouts);
   const [sorenessState, setSorenessState] = useState(readSorenessEntries);
   const [breathingState, setBreathingState] = useState(readBreathingLogs);
+  useEffect(() => {
+    function updateBreathingHistory(event: StorageEvent): void {
+      if (event.key === BREATHING_LOGS_KEY) setBreathingState(readBreathingLogs());
+    }
+    window.addEventListener('storage', updateBreathingHistory);
+    return () => window.removeEventListener('storage', updateBreathingHistory);
+  }, []);
   const [draftState, setDraftState] = useState(readManualDrafts);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
   const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial' | 'busy' | 'unavailable'>('idle');

@@ -808,7 +808,6 @@ export default {
     backToLibrary: '← Back to library',
     enlargeVideo: 'Enlarge video',
     alternateVideo: 'Alternate demo: {credit}',
-    alternateVideoNote: 'For reference only. Follow this page’s range and repetition guidance.',
     originalVideo: 'Original demo',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',

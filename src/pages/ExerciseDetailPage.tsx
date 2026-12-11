@@ -124,7 +124,6 @@ export default function ExerciseDetailPage() {
         </div>
         {alternate ? (
           <div className="space-y-3">
-            <p className="text-sm text-slate-600">{t('detail.alternateVideoNote')}</p>
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
             <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
           </div>

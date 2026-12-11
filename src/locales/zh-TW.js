@@ -808,7 +808,6 @@ export default {
     backToLibrary: '← 返回動作庫',
     enlargeVideo: '放大觀看影片',
     alternateVideo: '替代示範：{credit}',
-    alternateVideoNote: '影片僅供參考，幅度與次數以本頁說明為準。',
     originalVideo: '原示範',
     sectionNavLabel: '動作詳細內容區段',
     sectionOverview: '總覽',

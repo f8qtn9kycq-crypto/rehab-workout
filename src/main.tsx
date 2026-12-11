@@ -32,6 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/safety" element={<SafetyPage />} />
             <Route path="/exercises" element={<ExercisesPage />} />
+            <Route path="/shoulder-neck" element={<ExercisesPage standaloneShoulderNeck />} />
             <Route path="/exercise/:exerciseId" element={<ExerciseDetailPage />} />
             <Route element={<SafetyRouteGuard />}>
               <Route path="/assessment" element={<AssessmentPage />} />

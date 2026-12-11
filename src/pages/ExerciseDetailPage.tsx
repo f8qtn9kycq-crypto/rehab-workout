@@ -104,7 +104,7 @@ export default function ExerciseDetailPage() {
       <section id="overview" className="card scroll-mt-36 md:scroll-mt-56 space-y-5 p-4">
         <div>
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
-          {exercise.catalogOnly && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
+          {exercise.catalogOnly && exercise.id !== 'catalog-side-squat' && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
         </div>
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">

@@ -154,10 +154,20 @@ function mountRelatedGuideLink(){
  const heading=main.querySelector('.guide-page-heading');
  if(!heading||!relatedGuideAvailable)return;
  relatedGuideMembership??=fetch('./related-exercises.json')
-  .then(response=>response.ok?response.json():null)
-  .then(entries=>Object.values(entries||{}).some(entry=>entry?.breathingGuide===true))
-  .catch(()=>false);
- relatedGuideMembership.then(hasRelated=>{
+  .then(response=>{
+   if(!response.ok)throw new Error('Related exercises unavailable');
+   return response.json();
+  })
+  .then(entries=>{
+   if(!entries||typeof entries!=='object'||Array.isArray(entries))throw new Error('Invalid related-exercise list');
+   return Object.values(entries).some(entry=>entry?.breathingGuide===true);
+  })
+  .catch(()=>{
+   // Retry on the next visit to the guide, not in a background loop.
+   relatedGuideMembership=undefined;
+   return false;
+  });
+ return relatedGuideMembership.then(hasRelated=>{
   if(!hasRelated||!heading.isConnected)return;
   const link=document.createElement('a');
   link.href='/breathing-related';

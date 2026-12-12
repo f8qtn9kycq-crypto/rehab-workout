@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { safetyStorageKey } from '../data/safety';
 import { useI18n } from '../services/i18n';
 import { createTrainingLog, saveLog } from '../services/logService';
 import { getOutcomeEntries } from '../services/outcomeStorage';
@@ -8,6 +9,7 @@ import { BODY_AREAS, type Exercise, type TrainingLogEntry, type TrainingSet } fr
 import { hasRecentOutcome } from '../utils/homeNextAction';
 import { hasPainValue, shouldStopForPain, shouldUseRecoveryMode, shouldWarnForPainIncrease } from '../utils/painRules';
 import { normalizeStopReasonForSave, USER_EXIT_REASON_CODE } from '../utils/trainingLogStopReasons';
+import { canEnterSession, getSafetyStatus } from '../utils/safety';
 import { persistSessionLogOnce } from '../utils/sessionSave';
 import PainScale from './PainScale';
 import ActiveSessionPanel from './ActiveSessionPanel';
@@ -27,8 +29,10 @@ const DIFFICULTY_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export default function SessionTracker({ exercise, onNavigateBack }: SessionTrackerProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useI18n();
   const [phase, setPhase] = useState<SessionPhase>('before');
+  const [safetyInvalidated, setSafetyInvalidated] = useState(() => !canEnterSession(getSafetyStatus()));
   const [painBefore, setPainBefore] = useState<number | null>(null);
   const [painAfter, setPainAfter] = useState<number | null>(null);
   const [useRecoveryMode, setUseRecoveryMode] = useState(false);
@@ -56,12 +60,36 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
   const painBlocksStart = shouldStopForPain(painBefore);
   const recoveryModeSuggested = shouldUseRecoveryMode(painBefore);
   const painAfterWarning = shouldWarnForPainIncrease(painBefore, painAfter);
-  const canStart = hasPainValue(painBefore) && !painBlocksStart;
+  const canStart = !safetyInvalidated && hasPainValue(painBefore) && !painBlocksStart;
   const canSaveLog = hasPainValue(painBefore) && hasPainValue(painAfter);
   const hasStartedExercise = phase === 'active' || phase === 'finish';
   const canSaveExitLog = hasStartedExercise && hasPainValue(painBefore) && hasPainValue(painAfter);
   const recoverySuggestion = exercise.regressions?.[0];
   const supportsSetDetails = exercise.type === 'strength' && exercise.equipment.some(item => item === 'dumbbell' || item === 'kettlebell');
+
+  useEffect(() => {
+    if (phase !== 'before') return;
+    const recheck = () => setSafetyInvalidated(!canEnterSession(getSafetyStatus()));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === safetyStorageKey || event.key === null) recheck();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', recheck);
+    recheck();
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', recheck);
+    };
+  }, [phase]);
+
+  function startSession(): void {
+    // A storage event may still be queued when the user presses Start.
+    if (!canEnterSession(getSafetyStatus())) {
+      setSafetyInvalidated(true);
+      return;
+    }
+    if (canStart) setPhase('active');
+  }
 
   useEffect(() => {
     const dialog = exitDialogRef.current;
@@ -337,10 +365,19 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
               {t('session.painBlockCopy')}
             </div>
           ) : null}
+          {safetyInvalidated ? (
+            <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+              <p id="start-safety-required" role="alert">{t('session.safetyRequiredBody')}</p>
+              <Link to="/safety" state={{ from: `${location.pathname}${location.search}` }} className="focus-ring inline-flex min-h-11 items-center font-bold underline">
+                {t('session.redoSafety')}
+              </Link>
+            </div>
+          ) : null}
           <button
             disabled={!canStart}
             type="button"
-            onClick={() => setPhase('active')}
+            aria-describedby={safetyInvalidated ? 'start-safety-required' : undefined}
+            onClick={startSession}
             className="focus-ring min-h-11 w-full rounded-md bg-calm-700 px-4 py-3 font-bold text-white disabled:bg-slate-300"
           >
             {t('session.start')}

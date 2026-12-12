@@ -4,7 +4,7 @@ import { BODY_AREAS, type BodyArea } from '../types/rehab';
 
 export const MANUAL_WORKOUT_KEY = 'rehab.manualWorkouts.v1';
 export interface ManualSet { equipmentId?: string; equipment?: string; grip?: string; weightKg?: number; reps?: number; durationSeconds?: number; holdSeconds?: number; warmup?: boolean }
-export interface ManualExercise { instanceId?: string; notes?: string; recordOnly?: true; name: string; equipment: string; sets: ManualSet[]; exerciseId?: string; equipmentId?: string; bodyArea?: BodyArea; kind?: 'strength' | 'mobility'; painBefore?: number; painAfter?: number; effort?: number }
+export interface ManualExercise { instanceId?: string; notes?: string; recordOnly?: true; name: string; equipment: string; sets: ManualSet[]; exerciseId?: string; equipmentId?: string; bodyArea?: BodyArea; kind?: 'strength' | 'mobility'; repBasis?: 'per-side'; painBefore?: number; painAfter?: number; effort?: number }
 export interface ManualWorkout { id: string; date: string; createdAt: string; exercises: ManualExercise[]; cyclingMinutes?: number }
 
 export function validManualInstanceId(value: unknown): value is string {
@@ -32,6 +32,7 @@ export function validManualWorkout(value: unknown): value is ManualWorkout {
       && (exercise.equipmentId === undefined || (typeof exercise.equipmentId === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(exercise.equipmentId)))
       && (exercise.bodyArea === undefined || BODY_AREAS.includes(exercise.bodyArea))
       && (exercise.recordOnly === undefined || exercise.recordOnly === true)
+      && (exercise.repBasis === undefined || exercise.repBasis === 'per-side')
       && (exercise.kind === undefined || exercise.kind === 'strength' || exercise.kind === 'mobility')
       && (exercise.painBefore === undefined) === (exercise.painAfter === undefined)
       && [exercise.painBefore, exercise.painAfter, exercise.effort].every(value => value === undefined || (Number.isInteger(value) && value >= 0 && value <= 10))

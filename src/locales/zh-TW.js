@@ -979,6 +979,8 @@ export default {
     doseMode: '記錄方式（變更會清除已填劑量）',
     durationSeconds: '持續時間（秒）',
     holdSeconds: '停留時間（秒）',
+    repsPerSide: "每側次數",
+    repsPerSideValue: "每側 {value} 次",
     repsValue: '{value} 次',
     durationValue: '持續 {value} 秒',
     holdValue: '停留 {value} 秒',

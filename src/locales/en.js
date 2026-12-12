@@ -979,6 +979,8 @@ export default {
     doseMode: 'Record by (changing clears entered dose)',
     durationSeconds: 'Duration (seconds)',
     holdSeconds: 'Hold time (seconds)',
+    repsPerSide: "Reps per side",
+    repsPerSideValue: "{value} reps per side",
     repsValue: '{value} reps',
     durationValue: 'Duration: {value} seconds',
     holdValue: 'Hold: {value} seconds',

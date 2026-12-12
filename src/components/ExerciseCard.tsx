@@ -9,18 +9,33 @@ import { getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from './WorkoutMovementArt';
 
-export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
+export default function ExerciseCard({ exercise, prioritizeSelection = false }: { exercise: Exercise; prioritizeSelection?: boolean }) {
   const location = useLocation();
   const { language, t } = useI18n();
   const displayExercise = getLocalizedExercise(exercise, language);
   const detailSearch = location.pathname === '/shoulder-neck' ? '?from=shoulder-neck' : location.pathname === '/breathing-related' ? '?from=breathing-related' : location.pathname === '/exercises' ? location.search : '';
   const equipmentBadges = getExerciseEquipment(exercise);
 
+  const detailLink = (
+    <Link
+        to={`/exercise/${exercise.id}${detailSearch}`}
+        className="focus-ring mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-calm-700 px-4 font-semibold text-white"
+      >
+        {t('exercises.viewDetail')}
+      </Link>
+  );
   return (
     <article className="card flex h-full flex-col p-4">
+      {prioritizeSelection && (
+        <div className="mb-3 flex flex-col">
+          <h3 className="text-xl font-bold text-ink">{displayExercise.title}</h3>
+          {exercise.catalogOnly && <p className="text-sm font-semibold text-slate-600">{t('discovery.catalogOnly')}</p>}
+          {detailLink}
+        </div>
+      )}
       <div className="mb-3 space-y-2">
         <ExercisePurposeBadges exerciseId={exercise.id} />
-        {exercise.catalogOnly && <p className="text-sm font-semibold text-slate-600">{t('discovery.catalogOnly')}</p>}
+        {!prioritizeSelection && exercise.catalogOnly && <p className="text-sm font-semibold text-slate-600">{t('discovery.catalogOnly')}</p>}
       </div>
       <div className="flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
@@ -30,7 +45,7 @@ export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
       </div>
       {hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
-      <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>
+      {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {equipmentBadges.map((equipment) => (
@@ -50,12 +65,7 @@ export default function ExerciseCard({ exercise }: { exercise: Exercise }) {
           <strong className="block text-slate-900">{exercise.restSeconds}</strong>{t('exercises.restUnit')}
         </div>
       </div>}
-      <Link
-        to={`/exercise/${exercise.id}${detailSearch}`}
-        className="focus-ring mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-calm-700 px-4 font-semibold text-white"
-      >
-        {t('exercises.viewDetail')}
-      </Link>
+      {!prioritizeSelection && detailLink}
       <Link to={`/exercise/${exercise.id}${detailSearch}#record`} className="focus-ring mt-2 inline-flex min-h-11 items-center justify-center rounded-md border border-calm-600 px-4 text-center font-semibold text-calm-800">{t('detail.recordWithSettings')}</Link>
     </article>
   );

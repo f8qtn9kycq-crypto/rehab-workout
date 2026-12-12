@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 const temporary = mkdtempSync(join(process.cwd(), '.identity-art-regression-'));
 try {
+  const chinStart = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp';
+  const chinFinish = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp';
+  const chinOriginal = '/exercise-visuals/movements/shoulder-neck-chin-tuck.png';
+  for (const [url, digest] of [
+    [chinStart, 'b55cd389a66e4b7bc82eaa803a553da74bac8b33a75c4567c275c91973159f9e'],
+    [chinFinish, '0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc'],
+    [chinOriginal, '6f36f6a38cd46cc931a1ffe94806fd91c56d5ee115c534a89eb2a45e4bfa02fb'],
+  ]) {
+    assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'reviewed chin asset bytes: ' + url);
+  }
   assert(!existsSync('public/exercise-visuals/hip-sit-to-stand.svg'), 'obsolete second pose asset stays removed');
   assert(!readFileSync('src/components/ExerciseIdentityVisual.tsx', 'utf8').includes('/hip-sit-to-stand.svg'), 'no legacy pose fallback remains');
   const entry = join(temporary, 'entry.tsx');
@@ -72,7 +83,23 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         comparisons++;
       }
       const detail=app.renderDetail(exercise);
-      assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`detail image for ${exercise.id}, ${language}`);
+      const isChinDetail = exercise.id === 'shoulder-neck-chin-tuck';
+      if (isChinDetail) {
+        assert.equal(source, chinOriginal, 'library, session identity and records keep the canonical PNG');
+        const overview = detail.match(/<section\b[^>]*id="overview"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+        const figure = overview.match(/<figure\b[^>]*data-chin-hero[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [chinStart], 'initial phase replaces the detail hero without preloading later phase');
+        const phaseLabels = language === 'en' ? ['Starting position', 'Gently draw chin back'] : ['起始姿勢', '下巴輕收向後'];
+        const startAlt = language === 'en' ? 'Side view: seated on a chair, before the chin moves back.' : '側面圖：坐在椅子上，尚未開始收下巴。';
+        assert(figure.includes(`alt="${startAlt}"`), 'initial illustration describes the starting scene without claiming relaxation');
+        assert(!figure.includes('data-chin-direction'), 'direction cues are absent before the finish frame is loaded');
+        assert.equal((figure.match(/<button\b/g) ?? []).length, 2, 'two phase controls appear in the hero');
+        for (const label of phaseLabels) assert(figure.includes(`>${label}</button>`));
+        assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');
+        assert(!detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'no redundant disclosure');
+      } else {
+        assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`detail image for ${exercise.id}, ${language}`);
+      }
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(detailTitle && detail.includes(`>${detailTitle}</h1>`),`detail localized title for ${exercise.id}, ${language}`);
       for(const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`),`detail ${section} remains for ${exercise.id}`);

@@ -111,15 +111,18 @@ export default function ExerciseDetailPage() {
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
-        <ExercisePurposeBadges exerciseId={exercise.id} />
-        <div className="flex flex-wrap gap-2 text-sm font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} aria-hidden="true" />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
-          <ExerciseTypeBadge exercise={exercise} />
-          <ExerciseLevelBadge level={exercise.level} />
-          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
-          {equipmentBadges.map((equipment) => (
-            <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
-          ))}
+        <div className="space-y-2">
+          <ExercisePurposeBadges exerciseId={exercise.id}>
+            <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} aria-hidden="true" />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
+            <ExerciseTypeBadge exercise={exercise} />
+            <ExerciseLevelBadge level={exercise.level} />
+          </ExercisePurposeBadges>
+          <div className="flex flex-wrap gap-2 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
+            {equipmentBadges.map((equipment) => (
+              <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
+            ))}
+          </div>
         </div>
         <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
         <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">

@@ -118,7 +118,7 @@ export default function ExerciseDetailPage() {
           <ExerciseLevelBadge level={exercise.level} />
           <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
           {equipmentBadges.map((equipment) => (
-            <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(`equipmentLabels.${equipment}`)}</span>
+            <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
           ))}
         </div>
         <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
@@ -182,7 +182,7 @@ export default function ExerciseDetailPage() {
           <h3 className="font-bold text-slate-900">{t('detail.equipment')}</h3>
           <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-slate-700">
             {equipmentBadges.map((equipment) => (
-              <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1">{t(`equipmentLabels.${equipment}`)}</span>
+              <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1">{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
             ))}
           </div>
         </div>

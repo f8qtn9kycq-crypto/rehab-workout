@@ -56,24 +56,29 @@ export default function ExercisePurposeBadges({ exerciseId }: { exerciseId: stri
   const info = getExercisePurposeInfo(exerciseId);
   if (!info) return null;
   const groups = info.strengthGroups ?? [];
+  const purposes = [info.primaryPurpose, ...(info.secondaryPurposes ?? [])];
+  const seenLabels = new Set(purposes.map(purpose => t(`discovery.purposes.${purpose}`)));
   return <div role="group" className="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label={t('discovery.labels')}>
-    <span className="text-slate-600">{t('discovery.purposeLabel')}</span>
-    {[info.primaryPurpose, ...(info.secondaryPurposes ?? [])].map(purpose => {
+    <span className="sr-only">{t('discovery.purposeLabel')}</span>
+    {purposes.map(purpose => {
       const Icon = purposeIcons[purpose];
       return <span key={purpose} className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-800"><Icon {...iconProps} />{t(`discovery.purposes.${purpose}`)}</span>;
     })}
     {groups.length ? <span className="inline-flex max-w-full flex-wrap items-center gap-x-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700">
-      {t('taxonomy.strengthType')}:
+      <span className="sr-only">{t('taxonomy.strengthType')}:</span>
       {groups.map((group, index) => {
         const Icon = strengthGroupIcons[group];
-        return <span key={group} className="inline-flex items-center gap-1"><Icon {...iconProps} />{t(`taxonomy.groups.${group}`)}{index + 1 < groups.length ? t('progress.areaSeparator') : ''}</span>;
+        return <span key={group} className="inline-flex items-center gap-1"><Icon {...iconProps} />{t(`taxonomy.badgeGroups.${group}`)}{index + 1 < groups.length ? t('progress.areaSeparator') : ''}</span>;
       })}
     </span> : null}
     {rehabBadgeKeys(info).map(badge => {
       const key = typeof badge === 'string' ? badge : `taxonomy.functions.${badge.goal}`;
+      const label = t(typeof badge === 'string' ? `taxonomy.badges.${badge}` : key);
+      if (seenLabels.has(label)) return null;
+      seenLabels.add(label);
       const Icon = typeof badge === 'string' ? shortBadges[badge] : functionIcons[badge.goal];
       return <span key={key} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700">
-        <Icon {...iconProps} />{t(typeof badge === 'string' ? `taxonomy.badges.${badge}` : key)}
+        <Icon {...iconProps} />{label}
       </span>;
     })}
   </div>;
@@ -84,10 +89,16 @@ export function ExerciseTypeBadge({ exercise }: { exercise: Pick<Exercise, 'id' 
   const info = getExercisePurposeInfo(exercise.id);
   // When this surface already shows that exact short sticker, do not show a
   // second visually identical label. The exercise's type stays unchanged.
-  if (info && (exercise.type === 'mobility' || exercise.type === 'stretch') && rehabBadgeKeys(info).includes(exercise.type)) return null;
+  const type = t(`typeLabels.${exercise.type}`);
+  if (info) {
+    const purposeLabels = [info.primaryPurpose, ...(info.secondaryPurposes ?? [])].map(purpose => t(`discovery.purposes.${purpose}`));
+    const functionLabels = rehabBadgeKeys(info).map(badge => t(typeof badge === 'string'
+      ? `taxonomy.badges.${badge}` : `taxonomy.functions.${badge.goal}`));
+    if ([...purposeLabels, ...functionLabels].includes(type)) return null;
+  }
 
   return <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700">
-    <Layers3 size={14} aria-hidden="true" />{t(`typeLabels.${exercise.type}`)}
+    <Layers3 size={14} aria-hidden="true" />{type}
   </span>;
 }
 

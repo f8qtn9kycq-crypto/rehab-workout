@@ -16,12 +16,13 @@ export function reviewHandoff({ head, required, reviews = [], ownerRequested = [
     if (latest?.kind === 'started') {
       return { reviewer, state: 'running', receipt: latest.receipt, action: 'none' };
     }
+    const noRun = coordinator?.head === head && coordinator?.reviewer === reviewer
+      && (coordinator.conclusion === 'startup_failure'
+        || (Boolean(coordinator.conclusion) && coordinator.jobCount === 0));
     const manual = ownerRequested.find(e => own(e) && e.receipt);
-    if (manual || latest?.kind === 'requested') {
+    if (manual || (latest?.kind === 'requested' && !noRun)) {
       return { reviewer, state: 'requested', receipt: manual?.receipt ?? latest.receipt, action: 'verify-start' };
     }
-    const noRun = coordinator?.head === head && coordinator?.reviewer === reviewer
-      && coordinator?.conclusion === 'startup_failure' && coordinator?.jobCount === 0;
     const blocked = latest?.kind === 'blocked' || noRun;
     const eligible = routeVerified[reviewer] === true && !attempted.some(own);
     return {

@@ -44,3 +44,20 @@ test('reject short SHAs and unknown providers', () => {
   assert.throws(()=>reviewHandoff({head:head.slice(0,7),required}));
   assert.throws(()=>reviewHandoff({head,required:['unknown']}));
 });
+
+test('RV-01 failed coordinator outranks a request without a provider start', () => {
+  const [x] = reviewHandoff({head,required:['claude'],coordinator,
+    reviews:[evidence('claude','requested')],routeVerified:{claude:true}});
+  assert.equal(x.state,'blocked-not-started');
+  assert.equal(x.action,'dispatch-once');
+  assert.equal(x.receipt,coordinator.receipt);
+});
+
+test('RV-01 either terminal no-job or startup failure identifies non-start', () => {
+  for (const c of [{...coordinator,conclusion:'failure'},
+    {...coordinator,jobCount:null}]) {
+    assert.equal(reviewHandoff({head,required:['claude'],coordinator:c})[0].state,'blocked-not-started');
+  }
+  const pending={...coordinator,conclusion:null};
+  assert.equal(reviewHandoff({head,required:['claude'],coordinator:pending})[0].state,'not-started');
+});

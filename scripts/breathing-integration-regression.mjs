@@ -263,17 +263,29 @@ assert.match(app,/painSlider\('after',after\)/);
 assert.match(app,/painPicker\('symptom',null\)/);
 console.log('呼吸結束後滑桿：可見預設 0、警示、高分與儲存動作通過。');
 
-// CROSS-05: a temporary failure must not become a valid empty list.
+// CROSS-05 / CONSIST-02..04: trust only the actual destination build.
 const guideSource = app.slice(app.indexOf('const relatedGuideAvailable'), app.indexOf('let navTrigger'));
-const resultOf = value => ({ ok: true, json: async () => value });
+const resultOf = value => ({ ok: true, text: async () => value });
+const marker = value => `<meta name="rehab-breathing-related" content="${value}">`;
 function exerciseGuide(replies, home = '/') {
   let heading, requests = 0;
   const context = vm.createContext({
     rehabHome: { getAttribute: () => home },
     main: { querySelector: () => heading },
     document: { createElement: () => ({}) },
-    fetch: async path => {
-      assert.equal(path, './related-exercises.json');
+    DOMParser: class {
+      parseFromString(html, type) {
+        assert.equal(type, 'text/html');
+        return { querySelector(selector) {
+          assert.equal(selector, 'meta[name="rehab-breathing-related"]');
+          const matches = html.match(/<meta name="rehab-breathing-related" content="([^"]+)">/);
+          return matches ? { getAttribute: () => matches[1] } : null;
+        } };
+      }
+    },
+    fetch: async (path, options) => {
+      assert.equal(path, '/breathing-related');
+      assert.equal(options.cache, 'no-store');
       assert(requests < replies.length, 'Unexpected duplicate request');
       return replies[requests++]();
     },
@@ -289,24 +301,26 @@ function exerciseGuide(replies, home = '/') {
     requests: () => requests,
   };
 }
-const tagged = () => resultOf({ fixture: { breathingGuide: true } });
-for (const fail of [
+const tagged = () => resultOf(marker('available'));
+for (const nonAvailable of [
   () => ({ ok: false, status: 503 }),
   () => { throw new Error('offline'); },
-  () => ({ ok: true, json: async () => { throw new SyntaxError('invalid JSON'); } }),
-  () => resultOf([]),
+  () => ({ ok: true, text: async () => { throw new Error('interrupted body'); } }),
+  () => ({ ...resultOf(marker('available')), redirected: true }),
+  () => resultOf('{}'),
+  () => resultOf('<html>old release has no marker</html>'),
+  () => resultOf(marker('empty')),
+  () => resultOf(marker('unknown')),
 ]) {
-  const g = exerciseGuide([fail, tagged]);
+  const g = exerciseGuide([nonAvailable, tagged]);
   assert.deepEqual(await g.visit(), []);
   assert.equal(g.requests(), 1, 'No immediate background retry');
   assert.deepEqual(await g.visit(), ['/breathing-related']);
-  assert.deepEqual(await g.visit(), ['/breathing-related']);
-  assert.equal(g.requests(), 2, 'Cache only the successful result');
+  assert.equal(g.requests(), 2, 'Retry or refresh only on the next visit');
 }
-const emptyGuide = exerciseGuide([() => resultOf({})]);
-assert.deepEqual(await emptyGuide.visit(), []);
-assert.deepEqual(await emptyGuide.visit(), []);
-assert.equal(emptyGuide.requests(), 1, 'A valid empty list remains cached');
+const newerEmpty = exerciseGuide([tagged, () => resultOf(marker('empty'))]);
+assert.deepEqual(await newerEmpty.visit(), ['/breathing-related']);
+assert.deepEqual(await newerEmpty.visit(), [], 'An old positive result cannot persist across visits');
 const detachedGuide = exerciseGuide([tagged]);
 const staleVisit = detachedGuide.visit();
 assert.deepEqual(await detachedGuide.visit(), ['/breathing-related']);
@@ -315,4 +329,4 @@ assert.equal(detachedGuide.requests(), 1, 'Concurrent visits share a request');
 const standaloneGuide = exerciseGuide([], 'https://rehab-workout.vercel.app/');
 assert.deepEqual(await standaloneGuide.visit(), []);
 assert.equal(standaloneGuide.requests(), 0);
-console.log('Cross-entry recovery Pass: retry after temporary failure, cache valid empty results, no standalone request.');
+console.log('Cross-entry recovery Pass: destination marker, old/empty versions, retry and dedup, no standalone request.');

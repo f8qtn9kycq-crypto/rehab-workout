@@ -1,0 +1,25 @@
+name: Portfolio issue inventory dry run
+on:
+  issues:
+    types: [opened, reopened, closed, labeled, unlabeled, transferred]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: portfolio-issue-inventory-dry-run
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.repository == 'f8qtn9kycq-crypto/rehab-workout' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test scripts/portfolio-issue-inventory.test.mjs
+      - name: Generate complete live dry-run report (no GitHub writes)
+        run: |
+          set -euo pipefail
+          node scripts/portfolio-issue-inventory.mjs > "$RUNNER_TEMP/portfolio-issue-inventory.md"
+          cat "$RUNNER_TEMP/portfolio-issue-inventory.md" >> "$GITHUB_STEP_SUMMARY"

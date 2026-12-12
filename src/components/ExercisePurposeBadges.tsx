@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   ArrowDownToLine, ArrowUpFromLine, CircleHelp, Dumbbell, Expand, Footprints, HandHeart,
   HeartPulse, Layers3, MoveDiagonal, PersonStanding, Scale, ShieldCheck, SignalHigh,
@@ -51,14 +52,16 @@ function rehabBadgeKeys(info: ExercisePurposeInfo) {
   ];
 }
 
-export default function ExercisePurposeBadges({ exerciseId }: { exerciseId: string }) {
+export default function ExercisePurposeBadges({ exerciseId, children }: { exerciseId: string; children?: ReactNode }) {
   const { t } = useI18n();
   const info = getExercisePurposeInfo(exerciseId);
-  if (!info) return null;
+  const rowClass = 'flex flex-wrap items-center text-sm font-semibold';
+  const compactClass = 'gap-1.5 [&>span:not(.sr-only)]:px-1.5';
+  if (!info) return children ? <div className={`${rowClass} ${compactClass}`}>{children}</div> : null;
   const groups = info.strengthGroups ?? [];
   const purposes = [info.primaryPurpose, ...(info.secondaryPurposes ?? [])];
   const seenLabels = new Set(purposes.map(purpose => t(`discovery.purposes.${purpose}`)));
-  return <div role="group" className="flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label={t('discovery.labels')}>
+  return <div role="group" className={`${rowClass} ${children ? compactClass : 'gap-2'}`} aria-label={t('discovery.labels')}>
     <span className="sr-only">{t('discovery.purposeLabel')}</span>
     {purposes.map(purpose => {
       const Icon = purposeIcons[purpose];
@@ -81,6 +84,7 @@ export default function ExercisePurposeBadges({ exerciseId }: { exerciseId: stri
         <Icon {...iconProps} />{label}
       </span>;
     })}
+    {children}
   </div>;
 }
 

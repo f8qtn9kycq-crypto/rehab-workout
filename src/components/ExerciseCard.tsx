@@ -33,14 +33,13 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
           {detailLink}
         </div>
       )}
-      <div className="mb-3 space-y-2">
-        <ExercisePurposeBadges exerciseId={exercise.id} />
-        {!prioritizeSelection && exercise.catalogOnly && <p className="flex items-center gap-1 text-sm font-semibold text-slate-600"><Info size={14} aria-hidden="true" className="shrink-0" />{t('discovery.catalogOnly')}</p>}
-      </div>
-      <div className="flex flex-wrap gap-2 text-sm font-semibold">
+      {!prioritizeSelection && exercise.catalogOnly && <p className="mb-2 flex items-center gap-1 text-sm font-semibold text-slate-600"><Info size={14} aria-hidden="true" className="shrink-0" />{t('discovery.catalogOnly')}</p>}
+      <ExercisePurposeBadges exerciseId={exercise.id}>
         <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} aria-hidden="true" />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
         <ExerciseTypeBadge exercise={exercise} />
         <ExerciseLevelBadge level={exercise.level} />
+      </ExercisePurposeBadges>
+      <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
       {hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}

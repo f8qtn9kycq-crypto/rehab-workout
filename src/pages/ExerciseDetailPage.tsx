@@ -37,6 +37,11 @@ export default function ExerciseDetailPage() {
 
   const routine = getSavedRoutineContext(location.search, exercise.id);
   const displayExercise = getLocalizedExercise(exercise, language);
+  const doseText = displayExercise.durationText;
+  const recordingSuffix = t('detail.sideSquatRecordingSuffix');
+  const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
+    ? doseText.slice(0, -recordingSuffix.length)
+    : doseText;
   const stopRules = displayExercise.stopRules.length > 0 ? displayExercise.stopRules : [t('detail.defaultStopRule')];
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
@@ -112,15 +117,18 @@ export default function ExerciseDetailPage() {
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
-        <ExercisePurposeBadges exerciseId={exercise.id} />
-        <div className="flex flex-wrap gap-2 text-sm font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
-          <ExerciseTypeBadge exercise={exercise} />
-          <ExerciseLevelBadge level={exercise.level} />
-          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} />{displayExercise.durationText}</span>
-          {equipmentBadges.map((equipment) => (
-            <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(`equipmentLabels.${equipment}`)}</span>
-          ))}
+        <div className="space-y-2">
+          <ExercisePurposeBadges exerciseId={exercise.id}>
+            <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} aria-hidden="true" />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
+            <ExerciseTypeBadge exercise={exercise} />
+            <ExerciseLevelBadge level={exercise.level} />
+          </ExercisePurposeBadges>
+          <div className="flex flex-wrap gap-2 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{overviewDose}</span>
+            {equipmentBadges.map((equipment) => (
+              <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
+            ))}
+          </div>
         </div>
         {alternate ? (
           <div className="space-y-3">
@@ -193,7 +201,7 @@ export default function ExerciseDetailPage() {
           <h3 className="font-bold text-slate-900">{t('detail.equipment')}</h3>
           <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-slate-700">
             {equipmentBadges.map((equipment) => (
-              <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1">{t(`equipmentLabels.${equipment}`)}</span>
+              <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1">{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
             ))}
           </div>
         </div>

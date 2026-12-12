@@ -1,6 +1,7 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
+import SideSquatRecordDemo from '../components/SideSquatRecordDemo';
 import { ChevronDown, Clock, MapPin, PlayCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -47,15 +48,17 @@ export default function ExerciseDetailPage() {
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
+  const showRecordDemo = exercise.id === 'catalog-side-squat' && new URLSearchParams(location.search).get('record-demo') === '1';
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
     ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
+    ...(showRecordDemo ? [['record', language === 'en' ? 'Record' : '紀錄'] as const] : []),
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
     ['adjustments', t('detail.sectionAdjustments')],
-    ['record', t('detail.recordingSetup')],
+    ...(!showRecordDemo ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
   const showOverviewDetail = exercise.id !== 'catalog-side-squat';
@@ -211,7 +214,7 @@ export default function ExerciseDetailPage() {
           {t('detail.startSession')}
         </Link>
       </section>}
-      <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />
+      {showRecordDemo ? <SideSquatRecordDemo english={language === 'en'} /> : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
       <ExerciseDetailModal exercise={exercise} isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );

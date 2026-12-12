@@ -13,17 +13,45 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExercisesPage from '../src/pages/ExercisesPage';
+import BreathingRelatedPage from '../src/pages/BreathingRelatedPage';
+export { BODY_AREAS } from '../src/types/rehab';
+export { matchesBrowseArea, isBreathingGuideRelated } from '../src/data/exerciseBrowseMembership';
+export function breathingLibrary() { return renderToStaticMarkup(<MemoryRouter initialEntries={['/breathing-related']}><I18nProvider><BreathingRelatedPage /></I18nProvider></MemoryRouter>); }
 export { exercises } from '../src/data/exercises';
 export { exercisePurposes } from '../src/data/exercisePurposes';
 export * from '../src/utils/exerciseDiscovery';
 export { getRecommendedExercises } from '../src/utils/recommendationEngine';
-export function library(url) { return renderToStaticMarkup(<MemoryRouter initialEntries={[url]}><I18nProvider><ExercisesPage /></I18nProvider></MemoryRouter>); }
+export function library(url, standaloneShoulderNeck) { return renderToStaticMarkup(<MemoryRouter initialEntries={[url]}><I18nProvider><ExercisesPage standaloneShoulderNeck={standaloneShoulderNeck} /></I18nProvider></MemoryRouter>); }
 `);
-  const result = await build({ configFile: false, logLevel: 'silent', esbuild: { jsx: 'automatic' }, build: { ssr: entry, write: false } });
-  const chunks = Array.isArray(result) ? result[0].output : result.output;
-  const compiled = join(temporary, 'entry.mjs');
-  writeFileSync(compiled, chunks.find(item => item.type === 'chunk').code);
-  const api = await import(pathToFileURL(compiled));
+  async function buildLibrary(name, plugins = []) {
+    const result = await build({ configFile: false, logLevel: 'silent', plugins, esbuild: { jsx: 'automatic' }, build: { ssr: entry, write: false } });
+    const chunks = Array.isArray(result) ? result[0].output : result.output;
+    const compiled = join(temporary, name + '.mjs');
+    writeFileSync(compiled, chunks.find(item => item.type === 'chunk').code);
+    return import(pathToFileURL(compiled));
+  }
+  const api = await buildLibrary('entry');
+  const registry = JSON.parse(readFileSync('public/breathing/related-exercises.json', 'utf8'));
+  for (const [id, row] of Object.entries(registry)) {
+    const exercise = api.exercises.find(exercise => exercise.id === id);
+    assert(exercise, 'membership must name a canonical exercise: ' + id);
+    assert(row && Object.keys(row).every(key => ['extraAreas', 'breathingGuide'].includes(key)), id);
+    const extra = row.extraAreas ?? [];
+    assert(Array.isArray(extra) && new Set(extra).size === extra.length, id);
+    assert(extra.every(area => api.BODY_AREAS.includes(area) && area !== exercise.bodyArea), id);
+    assert(row.breathingGuide === undefined || row.breathingGuide === true, id);
+  }
+  const sampleId = 'shoulder-neck-chin-tuck'; // Synthetic membership only, never shipped as content.
+  const fixture = await buildLibrary('fixture', [{
+    name: 'synthetic-discovery-membership', enforce: 'pre',
+    resolveId(id) { if (id.endsWith('/related-exercises.json')) return '\0virtual:synthetic-membership'; },
+    load(id) {
+      if (id === '\0virtual:synthetic-membership') return 'export default ' + JSON.stringify({
+        [sampleId]: { extraAreas: ['shoulder', 'shoulder'], breathingGuide: true },
+        'nonexistent-fixture': { extraAreas: ['shoulder'], breathingGuide: true },
+      });
+    },
+  }]);
   const { exercises, exercisePurposes, matchesExerciseDiscovery, matchesExercisePurpose, getExercisePurposeInfo, parseExercisePurpose } = api;
   assert.deepEqual(Object.keys(exercisePurposes).sort(), exercises.map(item => item.id).sort(), 'every canonical ID has exactly one curated mapping');
   for (const [id, info] of Object.entries(exercisePurposes)) {
@@ -60,9 +88,9 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
       removeItem: () => { throw Error('discovery must not remove storage'); },
     } };
   }
-  function renderedIds(url) {
+  function renderedIds(url, standaloneShoulderNeck = false, target = api) {
     const before = JSON.stringify([...values]);
-    const html = api.library(url);
+    const html = target.library(url, standaloneShoulderNeck);
     assert.equal(JSON.stringify([...values]), before);
     const links = [...html.matchAll(/href="\/exercise\/([^?/#"]+)/g)].map(match => match[1]);
     const unique = [...new Set(links)];
@@ -71,6 +99,33 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
   }
   for (const language of ['zh-TW', 'en']) {
     seed(language);
+    const integratedNeck = renderedIds('/exercises?mode=all&bodyArea=shoulder_neck');
+    const standaloneNeck = renderedIds('/shoulder-neck?bodyArea=hip&q=not-applied', true);
+    assert.deepEqual(standaloneNeck.ids, integratedNeck.ids);
+    assert.deepEqual(standaloneNeck.ids, exercises.filter(item => api.matchesBrowseArea(item, 'shoulder_neck')).map(item => item.id));
+    assert(standaloneNeck.ids.every(id => standaloneNeck.html.includes('/exercise/' + id + '?from=shoulder-neck')));
+    assert(!integratedNeck.html.includes('from=shoulder-neck'));
+    const neckFirst = standaloneNeck.html.match(/<article\b[\s\S]*?<\/article>/)?.[0] ?? '';
+    const integratedFirst = integratedNeck.html.match(/<article\b[\s\S]*?<\/article>/)?.[0] ?? '';
+    const click = (card) => card.indexOf('/exercise/shoulder-neck-chin-tuck?');
+    const art = (card) => card.indexOf('<img');
+    assert(art(neckFirst) > 0 && click(neckFirst) > neckFirst.indexOf('<h3') && click(neckFirst) < art(neckFirst), 'Standalone first card has title and its detail link above the artwork');
+    assert(art(integratedFirst) > 0 && click(integratedFirst) > art(integratedFirst), 'Integrated body-area cards retain their existing order');
+
+    const shoulder = '/exercises?mode=all&bodyArea=shoulder';
+    const all = '/exercises?mode=all&bodyArea=all';
+    assert.deepEqual(renderedIds(shoulder, false, fixture).ids,
+      exercises.filter(item => item.bodyArea === 'shoulder' || item.id === sampleId).map(item => item.id));
+    assert.deepEqual(renderedIds('/shoulder-neck', true, fixture).ids, renderedIds('/exercises?mode=all&bodyArea=shoulder_neck', false, fixture).ids);
+    assert(renderedIds('/shoulder-neck', true, fixture).ids.includes(sampleId));
+    assert.deepEqual(renderedIds(all, false, fixture).ids, renderedIds(all).ids, 'All stays deduplicated');
+    const breathing = fixture.breathingLibrary();
+    const linkedIds = [...breathing.matchAll(/href="\/exercise\/([^?/#"]+)\?from=breathing-related/g)].map(value => value[1]);
+    assert.deepEqual(new Set(linkedIds), new Set([sampleId]), 'same canonical ID; no unknown or untagged cards');
+    assert.equal(linkedIds.length, 2, 'one card, standard detail plus record links');
+    assert(breathing.includes('/breathing/index.html#related-guide'));
+    assert.deepEqual(new Set([...api.breathingLibrary().matchAll(/href="\/exercise\/([^?/#"]+)\?/g)].map(hit => hit[1])), new Set(exercises.filter(api.isBreathingGuideRelated).map(item => item.id)));
+
     const landing = renderedIds('/exercises');
     assert.equal(landing.ids.length, 0, 'topic index does not show unrelated results');
     assert(!landing.html.includes('type="search"'), 'search is progressively disclosed');
@@ -157,6 +212,7 @@ export function library(url) { return renderToStaticMarkup(<MemoryRouter initial
     const recommended = api.getRecommendedExercises(exercises, filters, { assessment, assessmentEquipment: ['bodyweight'], logs: [] });
     const recommendedAllAreas = renderedIds('/exercises?bodyArea=all');
     assert.deepEqual(recommendedAllAreas.ids, recommended.map(item => item.id), 'all areas in recommended scope still uses the assessment area');
+    assert.deepEqual(renderedIds('/exercises?bodyArea=all', false, fixture).ids, recommendedAllAreas.ids, 'cross-listing does not affect assessment recommendations');
     assert(!recommendedAllAreas.html.includes(language === 'en' ? '>All body areas</button>' : '>全部部位</button>'), 'recommended scope must not offer an ineffective all-body control');
     const recommendedStrength = renderedIds('/exercises?purpose=strength').ids;
     assert.deepEqual(recommendedStrength, recommended.filter(item => matchesExerciseDiscovery(item, 'strength', '')).map(item => item.id), 'purpose only narrows the original recommendation order');

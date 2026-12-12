@@ -1,3 +1,4 @@
+import BreathingRelatedPage from './pages/BreathingRelatedPage';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import EntryDemoPage from './pages/EntryDemoPage';
@@ -32,6 +33,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/safety" element={<SafetyPage />} />
             <Route path="/exercises" element={<ExercisesPage />} />
+            <Route path="/shoulder-neck" element={<ExercisesPage standaloneShoulderNeck />} />
+            <Route path="/breathing-related" element={<BreathingRelatedPage />} />
             <Route path="/exercise/:exerciseId" element={<ExerciseDetailPage />} />
             <Route element={<SafetyRouteGuard />}>
               <Route path="/assessment" element={<AssessmentPage />} />

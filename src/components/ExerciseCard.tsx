@@ -50,7 +50,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-3 flex flex-wrap gap-2">
         {equipmentBadges.map((equipment) => (
           <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1 text-xs font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1"><ExerciseEquipmentIcon equipment={equipment} size={12} />{t(`equipmentLabels.${equipment}`)}</span>
+            <span className="inline-flex items-center gap-1"><ExerciseEquipmentIcon equipment={equipment} size={12} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
           </span>
         ))}
       </div>

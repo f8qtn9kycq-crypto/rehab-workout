@@ -359,7 +359,7 @@ const exerciseEnglishContent: Record<string, Partial<ExerciseDisplayFields>> = {
   'catalog-side-squat': {
     title: 'Side squat',
     description: 'Keep a wide stance and move the hips back as you shift weight slowly to one side.',
-    detail: 'The app illustration shows a small-range bodyweight version.',
+    detail: 'Catalog reference for browsing and recording completed training; guided training is unavailable. The app version uses bodyweight and a small range.',
     steps: ['Stand slightly wider than shoulder width with both feet planted; hold a sturdy chair if needed.', 'Move the hips back and shift right as the right knee bends; keep the left leg long without locking it.', 'Track the right knee with the toes and keep the trunk steady. Use only a comfortable, controlled depth.', 'Return to center with control and repeat to the left. Count each side separately.'],
     benefits: 'Provides a reference for lower-body strength and lateral weight control.',
     durationText: 'Reference only: 1 set of 5 reps per side; record the amount actually completed',

@@ -14,6 +14,7 @@ export default {
     "core": "Core / trunk",
     "other": "Other / unclassified"
   },
+  "badgeGroups": {"push": "Push", "pull": "Pull", "legs": "Legs", "core": "Core", "other": "Other"},
   "patterns": {
     "all": "All lower body",
     "squat": "Squat",
@@ -817,6 +818,7 @@ export default {
     sectionStart: 'Start',
     steps: 'Steps',
     benefits: 'Benefits',
+    sideSquatRecordingSuffix: '; record the amount actually completed',
     trainingSettings: 'Training settings',
     safetyCautions: 'Safety cautions',
     stopRules: 'Stop rules',
@@ -1056,6 +1058,7 @@ export default {
     advanced: 'Advanced',
   },
   equipmentLabels: {
+    bodyweightBadge: 'Bodyweight',
     machine: 'Machine',
     bodyweight: 'Bodyweight / No equipment',
     barbell: 'Barbell',

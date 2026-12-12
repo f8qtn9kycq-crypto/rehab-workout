@@ -123,3 +123,9 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
   border-radius: 10px; padding: 6px 11px;
 }
 #rehab-exit-dialog { max-width: min(410px, calc(100% - 24px)); }
+/* Checkout actions stay together above the existing mobile navigation. */
+.checkout-record-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.checkout-record-actions button{min-height:44px;padding-inline:8px}
+@media(max-width:760px){
+ .checkout-record-actions{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:2;padding-block:6px;background:var(--paper)}
+}

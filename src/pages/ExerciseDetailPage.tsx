@@ -214,7 +214,7 @@ export default function ExerciseDetailPage() {
           {t('detail.startSession')}
         </Link>
       </section>}
-      {hasQuickRecord ? <SideSquatQuickRecord english={language === 'en'} /> : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
+      {hasQuickRecord ? <SideSquatQuickRecord /> : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
       <ExerciseDetailModal exercise={exercise} isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );

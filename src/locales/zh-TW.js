@@ -816,6 +816,7 @@ export default {
     sectionStart: '開始',
     steps: '步驟',
     benefits: '效益',
+    sideSquatRecordingSuffix: '，依實際完成量補記',
     trainingSettings: '訓練設定',
     safetyCautions: '安全提醒',
     stopRules: '停止規則',

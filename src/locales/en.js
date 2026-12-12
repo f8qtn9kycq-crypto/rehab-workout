@@ -816,6 +816,7 @@ export default {
     sectionStart: 'Start',
     steps: 'Steps',
     benefits: 'Benefits',
+    sideSquatRecordingSuffix: '; record the amount actually completed',
     trainingSettings: 'Training settings',
     safetyCautions: 'Safety cautions',
     stopRules: 'Stop rules',

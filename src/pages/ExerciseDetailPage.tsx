@@ -37,6 +37,11 @@ export default function ExerciseDetailPage() {
 
   const routine = getSavedRoutineContext(location.search, exercise.id);
   const displayExercise = getLocalizedExercise(exercise, language);
+  const doseText = displayExercise.durationText;
+  const recordingSuffix = t('detail.sideSquatRecordingSuffix');
+  const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
+    ? doseText.slice(0, -recordingSuffix.length)
+    : doseText;
   const stopRules = displayExercise.stopRules.length > 0 ? displayExercise.stopRules : [t('detail.defaultStopRule')];
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
@@ -118,7 +123,7 @@ export default function ExerciseDetailPage() {
             <ExerciseLevelBadge level={exercise.level} />
           </ExercisePurposeBadges>
           <div className="flex flex-wrap gap-2 text-sm font-semibold">
-            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{overviewDose}</span>
             {equipmentBadges.map((equipment) => (
               <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
             ))}

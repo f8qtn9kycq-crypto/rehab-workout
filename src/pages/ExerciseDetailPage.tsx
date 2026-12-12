@@ -46,6 +46,7 @@ export default function ExerciseDetailPage() {
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
+  const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
@@ -129,11 +130,21 @@ export default function ExerciseDetailPage() {
             ))}
           </div>
         </div>
-        <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
-        <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
-          <PlayCircle size={20} />
-          {t('detail.enlargeVideo')}
-        </button>
+        {alternate ? (
+          <div className="space-y-3">
+            <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
+            <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            {additionalVideos.map(({ url, credit }) => <YouTubeEmbed key={url} title={t('detail.alternateVideo', { credit })} url={url} fallbackUrl={url} />)}
+          </div>
+        ) : (
+          <>
+            <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
+              <PlayCircle size={20} />
+              {t('detail.enlargeVideo')}
+            </button>
+          </>
+        )}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
           <p>{displayExercise.detail}</p>
           <p className="mt-3"><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>

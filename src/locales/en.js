@@ -808,6 +808,8 @@ export default {
 
     backToLibrary: '← Back to library',
     enlargeVideo: 'Enlarge video',
+    alternateVideo: 'Alternate demo: {credit}',
+    originalVideo: 'Original demo',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',
     sectionSteps: 'Steps',

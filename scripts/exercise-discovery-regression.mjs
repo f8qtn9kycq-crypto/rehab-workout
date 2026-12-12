@@ -105,6 +105,13 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
     assert.deepEqual(standaloneNeck.ids, exercises.filter(item => api.matchesBrowseArea(item, 'shoulder_neck')).map(item => item.id));
     assert(standaloneNeck.ids.every(id => standaloneNeck.html.includes('/exercise/' + id + '?from=shoulder-neck')));
     assert(!integratedNeck.html.includes('from=shoulder-neck'));
+    const neckFirst = standaloneNeck.html.match(/<article\b[\s\S]*?<\/article>/)?.[0] ?? '';
+    const integratedFirst = integratedNeck.html.match(/<article\b[\s\S]*?<\/article>/)?.[0] ?? '';
+    const click = (card) => card.indexOf('/exercise/shoulder-neck-chin-tuck?');
+    const art = (card) => card.indexOf('<img');
+    assert(art(neckFirst) > 0 && click(neckFirst) > neckFirst.indexOf('<h3') && click(neckFirst) < art(neckFirst), 'Standalone first card has title and its detail link above the artwork');
+    assert(art(integratedFirst) > 0 && click(integratedFirst) > integratedFirst.indexOf('<h3') && click(integratedFirst) < art(integratedFirst), 'Integrated body-area cards show title and detail link above the artwork');
+
     const shoulder = '/exercises?mode=all&bodyArea=shoulder';
     const all = '/exercises?mode=all&bodyArea=all';
     assert.deepEqual(renderedIds(shoulder, false, fixture).ids,

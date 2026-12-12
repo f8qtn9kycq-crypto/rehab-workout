@@ -14,6 +14,7 @@ export default {
     "core": "核心／軀幹",
     "other": "其他／尚未分類"
   },
+  "badgeGroups": {"push": "推", "pull": "拉", "legs": "下肢", "core": "核心", "other": "其他"},
   "patterns": {
     "all": "全部下肢",
     "squat": "蹲 Squat",
@@ -815,6 +816,7 @@ export default {
     sectionStart: '開始',
     steps: '步驟',
     benefits: '效益',
+    sideSquatRecordingSuffix: '，依實際完成量補記',
     trainingSettings: '訓練設定',
     safetyCautions: '安全提醒',
     stopRules: '停止規則',
@@ -1054,6 +1056,7 @@ export default {
     advanced: '進階',
   },
   equipmentLabels: {
+    bodyweightBadge: '徒手',
     machine: '訓練機',
     bodyweight: '徒手 / 無器材',
     barbell: '槓鈴',

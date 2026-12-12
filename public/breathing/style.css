@@ -123,3 +123,5 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
   border-radius: 10px; padding: 6px 11px;
 }
 #rehab-exit-dialog { max-width: min(410px, calc(100% - 24px)); }
+
+.guide-card .pill-row .badge{display:inline-flex;align-items:center;gap:.25rem}.guide-card .pill-row .badge svg{flex:none}

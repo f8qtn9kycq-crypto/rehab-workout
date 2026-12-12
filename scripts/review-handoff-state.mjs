@@ -9,8 +9,10 @@ export function reviewHandoff({ head, required, reviews = [], ownerRequested = [
   return [...new Set(required)].map(reviewer => {
     const own = e => e.head === head && e.reviewer === reviewer;
     const events = reviews.filter(e => own(e) && e.attributed === true && e.receipt);
-    const latest = events.at(-1);
-    if (latest?.kind === 'verdict' && ['pass', 'fail', 'partial'].includes(latest.verdict)) {
+    const latest = events.findLast(e => e.kind === 'started' || e.kind === 'blocked'
+      || (e.kind === 'verdict' && ['pass', 'fail', 'partial'].includes(e.verdict)));
+    const request = events.findLast(e => e.kind === 'requested');
+    if (latest?.kind === 'verdict') {
       return { reviewer, state: 'completed', receipt: latest.receipt, verdict: latest.verdict, action: 'none' };
     }
     if (latest?.kind === 'started') {
@@ -20,8 +22,8 @@ export function reviewHandoff({ head, required, reviews = [], ownerRequested = [
       && (coordinator.conclusion === 'startup_failure'
         || (Boolean(coordinator.conclusion) && coordinator.jobCount === 0));
     const manual = ownerRequested.find(e => own(e) && e.receipt);
-    if (manual || (latest?.kind === 'requested' && !noRun)) {
-      return { reviewer, state: 'requested', receipt: manual?.receipt ?? latest.receipt, action: 'verify-start' };
+    if (manual || (request && !latest && !noRun)) {
+      return { reviewer, state: 'requested', receipt: manual?.receipt ?? request.receipt, action: 'verify-start' };
     }
     const blocked = latest?.kind === 'blocked' || noRun;
     const eligible = routeVerified[reviewer] === true && !attempted.some(own);

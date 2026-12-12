@@ -61,3 +61,15 @@ test('RV-01 either terminal no-job or startup failure identifies non-start', () 
   const pending={...coordinator,conclusion:null};
   assert.equal(reviewHandoff({head,required:['claude'],coordinator:pending})[0].state,'not-started');
 });
+
+test('RV-04 coordination after a provider start never requests duplicate dispatch', () => {
+  const [x] = reviewHandoff({head,required:['claude'],routeVerified:{claude:true},
+    reviews:[evidence('claude','started',{receipt:'provider-start'}),evidence('claude','coordination')]});
+  assert.deepEqual(x,{reviewer:'claude',state:'running',receipt:'provider-start',action:'none'});
+});
+
+test('RV-04 coordination after a verdict preserves the exact completed result', () => {
+  const [x] = reviewHandoff({head,required:['claude'],routeVerified:{claude:true},
+    reviews:[evidence('claude','verdict',{verdict:'pass',receipt:'provider-verdict'}),evidence('claude','coordination')]});
+  assert.deepEqual(x,{reviewer:'claude',state:'completed',receipt:'provider-verdict',verdict:'pass',action:'none'});
+});

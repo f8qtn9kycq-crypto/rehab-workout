@@ -253,6 +253,8 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
   const prioritizeLibraryResults = !showTopicIndex && !standaloneShoulderNeck
     && filters.mode === 'all' && filters.bodyArea === 'all' && purpose === 'all';
   const topicBodyArea = getBodyAreaParam(searchParams.get('bodyArea'));
+  const prioritizeBodyAreaResults = !showTopicIndex && !standaloneShoulderNeck
+    && filters.mode === 'all' && topicBodyArea !== 'all' && purpose === 'all';
   const resultsTopic = topicBodyArea !== 'all'
     ? t(`discovery.bodyAreas.${topicBodyArea}`)
     : purpose === 'strength'
@@ -325,7 +327,7 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
         {group.id !== 'all' && <h2 className="text-xl font-bold text-ink">{t(`discovery.groups.${group.id}`)}</h2>}
         {group.id === 'care' && <p className="text-sm leading-6 text-slate-600">{t('discovery.careHint')}</p>}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {group.exercises.map(exercise => <ExerciseCard key={exercise.id} exercise={exercise} prioritizeSelection={purposeBrowse || standaloneShoulderNeck || prioritizeLibraryResults} />)}
+          {group.exercises.map(exercise => <ExerciseCard key={exercise.id} exercise={exercise} prioritizeSelection={purposeBrowse || standaloneShoulderNeck || prioritizeLibraryResults || prioritizeBodyAreaResults} />)}
         </div>
       </section>)}
       {discoveryEmpty && <section className="card space-y-3 p-4" role="status">

@@ -11,9 +11,14 @@ try {
   const entry = join(temp, 'entry.tsx');
   writeFileSync(entry, `
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExercisesPage from '../src/pages/ExercisesPage';
+import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
+import ExerciseCard from '../src/components/ExerciseCard';
+export { getExerciseEquipment } from '../src/utils/exerciseModel';
+export const detail = id => renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage />} /></Routes></I18nProvider></MemoryRouter>);
+export const card = exercise => renderToStaticMarkup(<MemoryRouter><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>);
 import ExerciseEquipmentIcon from '../src/components/ExerciseEquipmentIcon';
 export const equipmentIcon = equipment => renderToStaticMarkup(<ExerciseEquipmentIcon equipment={equipment} size={14} />);
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../src/components/ExercisePurposeBadges';
@@ -87,6 +92,45 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
     assert.match(api.levelBadge('beginner'), /lucide-signal-low/);
     assert.match(api.levelBadge('beginner'), en ? /Beginner/ : /初階/);
     assert.doesNotMatch(api.levelBadge('intermediate'), /lucide-signal-low/);
+    assert.match(api.levelBadge('intermediate'), /lucide-signal-medium/);
+    assert.match(api.levelBadge('advanced'), /lucide-signal-high/);
+    const levelIcons = { beginner: 'signal-low', intermediate: 'signal-medium', advanced: 'signal-high' };
+    const groupIcons = { push: 'arrow-up-from-line', pull: 'arrow-down-to-line', legs: 'footprints', core: 'person-standing', other: 'layers' };
+    const icon = (html, name, description) => {
+      assert(html.match(/<svg\b[^>]*>/g)?.some(svg => svg.includes('aria-hidden="true"') && svg.includes('lucide-' + name)), description);
+    };
+    for (const exercise of exercises) {
+      const info = exercisePurposes[exercise.id];
+      const functions = info.rehabFunctions ?? [];
+      const functionIcons = {
+        control: ['shield-check', 'sliders-horizontal'], mobility: ['expand'], stretch: ['move-diagonal'],
+        strength: ['dumbbell'], balance: ['scale'], care: ['hand-heart'], other: ['circle-help'],
+      };
+      const listedFunctions = [...new Set([...functions, ...(info.rehabGroup === 'care' ? ['care'] : []), ...(info.rehabGroup === 'mobility' ? ['mobility', 'stretch'] : [])])];
+      const checklist = [
+        ['map-pin','body area'], ['clock','duration'], [levelIcons[exercise.level],'level'],
+        ...listedFunctions.flatMap(goal => functionIcons[goal].map(name => [name, 'function '+goal])),
+        ...[info.primaryPurpose, ...(info.secondaryPurposes ?? [])].map(purpose => [purpose==='rehab'?'heart-pulse':'dumbbell','purpose']),
+        ...(info.strengthGroups ?? []).map(group => [groupIcons[group],'strength group '+group]),
+      ];
+      for (const equipment of api.getExerciseEquipment(exercise)) {
+        const svg = api.equipmentIcon(equipment);
+        const name = svg.match(/lucide-([a-z][a-z0-9-]+)/)?.[1];
+        assert(name, exercise.id + ' equipment source ' + equipment);
+        checklist.push([name, 'equipment ' + equipment]);
+      }
+      const overview = api.detail(exercise.id).split('<section id="overview"')[1]?.split('</section>')[0] ?? '';
+      assert(overview, exercise.id + ' rendered detail overview');
+      for (const [surface, html] of [['card',api.card(exercise)],['detail',overview]]) {
+        for (const [name, tag] of checklist) icon(html, name, `${language}/${exercise.id}/${surface} ${tag}`);
+      }
+    }
+    icon(api.badges('ankle-single-leg-stand'),'scale','balance badge gets its own icon');
+    icon(api.badges('neck-heat-relax'),'hand-heart','care badge gets its own icon');
+    icon(api.badges('neck-isometric'),'dumbbell','strength function remains keyed to its meaning');
+    icon(api.equipmentIcon('wall'),'brick-wall','wall icon');
+    icon(api.equipmentIcon('foam_roller'),'cylinder','roller icon');
+
     assert.equal(api.typeBadge({ id: 'shoulder-neck-chin-tuck', type: 'mobility' }), '', 'deduped mobility type on already-labeled card');
     assert.equal(api.typeBadge({ id: 'upper-trap-stretch', type: 'stretch' }), '', 'deduped stretch type on already-labeled card');
     assert.match(api.typeBadge({ id: 'missing', type: 'mobility' }), en ? /Mobility/ : /活動度/, 'do not hide Mobility if no matching purpose badge');

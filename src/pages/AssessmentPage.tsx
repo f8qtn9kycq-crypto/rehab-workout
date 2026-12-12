@@ -86,8 +86,6 @@ export default function AssessmentPage() {
           <p className="mt-2 text-slate-600">{t('assessment.subtitle')}</p>
         </div>
 
-        {step === 'condition' && !showBodyAreaPicker && <PracticeCategoryLinks headingId="assessment-practice-options" />}
-
         {step === 'condition' ? (
           <>
             {showBodyAreaPicker ? (
@@ -115,7 +113,11 @@ export default function AssessmentPage() {
               </div>
             )}
 
-            {showBodyAreaPicker && <PracticeCategoryLinks headingId="assessment-practice-options" />}
+            {hasChosenArea ? (
+              <Link to="/exercises" className="focus-ring inline-flex min-h-11 items-center text-sm font-semibold text-calm-700 underline underline-offset-4">
+                {t('assessment.leaveForAllExercises')}
+              </Link>
+            ) : <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
               <h2 ref={stepHeading} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>

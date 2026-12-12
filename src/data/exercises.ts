@@ -1016,6 +1016,7 @@ export const exercises: Exercise[] = [
     alternateVideos: [
       { url: 'https://www.youtube.com/watch?v=PyreKoKV-j0', credit: '阿丸玩運動' },
       { url: 'https://www.youtube.com/watch?v=MxLqzfxOodI', credit: '健身工廠' },
+      { url: 'https://www.youtube.com/watch?v=92LBopHjpF4', credit: '健身工廠｜哥薩克深蹲' },
     ],
     sourceRef: 'catalog-only: GYMEFIT Side Squat (2022-02-17), https://www.youtube.com/watch?v=kR7ykIAuq_0; conservative app adaptation, dosage not taken from video; reviewed-content-needed',
     catalogOnly: true,

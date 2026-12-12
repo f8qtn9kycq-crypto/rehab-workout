@@ -809,6 +809,8 @@ export default {
     enlargeVideo: 'Enlarge video',
     alternateVideo: 'Alternate demo: {credit}',
     originalVideo: 'Original demo',
+    sideSquatArtBadge: 'Illustration: Bodyweight · Small range',
+    sideSquatFocus: 'Focus: lateral weight control',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',
     sectionSteps: 'Steps',

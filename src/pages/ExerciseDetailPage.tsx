@@ -1,7 +1,7 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
-import { ChevronDown, Clock, MapPin, PlayCircle } from 'lucide-react';
+import { ChevronDown, Clock, Image, MapPin, PlayCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
@@ -37,6 +37,7 @@ export default function ExerciseDetailPage() {
 
   const routine = getSavedRoutineContext(location.search, exercise.id);
   const displayExercise = getLocalizedExercise(exercise, language);
+  const isSideSquat = exercise.id === 'catalog-side-squat';
   const stopRules = displayExercise.stopRules.length > 0 ? displayExercise.stopRules : [t('detail.defaultStopRule')];
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
@@ -104,7 +105,7 @@ export default function ExerciseDetailPage() {
       <section id="overview" className="card scroll-mt-36 md:scroll-mt-56 space-y-5 p-4">
         <div>
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
-          {exercise.catalogOnly && exercise.id !== 'catalog-side-squat' && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
+          {exercise.catalogOnly && !isSideSquat && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
         </div>
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
@@ -112,7 +113,11 @@ export default function ExerciseDetailPage() {
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
-        <ExercisePurposeBadges exerciseId={exercise.id} />
+        <ExercisePurposeBadges exerciseId={exercise.id} trailingBadge={isSideSquat ? (
+          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700">
+            <Image size={14} aria-hidden="true" className="shrink-0" />{t('detail.sideSquatArtBadge')}
+          </span>
+        ) : undefined} />
         <div className="flex flex-wrap gap-2 text-sm font-semibold">
           <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
           <ExerciseTypeBadge exercise={exercise} />
@@ -137,13 +142,14 @@ export default function ExerciseDetailPage() {
             </button>
           </>
         )}
-        <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
+        {!isSideSquat && <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
           <p>{displayExercise.detail}</p>
           <p className="mt-3"><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
-        </div>
+        </div>}
       </section>
       <section id="steps" className="card scroll-mt-36 md:scroll-mt-56 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSteps')}</h2>
+        {isSideSquat && <p className="mt-1 text-sm text-slate-700">{t('detail.sideSquatFocus')}</p>}
         <ol className="mt-3 space-y-2">
           {displayExercise.steps.map((step, index) => (
             <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>

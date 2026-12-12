@@ -1,0 +1,1259 @@
+{
+  "scope": "Current main React exercise catalog and the entire canonical movement-art registry. Standalone breathing and calf guide artwork, anatomy maps, and body-map navigation are not migration targets.",
+  "pilotCommit": "cef0a497baf02781ebbcfff87e4d2f5c0f4d76db",
+  "styleReference": "public/breathing/assets/exercises/seated-breath-pose.webp",
+  "styleReferenceSha256": "29cf09fd2f3b8fe06226ca73a04755c12b8a2d8c1037f00532430f4b6e1989ff",
+  "existingStyleContract": "docs/exercise-visual-qa.md",
+  "assets": [
+    {
+      "assetId": "benchPress",
+      "aliases": [
+        "catalog-bench-press"
+      ],
+      "detailIds": [
+        "catalog-bench-press"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/benchPress.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/benchPress.png",
+      "pngSha256": "7c0cba388bbf4bc0e653607d0864690c834adad534ad5da2967af6bef0f7ecd0",
+      "frozenReference": "docs/visual-qa/frozen-references/benchPress.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulderPress",
+      "aliases": [
+        "catalog-shoulder-press"
+      ],
+      "detailIds": [
+        "catalog-shoulder-press"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v5/shoulderPress.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulderPress.png",
+      "pngSha256": "4ca36983ecc9601c0df394990dab30080b26ea3119fd2d38574b607879ad12ba",
+      "frozenReference": "docs/visual-qa/frozen-references/shoulderPress.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "squat",
+      "aliases": [
+        "catalog-squat"
+      ],
+      "detailIds": [
+        "catalog-squat"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/manual-workout-quick-line-art-v2.png",
+      "sourceKind": "sheet",
+      "cell": [
+        2,
+        0
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "png": "/exercise-visuals/movements/squat.png",
+      "pngSha256": "5cb17d7496ec2763a3339f199bb7c9f44d2d79a896f866c26c8a2885270064ce",
+      "frozenReference": "public/exercise-visuals/movements/squat.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "pullUp",
+      "aliases": [
+        "catalog-pull-up"
+      ],
+      "detailIds": [
+        "catalog-pull-up"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/manual-workout-quick-line-art-v2.png",
+      "sourceKind": "sheet",
+      "cell": [
+        3,
+        0
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "png": "/exercise-visuals/movements/pullUp.png",
+      "pngSha256": "7e9b20e6242f19b0622488a283bcc6b91063ecaf07ab9198f94b70c527627be6",
+      "frozenReference": "public/exercise-visuals/movements/pullUp.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "dip",
+      "aliases": [
+        "catalog-dip"
+      ],
+      "detailIds": [
+        "catalog-dip"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/manual-workout-quick-line-art-v2.png",
+      "sourceKind": "sheet",
+      "cell": [
+        0,
+        1
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "png": "/exercise-visuals/movements/dip.png",
+      "pngSha256": "d1fd5669361207b355c974efcdaa7e4340a12fcdc60b22823315e80394b1f931",
+      "frozenReference": "public/exercise-visuals/movements/dip.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "latPulldown",
+      "aliases": [
+        "catalog-lat-pulldown"
+      ],
+      "detailIds": [
+        "catalog-lat-pulldown"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/manual-workout-quick-line-art-v2.png",
+      "sourceKind": "sheet",
+      "cell": [
+        1,
+        1
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "png": "/exercise-visuals/movements/latPulldown.png",
+      "pngSha256": "70428db979bbba43c8fc28dc2fd88935842f40940fa079995ed0b69ba50e88c0",
+      "frozenReference": "public/exercise-visuals/movements/latPulldown.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "seatedRow",
+      "aliases": [
+        "catalog-seated-row"
+      ],
+      "detailIds": [
+        "catalog-seated-row"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/manual-workout-quick-line-art-v2.png",
+      "sourceKind": "sheet",
+      "cell": [
+        2,
+        1
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "png": "/exercise-visuals/movements/seatedRow.png",
+      "pngSha256": "03dcef97b490925a8ae684c4fbd22d595f47cd4aa6726922b63ce57148885565",
+      "frozenReference": "public/exercise-visuals/movements/seatedRow.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "legExtension",
+      "aliases": [
+        "catalog-leg-extension"
+      ],
+      "detailIds": [
+        "catalog-leg-extension"
+      ],
+      "group": "quick",
+      "source": "scripts/assets/movement-art-sources/manual-workout-quick-line-art-v2.png",
+      "sourceKind": "sheet",
+      "cell": [
+        3,
+        1
+      ],
+      "grid": [
+        4,
+        2
+      ],
+      "png": "/exercise-visuals/movements/legExtension.png",
+      "pngSha256": "0e6759a9db4d34b0036289399e1b035cdbef34b734722760fa56df84783e954b",
+      "frozenReference": "public/exercise-visuals/movements/legExtension.png",
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-flexion",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-flexion"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v5/shoulder-flexion.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-flexion.png",
+      "pngSha256": "97b033fbe2f86b3701aaa02db143190526f775064af344c8d37f54fb4af75dee",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-scapular-squeeze",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-scapular-squeeze"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/shoulder-scapular-squeeze.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-scapular-squeeze.png",
+      "pngSha256": "e810a3f4853a4b6143599309d41cf5c6b2b12292796214bc21811a5ec41c7620",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-external-rotation-band",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-external-rotation-band"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v5/shoulder-external-rotation-band.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-external-rotation-band.png",
+      "pngSha256": "be49006946a8544631f0f76f64fb885180d818242d05929e2376ee9d0992fbe6",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-standing-arm-swings",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-standing-arm-swings"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/shoulder-standing-arm-swings.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-standing-arm-swings.png",
+      "pngSha256": "c58d883efd436cdfd44093c7dcef3df2203efd9f03fcf674a17f36276f56b8df",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-internal-rotation-band",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-internal-rotation-band"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/shoulder-internal-rotation-band.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-internal-rotation-band.png",
+      "pngSha256": "ab635955eeb541152129df0cb9feee0fc5d9134ccedf10c7d42f6fe8aa24ca99",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "hip-flexion-seated",
+      "aliases": [],
+      "detailIds": [
+        "hip-flexion-seated"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/hip-flexion-seated.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/hip-flexion-seated.png",
+      "pngSha256": "0c2437b43cc0dda82f37c65c7b11aefb00256a488c6550fd91bd0503f3c442cf",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "hip-abduction",
+      "aliases": [],
+      "detailIds": [
+        "hip-abduction"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/hip-abduction.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/hip-abduction.png",
+      "pngSha256": "4372b50f64cba101018ddb08367ffbed1ee6870ce0b3b0f8ee54c3ae72da3435",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "glute-bridge",
+      "aliases": [],
+      "detailIds": [
+        "glute-bridge"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v5/glute-bridge.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/glute-bridge.png",
+      "pngSha256": "fe7d868f16fb8caf2681aa0bd69e1203f9ef21fdb179799864d22e8027ae23e1",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "hip-clamshell",
+      "aliases": [],
+      "detailIds": [
+        "hip-clamshell"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/hip-clamshell.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/hip-clamshell.png",
+      "pngSha256": "c968a6dc781f2374cfb39dcf3236441c8a022db0182e1a512b730525588b1884",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "hip-sit-to-stand",
+      "aliases": [],
+      "detailIds": [
+        "hip-sit-to-stand"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/hip-sit-to-stand.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/hip-sit-to-stand.png",
+      "pngSha256": "bb317844b30d6886ba777d9576f7742001c20cd70d48a1248241cde01fb822b5",
+      "frozenReference": null,
+      "status": "preview-candidate",
+      "preview": [
+        {
+          "file": "public/exercise-art-rollout/assets/sit.webp",
+          "sha256": "0965e844df82ce4cd6cf7b04538935c7bfbab89ba94eb33afaf727d58e17bf3a",
+          "bytes": 9158
+        },
+        {
+          "file": "public/exercise-art-rollout/assets/stand.webp",
+          "sha256": "9c18459efa76c6e89862e59c0ce53727c5487264d5e5f958e4847db6c89ce635",
+          "bytes": 8268
+        }
+      ]
+    },
+    {
+      "assetId": "shoulder-wall-slide",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-wall-slide"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/shoulder-wall-slide.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-wall-slide.png",
+      "pngSha256": "79fee858c90bea3aa2daa5e7b4294b0df0318b87a648a91d6f96e9b9d6dba510",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-neck-chin-tuck",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-neck-chin-tuck"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/shoulder-neck-chin-tuck.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-neck-chin-tuck.png",
+      "pngSha256": "6f36f6a38cd46cc931a1ffe94806fd91c56d5ee115c534a89eb2a45e4bfa02fb",
+      "frozenReference": null,
+      "status": "separate-pr-273"
+    },
+    {
+      "assetId": "neck-isometric",
+      "aliases": [],
+      "detailIds": [
+        "neck-isometric"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/neck-isometric.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/neck-isometric.png",
+      "pngSha256": "962c7426340cb962e1e93a0c0ece7e8839140606534f7681fc0e3a63d43d6917",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "upper-trap-stretch",
+      "aliases": [],
+      "detailIds": [
+        "upper-trap-stretch"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/upper-trap-stretch.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/upper-trap-stretch.png",
+      "pngSha256": "a103eba1a976f6d24464def0ec0ec54ee852c93accd9a448d3034fb204c1bfff",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "pec-doorway-stretch",
+      "aliases": [],
+      "detailIds": [
+        "pec-doorway-stretch"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/pec-doorway-stretch.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/pec-doorway-stretch.png",
+      "pngSha256": "10afb0ef9064956f40bfaad292a15e6d26d1dee7468512a805684ab6521a50fb",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "neck-heat-relax",
+      "aliases": [],
+      "detailIds": [
+        "neck-heat-relax"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/neck-heat-relax.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/neck-heat-relax.png",
+      "pngSha256": "14edfe6125bb6ccf37607e33298beb13e60f9f188fe61473929174882ebcf88b",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "neck-rotation-stretch",
+      "aliases": [],
+      "detailIds": [
+        "neck-rotation-stretch"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/neck-rotation-stretch.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/neck-rotation-stretch.png",
+      "pngSha256": "ffa2e1427296b5fbdd2b8fb1b644a98bd928a15205ff9f931f00d7c531ad4fc3",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "neck-wall-posture",
+      "aliases": [],
+      "detailIds": [
+        "neck-wall-posture"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/neck-wall-posture.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/neck-wall-posture.png",
+      "pngSha256": "46e355feca9a21d2bf9f5b0230c20cf7aa97aa07aae0821c538cbae490f1137a",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-neck-thoracic-extension-chair",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-neck-thoracic-extension-chair"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/shoulder-neck-thoracic-extension-chair.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-neck-thoracic-extension-chair.png",
+      "pngSha256": "32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "shoulder-neck-band-row-low",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-neck-band-row-low"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/shoulder-neck-band-row-low.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-neck-band-row-low.png",
+      "pngSha256": "470dc1022f84736d928ebe89df4bc9daad4b1f0293e475fb41125826d4bfa13e",
+      "frozenReference": null,
+      "status": "preview-candidate",
+      "preview": [
+        {
+          "file": "public/exercise-art-rollout/assets/reach.webp",
+          "sha256": "4072e49678def29b9725c9dbc1020ea5582eb264405d07f92481ca09be45c38c",
+          "bytes": 8946
+        },
+        {
+          "file": "public/exercise-art-rollout/assets/row.webp",
+          "sha256": "9fbd213027e2f390fe91c3aa2cd8c3ce311b2b456a3ec70fa36f4cf6978ea0b4",
+          "bytes": 8874
+        }
+      ]
+    },
+    {
+      "assetId": "shoulder-neck-serratus-wall-push",
+      "aliases": [],
+      "detailIds": [
+        "shoulder-neck-serratus-wall-push"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/shoulder-neck-serratus-wall-push.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/shoulder-neck-serratus-wall-push.png",
+      "pngSha256": "af3b49912495538098662a47dc1c4bc949fcb7f5c65c4de0a4777bda3ab753d7",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "knee-rice-care",
+      "aliases": [],
+      "detailIds": [
+        "knee-rice-care"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/knee-rice-care.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/knee-rice-care.png",
+      "pngSha256": "5fe78372f0749422be8b858f9f9f42e0f9e3fd25507e745c9111e1c115cd3011",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "knee-straight-leg-raise",
+      "aliases": [],
+      "detailIds": [
+        "knee-straight-leg-raise"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v5/knee-straight-leg-raise.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/knee-straight-leg-raise.png",
+      "pngSha256": "86e95d3dd561da9cf9dee07f3d1853ef79d6bc89dc61139dacd9af09de636b8f",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "knee-wall-squat",
+      "aliases": [],
+      "detailIds": [
+        "knee-wall-squat"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/knee-wall-squat.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/knee-wall-squat.png",
+      "pngSha256": "52515c4aa218a79b21cae2ccb429e605ebda843dedee405445520a89f789aadf",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "knee-hamstring-curl",
+      "aliases": [],
+      "detailIds": [
+        "knee-hamstring-curl"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/knee-hamstring-curl.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/knee-hamstring-curl.png",
+      "pngSha256": "1d054dd6d9601a210b2719c89e51358b737a954661d621c428c5521d51c8ab9f",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "knee-calf-raise",
+      "aliases": [],
+      "detailIds": [
+        "knee-calf-raise"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/knee-calf-raise.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/knee-calf-raise.png",
+      "pngSha256": "c6d08505109829736d8a7e5b78a0106527faeb0b5616e63af712aae1421ac1dd",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-circles",
+      "aliases": [],
+      "detailIds": [
+        "ankle-circles"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/ankle-circles.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-circles.png",
+      "pngSha256": "fd6f0ccf05cc8e6b7a1de5058e37ab10524238c9809cc3d9c66b439d07694ffc",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-alphabet",
+      "aliases": [],
+      "detailIds": [
+        "ankle-alphabet"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/ankle-alphabet.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-alphabet.png",
+      "pngSha256": "0b7e507ac98f9bfa4993e14643160853412c9f9370af7065aa4c6736bad274b7",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-band-inversion-eversion",
+      "aliases": [],
+      "detailIds": [
+        "ankle-band-inversion-eversion"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/ankle-band-inversion-eversion.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-band-inversion-eversion.png",
+      "pngSha256": "b2191d17047418599037071c5ade9b685fd73dc6fe3eba8a1ccbaf596482ba8c",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-single-leg-stand",
+      "aliases": [],
+      "detailIds": [
+        "ankle-single-leg-stand"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/ankle-single-leg-stand.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-single-leg-stand.png",
+      "pngSha256": "9e9c338a5a7b83d62fe0ce882d2408f1034829d9416798e52057fbc375367a74",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-calf-raise",
+      "aliases": [],
+      "detailIds": [
+        "ankle-calf-raise"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/ankle-calf-raise.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-calf-raise.png",
+      "pngSha256": "d8907fb90965d4f2dc896caf14b0b0e7572f3b34752df144217aa85b1fedb011",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-gastrocnemius-stretch",
+      "aliases": [],
+      "detailIds": [
+        "ankle-gastrocnemius-stretch"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/ankle-gastrocnemius-stretch.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-gastrocnemius-stretch.png",
+      "pngSha256": "4f57ab3a0e4a7db15fb6d6be414fe60724e64ebf726e31b5db239f6f908cd272",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-soleus-stretch",
+      "aliases": [],
+      "detailIds": [
+        "ankle-soleus-stretch"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v8/ankle-soleus-stretch.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-soleus-stretch.png",
+      "pngSha256": "141ada7658cabafb55a9eb19d5a949c858a20bb358fec2df83b7de1afb2234b6",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-seated-soleus-raise",
+      "aliases": [],
+      "detailIds": [
+        "ankle-seated-soleus-raise"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v7/ankle-seated-soleus-raise.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-seated-soleus-raise.png",
+      "pngSha256": "268eb3124c1d4cacc24e7819997c49965a74299bef6e0fad289ac508f54161fa",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "ankle-single-leg-reach",
+      "aliases": [],
+      "detailIds": [
+        "ankle-single-leg-reach"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/style-v6/ankle-single-leg-reach.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/ankle-single-leg-reach.png",
+      "pngSha256": "e2f688ee2441fc17fd5c6f04f9230a15f94adef1451681424a8d1a6044eaf39a",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "catalog-side-squat",
+      "aliases": [],
+      "detailIds": [
+        "catalog-side-squat"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/side-squat/catalog-side-squat.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/catalog-side-squat.png",
+      "pngSha256": "3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "catalog-rear-foot-elevated-split-squat",
+      "aliases": [],
+      "detailIds": [
+        "catalog-rear-foot-elevated-split-squat"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/rear-foot-elevated-split-squat/catalog-rear-foot-elevated-split-squat.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/catalog-rear-foot-elevated-split-squat.png",
+      "pngSha256": "dc680a9efa202e930e33e7e3d1ea292ff5a952ecdaf5a53d7e6b51984050fa1b",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    },
+    {
+      "assetId": "catalog-worlds-greatest-stretch",
+      "aliases": [],
+      "detailIds": [
+        "catalog-worlds-greatest-stretch"
+      ],
+      "group": "library",
+      "source": "scripts/assets/movement-art-sources/overrides/worlds-greatest-stretch/catalog-worlds-greatest-stretch.png",
+      "sourceKind": "override",
+      "png": "/exercise-visuals/movements/catalog-worlds-greatest-stretch.png",
+      "pngSha256": "e56a03e5ed57bd48325bf88ad1938fa8d0997ca6fb5d713d52aa8323106caadf",
+      "frozenReference": null,
+      "status": "awaits-candidate"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "shoulder-flexion",
+      "title": "肩關節前彎運動",
+      "assetId": "shoulder-flexion",
+      "sourceRef": "肩髖_rehab_rehab_workout.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-scapular-squeeze",
+      "title": "肩胛骨收縮運動",
+      "assetId": "shoulder-scapular-squeeze",
+      "sourceRef": "肩髖_rehab_rehab_workout.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "chair"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-external-rotation-band",
+      "title": "肩關節外旋運動",
+      "assetId": "shoulder-external-rotation-band",
+      "sourceRef": "肩髖_rehab_rehab_workout.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-standing-arm-swings",
+      "title": "站姿擺臂",
+      "assetId": "shoulder-standing-arm-swings",
+      "sourceRef": "樂齡肩髖復健計畫互動指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-internal-rotation-band",
+      "title": "彈力帶肩內旋",
+      "assetId": "shoulder-internal-rotation-band",
+      "sourceRef": "樂齡肩髖復健計畫互動指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "hip-flexion-seated",
+      "title": "髖關節屈曲運動",
+      "assetId": "hip-flexion-seated",
+      "sourceRef": "肩髖_rehab_rehab_workout.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "hip-abduction",
+      "title": "髖關節外展運動",
+      "assetId": "hip-abduction",
+      "sourceRef": "肩髖_rehab_rehab_workout.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "glute-bridge",
+      "title": "臀橋運動",
+      "assetId": "glute-bridge",
+      "sourceRef": "肩髖_rehab_rehab_workout.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "hip-clamshell",
+      "title": "蚌殼式",
+      "assetId": "hip-clamshell",
+      "sourceRef": "樂齡肩髖復健計畫互動指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "hip-sit-to-stand",
+      "title": "坐到站",
+      "assetId": "hip-sit-to-stand",
+      "sourceRef": "樂齡肩髖復健計畫互動指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "chair"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-wall-slide",
+      "title": "牆壁滑行",
+      "assetId": "shoulder-wall-slide",
+      "sourceRef": "樂齡肩髖復健計畫互動指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-neck-chin-tuck",
+      "title": "下巴內收",
+      "assetId": "shoulder-neck-chin-tuck",
+      "sourceRef": "shoulder_neck_rehab_latest.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "neck-isometric",
+      "title": "頸椎等長收縮",
+      "assetId": "neck-isometric",
+      "sourceRef": "shoulder_neck_rehab_latest.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "upper-trap-stretch",
+      "title": "上斜方肌伸展",
+      "assetId": "upper-trap-stretch",
+      "sourceRef": "shoulder_neck_rehab_latest.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "pec-doorway-stretch",
+      "title": "胸大肌伸展",
+      "assetId": "pec-doorway-stretch",
+      "sourceRef": "shoulder_neck_rehab_latest.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "neck-heat-relax",
+      "title": "熱敷與放鬆擺位",
+      "assetId": "neck-heat-relax",
+      "sourceRef": "shoulder_neck_rehab_latest.html",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "neck-rotation-stretch",
+      "title": "頸部旋轉伸展",
+      "assetId": "neck-rotation-stretch",
+      "sourceRef": "shoulder_neck_rehab_elder_app_4.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "neck-wall-posture",
+      "title": "貼牆站立姿勢矯正",
+      "assetId": "neck-wall-posture",
+      "sourceRef": "shoulder_neck_rehab_elder_app_4.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-neck-thoracic-extension-chair",
+      "title": "椅背胸椎伸展",
+      "assetId": "shoulder-neck-thoracic-extension-chair",
+      "sourceRef": "knowledgeSources:vghtc-cervical-home-exercise",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-neck-band-row-low",
+      "title": "低位彈力帶划船",
+      "assetId": "shoulder-neck-band-row-low",
+      "sourceRef": "knowledgeSources:pubmed-neck-resistance-motor-control-37339388",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "resistance_band"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "shoulder-neck-serratus-wall-push",
+      "title": "牆面前鋸肌推牆",
+      "assetId": "shoulder-neck-serratus-wall-push",
+      "sourceRef": "knowledgeSources:juicept-serratus-anterior",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "knee-rice-care",
+      "title": "膝蓋急性舒緩 RICE",
+      "assetId": "knee-rice-care",
+      "sourceRef": "Interactive Guide to Easing Knee Pain with Videos.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "knee-straight-leg-raise",
+      "title": "直膝抬腿",
+      "assetId": "knee-straight-leg-raise",
+      "sourceRef": "Interactive Guide to Easing Knee Pain with Videos.txt",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "knee-wall-squat",
+      "title": "靠牆半蹲",
+      "assetId": "knee-wall-squat",
+      "sourceRef": "Interactive Guide to Easing Knee Pain with Videos.txt",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "wall"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "knee-hamstring-curl",
+      "title": "站姿腿後彎",
+      "assetId": "knee-hamstring-curl",
+      "sourceRef": "Interactive Guide to Easing Knee Pain with Videos.txt",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "knee-calf-raise",
+      "title": "膝痛友善小腿提踵",
+      "assetId": "knee-calf-raise",
+      "sourceRef": "Interactive Guide to Easing Knee Pain with Videos.txt",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-circles",
+      "title": "坐姿腳踝畫圓",
+      "assetId": "ankle-circles",
+      "sourceRef": "互動式踝關節穩定性指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-alphabet",
+      "title": "坐姿腳踝字母",
+      "assetId": "ankle-alphabet",
+      "sourceRef": "gemini-code-1780795404889.html",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-band-inversion-eversion",
+      "title": "彈力帶腳踝內翻外翻",
+      "assetId": "ankle-band-inversion-eversion",
+      "sourceRef": "互動式踝關節穩定性指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-single-leg-stand",
+      "title": "單腳站立",
+      "assetId": "ankle-single-leg-stand",
+      "sourceRef": "互動式踝關節穩定性指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "chair"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-calf-raise",
+      "title": "站姿小腿提踵",
+      "assetId": "ankle-calf-raise",
+      "sourceRef": "互動式踝關節穩定性指南.txt",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": null,
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-gastrocnemius-stretch",
+      "title": "靠牆直膝小腿伸展",
+      "assetId": "ankle-gastrocnemius-stretch",
+      "sourceRef": "docs/research/calf-soleus-gastrocnemius.md#直膝小腿伸展",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "wall"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-soleus-stretch",
+      "title": "靠牆屈膝小腿伸展",
+      "assetId": "ankle-soleus-stretch",
+      "sourceRef": "docs/research/calf-soleus-gastrocnemius.md#屈膝小腿伸展",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "wall"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-seated-soleus-raise",
+      "title": "坐姿屈膝提踵",
+      "assetId": "ankle-seated-soleus-raise",
+      "sourceRef": "docs/research/calf-soleus-gastrocnemius.md#坐姿屈膝提踵",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "chair"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "ankle-single-leg-reach",
+      "title": "單腳觸遠",
+      "assetId": "ankle-single-leg-reach",
+      "sourceRef": "互動式踝關節穩定性指南.txt",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "chair"
+      ],
+      "catalogOnly": false,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-prone-ytw",
+      "title": "俯臥 Y／T／W",
+      "assetId": null,
+      "sourceRef": "catalog-only: The Active Life, Prone Y T W, https://www.youtube.com/watch?v=QdGTI4Lshg4; 30-second demonstration and English auto-generated captions inspected 2026-10-21; movement reference only, no dosage specified; app safety notes are editorial additions; independent Tier 3 review pending",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": true,
+      "status": "no-canonical-art-do-not-borrow"
+    },
+    {
+      "id": "catalog-bench-press",
+      "title": "啞鈴胸推",
+      "assetId": "benchPress",
+      "sourceRef": "catalog-only: reviewed-content-needed",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "dumbbell"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-shoulder-press",
+      "title": "槓鈴肩推",
+      "assetId": "shoulderPress",
+      "sourceRef": "catalog-only: user-selected front barbell press; reviewed-content-needed",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "barbell"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-side-squat",
+      "title": "側蹲（Side Squat）",
+      "assetId": "catalog-side-squat",
+      "sourceRef": "catalog-only: GYMEFIT Side Squat (2022-02-17), https://www.youtube.com/watch?v=kR7ykIAuq_0; conservative app adaptation, dosage not taken from video; reviewed-content-needed",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-rear-foot-elevated-split-squat",
+      "title": "後腳抬高蹲（徒手／負重）",
+      "assetId": "catalog-rear-foot-elevated-split-squat",
+      "sourceRef": "catalog-only: GYMEFIT 後腳抬高蹲, https://www.youtube.com/watch?v=XPmdrYz50gA; supported bodyweight conservative app adaptation, dosage not taken from video; reviewed-content-needed",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "chair"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-squat",
+      "title": "負重深蹲",
+      "assetId": "squat",
+      "sourceRef": "catalog-only: user-selected loaded squat; reviewed-content-needed",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "barbell"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-pull-up",
+      "title": "引體向上",
+      "assetId": "pullUp",
+      "sourceRef": "catalog-only: GYMEFIT Pull-up (2019-08-20), https://www.youtube.com/watch?v=OMaFvcCQV5M; conservative app adaptation, transcript and detailed demonstration not verified, dosage not taken from video; reviewed-content-needed",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-dip",
+      "title": "雙槓撐體",
+      "assetId": "dip",
+      "sourceRef": "catalog-only: reviewed-content-needed",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-lat-pulldown",
+      "title": "滑輪下拉",
+      "assetId": "latPulldown",
+      "sourceRef": "catalog-only: 林勁瑋 x 大腦優先教練學院, https://www.youtube.com/watch?v=4Z9DgtQu-T4 (2023-02-17); partial visual/burned-in subtitle review: 12:12-12:57 handles, 13:17-13:27 range cue, 14:13 trunk/scapular control; no full transcript or clinical validation; conservative app adaptation; dosage not taken from video; reviewed-content-needed",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "machine"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-seated-row",
+      "title": "機械坐姿划船",
+      "assetId": "seatedRow",
+      "sourceRef": "catalog-only: user-selected seated row machine; reviewed-content-needed",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "machine"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-leg-extension",
+      "title": "機械膝伸",
+      "assetId": "legExtension",
+      "sourceRef": "catalog-only: user-selected bilateral leg extension machine; reviewed-content-needed",
+      "videoBasis": "search-link-not-verified",
+      "requiredEquipment": [
+        "machine"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    },
+    {
+      "id": "catalog-worlds-greatest-stretch",
+      "title": "弓步轉體伸展",
+      "assetId": "catalog-worlds-greatest-stretch",
+      "sourceRef": "docs/research/worlds-greatest-stretch.md; catalog-only; reviewed-content-needed",
+      "videoBasis": "embed-present-not-verified",
+      "requiredEquipment": [
+        "bodyweight"
+      ],
+      "catalogOnly": true,
+      "status": "existing-fallback"
+    }
+  ]
+}

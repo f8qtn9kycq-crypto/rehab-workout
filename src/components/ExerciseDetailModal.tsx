@@ -64,7 +64,7 @@ export default function ExerciseDetailModal({
             type="button"
             onClick={onClose}
             aria-label={t('actions.close')}
-            className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-slate-100"
+            className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-md modal-video-close"
           >
             <X size={22} />
           </button>

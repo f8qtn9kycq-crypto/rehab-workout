@@ -298,7 +298,7 @@ section('Records keeps one clear start action and catalog-only exercises stay ou
 });
 
 section('assessment and exercise library reuse the interactive body map', () => {
-  assertIncludes(source.assessmentPage, '<BodyMapSelector selected={bodyArea}', 'assessment selects the saved body area with the shared body map');
+  assertIncludes(source.assessmentPage, "<BodyMapSelector selected={bodyArea ?? 'all'}", 'assessment shows the selected body area or no selection with the shared body map');
   assertIncludes(source.exerciseFilter, '<BodyMapSelector', 'exercise library filters with the shared body map');
   assertIncludes(source.exerciseFilter, 'availability={availability.bodyArea}', 'exercise body map keeps count-aware availability');
   assertIncludes(source.bodyMapSelector, 'disabled={disabled}', 'shared body map disables unavailable unselected areas');

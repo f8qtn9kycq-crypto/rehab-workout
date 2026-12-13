@@ -79,7 +79,7 @@ function LegacyBodyMapSelector({ selected, onChange, ariaLabel, availability, la
 
 type AssessmentSelectorProps = {
   variant: 'assessment-preview';
-  selected: AssessmentArea;
+  selected: AssessmentArea | 'all';
   onChange: (area: AssessmentArea) => void;
   ariaLabel: string;
 };

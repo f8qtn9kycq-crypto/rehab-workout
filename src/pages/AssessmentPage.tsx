@@ -17,11 +17,8 @@ export default function AssessmentPage() {
   const [searchParams] = useSearchParams();
   const bodyAreaParam = searchParams.get('bodyArea');
   const hasPreselectedBodyArea = isBodyArea(bodyAreaParam) || isExtendedArea(bodyAreaParam);
-  const [bodyArea, setBodyArea] = useState<AssessmentArea>(() => {
-    return hasPreselectedBodyArea ? bodyAreaParam : 'shoulder';
-  });
+  const [bodyArea, setBodyArea] = useState<AssessmentArea | null>(() => hasPreselectedBodyArea ? bodyAreaParam : null);
   const [showBodyAreaPicker, setShowBodyAreaPicker] = useState(!hasPreselectedBodyArea);
-  const [hasChosenArea, setHasChosenArea] = useState(hasPreselectedBodyArea);
   const [step, setStep] = useState<'condition' | 'settings'>('condition');
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
@@ -46,7 +43,6 @@ export default function AssessmentPage() {
 
   function selectArea(area: AssessmentArea): void {
     setBodyArea(area);
-    setHasChosenArea(true);
     setSaveStatus(null);
     closeAreaPicker();
   }
@@ -71,7 +67,7 @@ export default function AssessmentPage() {
   }
 
   function save(): void {
-    if (isExtendedArea(bodyArea)) return;
+    if (!bodyArea || isExtendedArea(bodyArea)) return;
     saveAssessment({ bodyArea, pain, confidence, functionalBaseline, equipment, sessionLength, mode, completedAt: new Date().toISOString() });
   }
 
@@ -88,13 +84,13 @@ export default function AssessmentPage() {
 
         {step === 'condition' && !showBodyAreaPicker && <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
-        {step === 'condition' ? (
+        {step === 'condition' || !bodyArea ? (
           <>
             {showBodyAreaPicker ? (
               <div className="!mt-2 space-y-1.5">
                 <h2 className="text-lg font-bold text-slate-800">{t('assessment.bodyAreaLabel')}</h2>
-                <BodyMapSelector selected={bodyArea} onChange={selectArea} ariaLabel={t('assessment.bodyAreaLabel')} variant="assessment-preview" />
-                {hasChosenArea ? (
+                <BodyMapSelector selected={bodyArea ?? 'all'} onChange={selectArea} ariaLabel={t('assessment.bodyAreaLabel')} variant="assessment-preview" />
+                {bodyArea ? (
                   <button type="button" onClick={closeAreaPicker} className="focus-ring min-h-11 w-full rounded-md border border-slate-300 px-4 py-2 font-bold text-slate-700">
                     {t('assessment.keepSelectedArea', { bodyArea: t(`bodyAreas.${bodyArea}.label`) })}
                   </button>
@@ -124,7 +120,10 @@ export default function AssessmentPage() {
               <PainScale label={t('assessment.functionalLabel')} value={functionalBaseline} onChange={setFunctionalBaseline} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`outcomes.scoreLabels.${value}`)]))} />
             </div>
 
-            <button type="button" onClick={() => setStep('settings')} className="focus-ring flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-calm-700 px-4 font-bold text-white">
+            {!bodyArea && <p id="assessment-area-required" className="text-sm text-slate-700">{t('assessment.areaRequired')}</p>}
+            <button type="button" disabled={!bodyArea} aria-describedby={bodyArea ? undefined : 'assessment-area-required'}
+              onClick={() => { if (bodyArea) setStep('settings'); }}
+              className="focus-ring flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-calm-700 px-4 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
               {t('assessment.continueToSettings')}
               <ArrowRight size={20} aria-hidden="true" />
             </button>

@@ -245,7 +245,7 @@ button,
 .modal-video-close { background-color: transparent; }
 
 @media (hover: hover) and (pointer: fine) {
-  .modal-video-close:hover { background-color: #f1f5f9; }
+  .modal-video-close:hover { background-image: radial-gradient(circle closest-side, #f1f5f9 97%, transparent 100%); }
 }
 
 /* The first and last bottom-navigation items are close to the viewport edge. */

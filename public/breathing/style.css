@@ -117,6 +117,9 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
   position: absolute; top: 4px; right: 4px; min-width: 44px; min-height: 44px;
   border: 0; background: transparent; color: inherit; padding: 0; font-size: 1.25rem;
 }
+@media (hover: hover) and (pointer: fine) {
+  #blocked-nav-close:hover { background-color: rgb(131 42 38 / 10%); }
+}
 .rehab-home.is-notice-pinned {
   position: fixed; top: max(8px, env(safe-area-inset-top)); right: 12px; z-index: 12;
   background: #fff; color: #214d45; border: 1px solid #c6d3c6;

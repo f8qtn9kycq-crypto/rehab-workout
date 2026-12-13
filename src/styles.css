@@ -242,6 +242,12 @@ button,
   box-shadow: 0 0 0 2px #fff;
 }
 
+.modal-video-close { background-color: transparent; }
+
+@media (hover: hover) and (pointer: fine) {
+  .modal-video-close:hover { background-color: #f1f5f9; }
+}
+
 /* The first and last bottom-navigation items are close to the viewport edge. */
 .mobile-bottom-nav .focus-ring:focus-visible {
   outline-width: 2px;

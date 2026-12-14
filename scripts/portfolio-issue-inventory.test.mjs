@@ -39,3 +39,34 @@ test('issue-only opening or closing changes the next generated snapshot', async 
   assert.match(after, /待分流：.*FIRE\/issues\/4/);
   assert.equal(after, renderPortfolio(await collectPortfolio(openNext)));
 });
+
+
+test('a close between pages can omit a row with no duplicates; suppress the report', async () => {
+  const before = [1, 2, 3, 4].map(number => issue(number));
+  const after = before.slice(1);
+  let reads = 0;
+  await assert.rejects(collectPortfolio((repo, page, size) => {
+    if (repo !== 'rehab-workout') return [];
+    return (reads++ === 0 ? before : after).slice((page - 1) * size, page * size);
+  }, 2), /changed across paginated reads for rehab-workout/);
+  assert.equal(reads, 4);
+});
+
+test('single-page inventories do not require a second read', async () => {
+  const calls = [];
+  const rows = await collectPortfolio((repo, page, size) => {
+    calls.push([repo, page]);
+    return read(repo, page, size);
+  });
+  assert.equal(rows.length, 7);
+  assert.equal(calls.length, 4);
+  assert.ok(calls.every(([, page]) => page === 1));
+});
+
+test('failure on the verification scan rejects instead of returning the first pass', async () => {
+  let reads = 0;
+  await assert.rejects(collectPortfolio((repo, page, size) => {
+    if (repo === 'rehab-workout' && ++reads === 3) throw Error('second scan failed');
+    return read(repo, page, size);
+  }, 2), /second scan failed/);
+});

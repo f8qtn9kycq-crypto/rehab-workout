@@ -47,8 +47,8 @@ Linux CI 發現預設 PNG encoder 的位元組差異。新增同值 layout sidec
 
 | 順序／來源 | 可重看片段 | 證據與界線 |
 |---|---|---|
-| 1・[GYMEFIT 原片](https://www.youtube.com/watch?v=kR7ykIAuq_0&t=54s) | 0:54、0:56、0:58 | 舊 QA 查到約 0:54 的側蹲示範，站內僅保守改編；劑量不是影片處方。 |
-| 2・[阿丸玩運動](https://www.youtube.com/watch?v=PyreKoKV-j0&t=8s) | 0:08、0:12、0:16 | 公開播放器畫面取樣；不把片段中的幅度、支撐或負荷視為站內預設。 |
+| 1・[阿丸玩運動](https://www.youtube.com/watch?v=PyreKoKV-j0&t=8s) | 0:08、0:12、0:16 | 公開播放器畫面取樣；不把片段中的幅度、支撐或負荷視為站內預設。 |
+| 2・[GYMEFIT 原片](https://www.youtube.com/watch?v=kR7ykIAuq_0&t=54s) | 0:54、0:56、0:58 | 舊 QA 查到約 0:54 的側蹲示範，站內僅保守改編；劑量不是影片處方。 |
 | 3・[健身工廠](https://www.youtube.com/watch?v=MxLqzfxOodI&t=20s) | 0:20、0:26、0:32 | 公開播放器畫面取樣；此片是 `MxLqzfxOodI`，不是另案 #374 的哥薩克深蹲。 |
 
 - [播放器取樣紀錄](https://github.com/f8qtn9kycq-crypto/rehab-workout/issues/390#issuecomment-7654533119) 與 [使用者真人三片驗收](https://github.com/f8qtn9kycq-crypto/rehab-workout/issues/360#issuecomment-7654323082) 均為 2026-12-12。真人回報三支適合，不代表每個變化與站內圖解等效。

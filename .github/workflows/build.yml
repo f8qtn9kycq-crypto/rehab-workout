@@ -50,3 +50,25 @@ jobs:
 
       - name: Safety i18n guardrail
         run: npm run audit:safety-i18n
+
+  review-dispatch-fixtures:
+    name: Review dispatch offline fixtures
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run 25 mocked dispatch cases
+        run: |
+          jq --version
+          node scripts/review-dispatch-regression.mjs

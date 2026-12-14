@@ -40,3 +40,17 @@ SHA-256：`036f309eea7c0e825b9b52619e09c9d1a6d752b2a27da0716ed4c52952af1222`。
 ## CI 重製修正
 
 Linux CI 發現預設 PNG encoder 的位元組差異。新增同值 layout sidecar（136×148）以啟用既有 deterministic PNG 路徑，不修改 normalizer 或既有圖。與先前真人檢查版本逐像素 RGB 比較完全一致（320×184）；只改檔案編碼。最新 runtime SHA-256：`3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7`。先前真人回報對應的視覺內容不變。
+
+## 既有三支影片來源索引（#390）
+
+適用於 `catalog-side-squat`。下表依 #361 三片版的詳情顯示順序列出；主片 GYMEFIT 仍是原始來源，兩支替代影片是外部參考，不取代站內徒手、小幅度圖解與步驟。
+
+| 順序／來源 | 可重看片段 | 證據與界線 |
+|---|---|---|
+| 1・[GYMEFIT 原片](https://www.youtube.com/watch?v=kR7ykIAuq_0&t=54s) | 0:54、0:56、0:58 | 舊 QA 查到約 0:54 的側蹲示範，站內僅保守改編；劑量不是影片處方。 |
+| 2・[阿丸玩運動](https://www.youtube.com/watch?v=PyreKoKV-j0&t=8s) | 0:08、0:12、0:16 | 公開播放器畫面取樣；不把片段中的幅度、支撐或負荷視為站內預設。 |
+| 3・[健身工廠](https://www.youtube.com/watch?v=MxLqzfxOodI&t=20s) | 0:20、0:26、0:32 | 公開播放器畫面取樣；此片是 `MxLqzfxOodI`，不是另案 #374 的哥薩克深蹲。 |
+
+- [播放器取樣紀錄](https://github.com/f8qtn9kycq-crypto/rehab-workout/issues/390#issuecomment-7654533119) 與 [使用者真人三片驗收](https://github.com/f8qtn9kycq-crypto/rehab-workout/issues/360#issuecomment-7654323082) 均為 2026-12-12。真人回報三支適合，不代表每個變化與站內圖解等效。
+- [#361 獨立複審](https://github.com/f8qtn9kycq-crypto/rehab-workout/issues/360#issuecomment-7654123079) 有靜態審查證據，但審查者未能直接看三支影片；完整逐段內容、幅度與支撐差異、臨床或真機驗證不在此索引宣稱通過。
+- 本次只補文件。側蹲維持動作庫查閱及補記，不變更圖解、次數、設備、警訊、推薦或引導資格；第四支與圖解標籤另由 #374／#376 追蹤。

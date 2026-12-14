@@ -1,7 +1,7 @@
-import { SorenessMapShortcut } from '../components/PracticeCategoryLinks';
+import { PracticeCategoryGrid } from '../components/PracticeCategoryLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronRight, ClipboardList, Dumbbell, HeartPulse, Wind, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronRight, ClipboardList, MapPin, type LucideIcon } from 'lucide-react';
 import ActivityTracking from '../components/ActivityTracking';
 import HomeSavedPlans from '../components/HomeSavedPlans';
 import TodayGoalPlan from '../components/TodayGoalPlan';
@@ -14,12 +14,14 @@ import { canEnterSession, getSafetyStatus, isSafetyGateCurrentForToday } from '.
 import { plannedActivitiesToday } from '../utils/todayPlan';
 
 const primaryClass = 'focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 py-3 text-center font-bold text-white';
-const practiceClass = 'focus-ring flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-calm-100 bg-white px-1 py-2 text-center text-sm font-bold text-calm-800';
+
+const homeEntryRow = 'focus-ring flex min-h-11 items-center gap-2 rounded-md px-3 py-2.5 font-bold text-calm-800 hover:bg-calm-50';
+const homeEntryIcon = 'shrink-0 text-calm-700';
 
 function HomeDetailsSummary({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
-    <summary className="focus-ring flex min-h-11 list-none cursor-pointer items-center gap-2 rounded-md px-3 py-2.5 font-bold text-calm-800 hover:bg-calm-50 [&::-webkit-details-marker]:hidden">
-      <Icon size={18} className="shrink-0 text-calm-700" aria-hidden="true" />
+    <summary className={`${homeEntryRow} list-none cursor-pointer [&::-webkit-details-marker]:hidden`}>
+      <Icon size={18} className={homeEntryIcon} aria-hidden="true" />
       <span className="min-w-0 flex-1">{label}</span>
       <ChevronRight size={16} className="shrink-0 text-calm-700 group-open:rotate-90" aria-hidden="true" />
     </summary>
@@ -95,12 +97,12 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
       </section>
       <section className="space-y-2" aria-labelledby="today-practices-title">
         <h2 id="today-practices-title" className="font-bold text-ink">{t('todayEntry.practices')}</h2>
-        <div className="grid grid-cols-3 gap-2">
-          <Link to="/exercises?mode=all&bodyArea=all&purpose=rehab" className={practiceClass}><HeartPulse size={18} aria-hidden="true" />{t('todayEntry.rehab')}</Link>
-          <Link to="/exercises?mode=all&bodyArea=all&purpose=strength" className={practiceClass}><Dumbbell size={18} aria-hidden="true" />{t('todayEntry.strength')}</Link>
-          <a href="/breathing/index.html" className={practiceClass}><Wind size={18} aria-hidden="true" />{t('todayEntry.breathe')}</a>
-        </div>
-        <SorenessMapShortcut />
+        <PracticeCategoryGrid />
+        <Link to="/logs/body-response" className={homeEntryRow}>
+          <MapPin size={18} className={homeEntryIcon} aria-hidden="true" />
+          <span className="min-w-0 flex-1">{t('todayEntry.sorenessShortcut')}</span>
+          <ChevronRight size={16} className={homeEntryIcon} aria-hidden="true" />
+        </Link>
       </section>
       {!demo && <details className="group space-y-4">
         <HomeDetailsSummary icon={ClipboardList} label={t('todayEntry.more')} />

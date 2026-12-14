@@ -73,6 +73,17 @@
       padding-top: calc(32px + env(safe-area-inset-top, 0px));
       padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
     }
+    .guide-return {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      font-weight: 700;
+    }
+    @media (max-width: 760px) {
+      .wrap { padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+      header > .scope-note { margin-bottom: 16px; }
+      .wrap > main > .urgent { margin-top: 16px; }
+    }
     h1, h2, h3 { line-height: 1.3; }
     h1 { margin: 0 0 8px; font-size: clamp(2rem, 7vw, 3.25rem); letter-spacing: .02em; }
     h2 { margin: 0 0 14px; font-size: 1.5rem; }
@@ -200,6 +211,7 @@
 <body>
   <div class="wrap">
     <header>
+      <a class="guide-return" href="/exercises">返回動作庫</a>
       <h1>小腿舒緩與訓練指南</h1>
       <p class="subtitle">Calf relief &amp; training guide｜先排除警訊，再依需求選擇徒手舒緩、活動度或肌力內容。</p>
       <p class="scope-note"><strong>適用範圍：</strong>一般活動後的輕微緊繃，或想了解既有的保守小腿訓練。本頁協助選擇，不是診斷、治療或個別處方；不確定症狀來源時，先不要按摩或訓練。</p>

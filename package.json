@@ -10,7 +10,7 @@
     "test:home-entry": "node scripts/home-entry-regression.mjs && node scripts/home-rendered-regression.mjs",
     "test:progress": "node scripts/progress-summary-regression.mjs",
     "test:body-response-records": "node scripts/body-response-records-regression.mjs",
-    "test:breathing-integration": "node --check public/breathing/app.js && node scripts/breathing-integration-regression.mjs",
+    "test:breathing-integration": "node --check public/breathing/app.js && node scripts/breathing-integration-regression.mjs && node scripts/breathing-standalone-regression.mjs",
     "test:records-presentation": "node scripts/records-presentation-regression.mjs",
     "test:smoke": "node scripts/smoke-regression.mjs",
     "test:migration": "node scripts/migration-regression.mjs",

@@ -48,6 +48,17 @@ It reads only GitHub metadata; it never checks out or executes PR code.
 This records the coordination request, not a Claude launch, completed review,
 synthesis, approval, or merge authorization. Obtain Claude review through a
 separately verified path and verify the attributed result at the same head.
+
+Record coordination, Claude provider start, Claude verdict, and PM synthesis
+separately for each repository, PR, full head SHA, and reviewer. An Actions
+`startup_failure` with no jobs, a mention, or a request with no provider receipt
+is **NOT STARTED/BLOCKED**, not a running review. If there is no in-flight or
+manual submission, try one already authorized, verifiable route and record the
+provider receipt, or record the actual blocker and continue other eligible work.
+Do not create credentials, repeat the same submission, or substitute a result
+from another reviewer. A PM HOLD can be recorded without a Claude result; it
+does not clear the Claude gate or authorize release.
+
 The existing explicit `ChatGPT PM synthesis` PR comment trigger remains
 available. To publish a completed synthesis, use `operation=publish` (the
 default) with `pull_request_number`, `head_sha`, `result`, and `trigger_reason`.

@@ -67,7 +67,9 @@ export function render(path = '/') {
         '/logs/body-response',
       ]);
       for (const label of zh ? ['復健', '肌力', '呼吸'] : ['Rehab', 'Strength', 'Breathing']) assert(practices.includes(`>${label}</a>`), label);
-      assert(practices.includes(zh ? '>記一下哪裡痠痛</a>' : '>Log where it feels sore</a>'));
+      const soreness = practices.match(/<a\b[^>]*href="\/logs\/body-response"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '';
+      assert(soreness.includes(zh ? '>記一下哪裡痠痛</span>' : '>Log where it feels sore</span>'));
+      assert.equal((soreness.match(/aria-hidden="true"/g) ?? []).length, 2);
       assert(!html.includes('href="/logs/new"'));
       assert(!html.includes('href="/session/ankle-circles"'));
     }

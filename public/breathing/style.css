@@ -117,12 +117,17 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
   position: absolute; top: 4px; right: 4px; min-width: 44px; min-height: 44px;
   border: 0; background: transparent; color: inherit; padding: 0; font-size: 1.25rem;
 }
+@media (hover: hover) and (pointer: fine) {
+  #blocked-nav-close:hover { background-image: radial-gradient(circle closest-side, rgb(131 42 38 / 10%) 97%, transparent 100%); }
+}
 .rehab-home.is-notice-pinned {
   position: fixed; top: max(8px, env(safe-area-inset-top)); right: 12px; z-index: 12;
   background: #fff; color: #214d45; border: 1px solid #c6d3c6;
   border-radius: 10px; padding: 6px 11px;
 }
 #rehab-exit-dialog { max-width: min(410px, calc(100% - 24px)); }
+
+.guide-card .pill-row .badge{display:inline-flex;align-items:center;gap:.25rem}.guide-card .pill-row .badge svg{flex:none}
 
 /* Keep the existing check-in safety content scannable without changing the gate. */
 .preflight-flag-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .7rem;margin:.5rem 0 .75rem;padding-inline-start:1.1rem;overflow-wrap:anywhere}

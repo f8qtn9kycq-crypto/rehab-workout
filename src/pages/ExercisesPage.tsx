@@ -20,6 +20,8 @@ import {
 } from '../utils/exerciseModel';
 import { shouldStopForPain, shouldUseRecoveryMode } from '../utils/painRules';
 import { getRecommendedExercises } from '../utils/recommendationEngine';
+import { safetyStorageKey } from '../data/safety';
+import { getSafetyStatus, isSafetyGateCurrentForToday } from '../utils/safety';
 
 const validEquipment = EQUIPMENT_OPTIONS.map((item) => item.id);
 const libraryFilterParams = ['mode', 'bodyArea', 'favorites', 'purpose', 'q', 'group', 'pattern', 'function'];
@@ -78,6 +80,21 @@ const shoulderNeckParams = new URLSearchParams({ mode: "all", bodyArea: "shoulde
 
 export default function ExercisesPage({ standaloneShoulderNeck = false }: { standaloneShoulderNeck?: boolean } = {}) {
   const [favorites, setFavorites] = useState(readFavorites);
+  const [safety, setSafety] = useState(getSafetyStatus);
+  useEffect(() => {
+    const refresh = () => setSafety(getSafetyStatus());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === safetyStorageKey || event.key === null) refresh();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   useEffect(() => {
     const refresh = () => setFavorites(readFavorites());
     window.addEventListener('rehab:favorites', refresh);
@@ -268,6 +285,22 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
     document.documentElement.classList.add('exercise-topic-index-open');
     return () => { document.documentElement.classList.remove('exercise-topic-index-open'); };
   }, [showTopicIndex]);
+
+  const suppressRecommendations = !showTopicIndex && !standaloneShoulderNeck
+    && filters.mode === 'recommended' && isSafetyGateCurrentForToday(safety) && safety.blocked
+    && safety.redFlags.length > 0;
+  if (suppressRecommendations) {
+    return (
+      <div className="page space-y-5">
+        <h1 ref={libraryTitleRef} tabIndex={-1} className="text-3xl font-bold text-ink">{t('exercises.title')}</h1>
+        <section className="card space-y-3 border-red-200 bg-red-50 p-4" data-testid="recommendation-safety-notice">
+          <p className="font-semibold text-red-800" role="alert">{t('safety.blockedCompact')}</p>
+          {showHighPainWarning && <p className="text-sm leading-6 text-red-800">{t('exercises.painStopEmpty')}</p>}
+          <Link to="/safety" className="focus-ring inline-flex min-h-11 items-center font-semibold text-red-800 underline">{t('nav.safety')}</Link>
+        </section>
+      </div>
+    );
+  }
 
   const emptyMessage = (() => {
     if (showHighPainWarning) return t('exercises.painStopEmpty');

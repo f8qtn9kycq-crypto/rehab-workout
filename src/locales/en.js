@@ -14,6 +14,7 @@ export default {
     "core": "Core / trunk",
     "other": "Other / unclassified"
   },
+  "badgeGroups": {"push": "Push", "pull": "Pull", "legs": "Legs", "core": "Core", "other": "Other"},
   "patterns": {
     "all": "All lower body",
     "squat": "Squat",
@@ -654,6 +655,9 @@ export default {
     strength: 'Strength',
   },
   exercises: {
+    breathingRelated: 'Exercises related to the breathing guide',
+    backToBreathingGuide: 'Back to breathing guide',
+    breathingRelatedEmpty: 'No related exercises yet.',
     title: 'Exercise Library',
     subtitle: 'Choose a purpose or search by name, then narrow by body area if needed. Written steps and safety notes stay visible.',
     startingTitle: 'Start with these exercises today',
@@ -799,12 +803,15 @@ export default {
     originalEquipment: "Original demonstration equipment",
     recordingSelectionUnavailable: "Invalid exercise or equipment selection. No record was created. Return to the library and choose again.",
 
+    recordSectionTitle: "Record",
     recordingSetup: "Recording equipment / grip",
     recordingSetupHint: "Choose the equipment and grip used, then bring them into the first recorded set. Each set can be adjusted separately. These settings are for recording; the original instructions and guided session remain unchanged.",
     recordWithSettings: "Choose equipment / grip and record",
 
     backToLibrary: '← Back to library',
     enlargeVideo: 'Enlarge video',
+    alternateVideo: 'Alternate demo: {credit}',
+    originalVideo: 'Original demo',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',
     sectionSteps: 'Steps',
@@ -813,6 +820,7 @@ export default {
     sectionStart: 'Start',
     steps: 'Steps',
     benefits: 'Benefits',
+    sideSquatRecordingSuffix: '; record the amount actually completed',
     trainingSettings: 'Training settings',
     safetyCautions: 'Safety cautions',
     stopRules: 'Stop rules',
@@ -1052,6 +1060,7 @@ export default {
     advanced: 'Advanced',
   },
   equipmentLabels: {
+    bodyweightBadge: 'Bodyweight',
     machine: 'Machine',
     bodyweight: 'Bodyweight / No equipment',
     barbell: 'Barbell',

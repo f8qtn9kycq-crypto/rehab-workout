@@ -1,5 +1,6 @@
 import { SUPPORT_ONLY_EQUIPMENT_IDS, sortEquipmentByPriority } from '../data/equipmentOptions';
 import { exercises } from '../data/exercises';
+import { matchesBrowseArea } from '../data/exerciseBrowseMembership';
 import {
   BODY_AREAS,
   DURATION_FILTERS,
@@ -190,7 +191,8 @@ export function filterExercises(
     const levelFilter = filters.mode === 'recommended' && filters.level === 'all' ? 'beginner' : filters.level;
 
     return (
-      (filters.bodyArea === 'all' || exercise.bodyArea === filters.bodyArea) &&
+      (filters.bodyArea === 'all' || (filters.mode === 'all'
+        ? matchesBrowseArea(exercise, filters.bodyArea) : exercise.bodyArea === filters.bodyArea)) &&
       (filters.type === 'all' || exercise.type === filters.type) &&
       (levelFilter === 'all' || exercise.level === levelFilter) &&
       matchesDuration(exercise, filters.duration) &&

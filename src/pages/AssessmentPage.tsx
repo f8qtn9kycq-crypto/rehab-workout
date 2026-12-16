@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
 import BodyMapSelector from '../components/BodyMapSelector';
 import PainScale from '../components/PainScale';
 import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
+import EquipmentRequirementIcon from '../components/EquipmentRequirementIcon';
 import { ASSESSMENT_EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { saveAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
@@ -112,11 +113,17 @@ export default function AssessmentPage() {
             <div>
               <span className="mb-2 block font-semibold text-slate-800">{t('assessment.equipmentLabel')}</span>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-                {ASSESSMENT_EQUIPMENT_OPTIONS.map((item) => (
-                  <button key={item.id} type="button" aria-pressed={equipment.includes(item.id)} onClick={() => toggle(item.id)} className={`focus-ring min-h-11 rounded-md px-3 py-2 font-semibold ${equipment.includes(item.id) ? 'bg-calm-700 text-white' : 'bg-slate-100 text-slate-700'}`}>
-                    {t(`equipmentLabels.${item.id}`)}
-                  </button>
-                ))}
+                {ASSESSMENT_EQUIPMENT_OPTIONS.map((item) => {
+                  const pressed = equipment.includes(item.id);
+                  return (
+                    <button key={item.id} type="button" aria-pressed={equipment.includes(item.id)} onClick={() => toggle(item.id)} className={`focus-ring min-h-11 min-w-0 rounded-md px-2 py-2 text-start text-sm font-semibold ${pressed ? 'bg-calm-700 text-white ring-2 ring-inset ring-white/90' : 'bg-slate-100 text-slate-700'}`}>
+                      <span className="block break-words">
+                        <EquipmentRequirementIcon equipment={item.id} size={15} className="mr-1.5 inline-block align-[-0.16em]" />
+                        {t(`equipmentLabels.${item.id}`)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div>

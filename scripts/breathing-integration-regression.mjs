@@ -59,6 +59,14 @@ for (const [view, active, after] of [['preflight', false, null],['session', true
   assert.equal(context.session,session); assert.equal(context.after,after);
 }
 
+// LINK-03: a mounted panel must refresh on removal and recheck before saving.
+const sorenessPage = fs.readFileSync('src/pages/SorenessMapPage.tsx', 'utf8');
+assert.match(sorenessPage, /event.key === null \|\| event.key === BREATHING_LOGS_KEY/);
+assert.match(sorenessPage, /window.addEventListener\('storage', refreshFromStorage\)/);
+assert.match(sorenessPage, /window.removeEventListener\('storage', refreshFromStorage\)/);
+const sorenessSave = sorenessPage.slice(sorenessPage.indexOf('  function save()'), sorenessPage.indexOf('  function remove('));
+assert.match(sorenessSave, /if \(breathingRecord && !readBreathingLogs\(\).logs.some\(log => log.id === breathingRecord.id\)\) \{\s+onBreathingRecordUnavailable\?\.\(\);\s+return;[\s\S]*saveSorenessEntry\(entry\)/);
+
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);

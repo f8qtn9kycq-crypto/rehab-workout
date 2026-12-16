@@ -5,7 +5,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import AnatomicalBodyMap, { regionKey, type RegionSelection } from '../components/AnatomicalBodyMap';
 import SorenessRegionEditor, { type DraftRegion } from '../components/SorenessRegionEditor';
 import { useI18n } from '../services/i18n';
-import { breathingLogTitle, readBreathingLogs, type BreathingLogEntry } from '../services/breathingLogStorage';
+import { BREATHING_LOGS_KEY, breathingLogTitle, readBreathingLogs, type BreathingLogEntry } from '../services/breathingLogStorage';
 import { SORENESS_KEY, SORENESS_V2_KEY, deleteSorenessEntry, initialObservationDate, localSorenessDate, readSorenessEntries, saveSorenessEntry, sorenessId, validBodyResponseContext, type SorenessEntry, type StorageError } from '../services/sorenessStorage';
 import { sorenessPositionLabel } from '../utils/sorenessSelection';
 import { sorenessTone } from '../utils/sorenessPresentation';
@@ -16,6 +16,7 @@ export function BreathingSorenessPanel() {
   const { hash } = useLocation();
   const { t } = useI18n();
   const id = new URLSearchParams(hash.slice(1)).get('record');
+  const [, setRecordRevision] = useState(0);
   let embedded = false;
   try {
     const parent = window.parent.location;
@@ -24,14 +25,24 @@ export function BreathingSorenessPanel() {
   } catch { /* A different origin cannot use this panel. */ }
   useEffect(() => {
     document.body.classList.add('inline-breathing-response');
-    return () => document.body.classList.remove('inline-breathing-response');
+    function refresh() { setRecordRevision(revision => revision + 1); }
+    function refreshFromStorage(event: StorageEvent) {
+      if (event.key === null || event.key === BREATHING_LOGS_KEY) refresh();
+    }
+    window.addEventListener('storage', refreshFromStorage);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      document.body.classList.remove('inline-breathing-response');
+      window.removeEventListener('storage', refreshFromStorage);
+      window.removeEventListener('pageshow', refresh);
+    };
   }, []);
   const record = embedded && id && /^[A-Za-z0-9._-]{1,160}$/.test(id) ? readBreathingLogs().logs.find(log => log.id === id) : undefined;
   if (!record) return <div data-inline-breathing-panel className="flow-root p-2" role="alert">{t('bodyResponses.breathingRecordUnavailable')}</div>;
-  return <SorenessMapPage key={record.id} breathingRecord={record} />;
+  return <SorenessMapPage key={record.id} breathingRecord={record} onBreathingRecordUnavailable={() => setRecordRevision(revision => revision + 1)} />;
 }
 
-export default function SorenessMapPage({ breathingRecord }: { breathingRecord?: BreathingLogEntry } = {}) {
+export default function SorenessMapPage({ breathingRecord, onBreathingRecordUnavailable }: { breathingRecord?: BreathingLogEntry; onBreathingRecordUnavailable?: () => void } = {}) {
   const { t, language } = useI18n();
   const [params] = useSearchParams();
   const [stored, setStored] = useState(readSorenessEntries);
@@ -67,6 +78,10 @@ export default function SorenessMapPage({ breathingRecord }: { breathingRecord?:
   }
   function save() {
     if (submitLock.current) return;
+    if (breathingRecord && !readBreathingLogs().logs.some(log => log.id === breathingRecord.id)) {
+      onBreathingRecordUnavailable?.();
+      return;
+    }
     const incomplete = regions.find(r => r.severity === undefined);
     if (incomplete) { setActive(regionKey(incomplete)); showError('invalid'); return; }
     const date = dateInput.current?.value;

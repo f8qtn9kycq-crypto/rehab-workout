@@ -59,6 +59,14 @@ for (const [view, active, after] of [['preflight', false, null],['session', true
   assert.equal(context.session,session); assert.equal(context.after,after);
 }
 
+// LINK-03: a mounted panel must refresh on removal and recheck before saving.
+const sorenessPage = fs.readFileSync('src/pages/SorenessMapPage.tsx', 'utf8');
+assert.match(sorenessPage, /event.key === null \|\| event.key === BREATHING_LOGS_KEY/);
+assert.match(sorenessPage, /window.addEventListener\('storage', refreshFromStorage\)/);
+assert.match(sorenessPage, /window.removeEventListener\('storage', refreshFromStorage\)/);
+const sorenessSave = sorenessPage.slice(sorenessPage.indexOf('  function save()'), sorenessPage.indexOf('  function remove('));
+assert.match(sorenessSave, /if \(breathingRecord && !readBreathingLogs\(\).logs.some\(log => log.id === breathingRecord.id\)\) \{\s+onBreathingRecordUnavailable\?\.\(\);\s+return;[\s\S]*saveSorenessEntry\(entry\)/);
+
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);
@@ -116,8 +124,8 @@ assert.match(app, /id="fit-context">有傷病或復健需求，請先向專業�
 assert.match(app, /selected\.id!=='supine-breath'/);
 assert.match(app, /before!==null&&before<=3&&flags===false&&fit/);
 assert.match(app, /symptomPain>3\|\|symptomPain>session\.painBefore/);
-assert.match(app, /linkedRecordId=\$\{encodeURIComponent\(`breathing:\$\{l\.id\}`\)\}/);
-assert.match(app, /補記身體反應的精確位置/);
+assert.match(app, /\/logs\/breathing-response-panel#record=/);
+assert.match(app, /查看或補記身體反應/);
 assert.match(html, /href="\/">返回復健主站<\/a>/);
 assert.match(html, /七種手機友善/);
 assert.match(logsPage, /sorenessState\.error &&/);
@@ -200,7 +208,7 @@ for (const [shown, current, allow] of [
 }
 for (const action of ['start', 'rest']) assert.match(app, new RegExp("case'" + action + "':withUnchangedDraft\\(preflightDraftIntent"));
 
-assert.match(app.slice(app.indexOf('function history(){'),app.indexOf('function render()')), /observedOn=\$\{encodeURIComponent\(l.date\?\?''\)\}/);
+assert.match(fs.readFileSync('src/pages/SorenessMapPage.tsx', 'utf8'), /const observedOn = breathingRecord\?\.date/, '內嵌表單日期讀同一筆呼吸來源，不從連結接收任意日期');
 assert.match(logsPage, /observedOn: record.date/);
 
 assert.match(app, /resumeIndex=plannedMove===null&&draft\?queueForRecord\(draft\)\[draft.index\]\?\.move/);

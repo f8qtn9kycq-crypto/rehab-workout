@@ -13,7 +13,8 @@ try {
   const home=readFileSync(join(output,'index.html'),'utf8'), runtime=readFileSync(join(output,'app.js'),'utf8');
   assert.match(home,/class="rehab-home" href="https:\/\/rehab-workout\.vercel\.app\/"/);
   assert.match(home,/練習紀錄只存在此站、此瀏覽器，不會同步到 Rehab‑Workout/);
-  assert.doesNotMatch(runtime,/\/logs\/body-response|linkedRecordId/);
+  assert.doesNotMatch(runtime,/\/logs\/(?:body-response|breathing-response-panel)|linkedRecordId|data-breathing-response|integratedBreathingResponse|breathingFrameCleanups/);
+  assert.match(runtime,/if\(view==='guide'\)mountRelatedGuideLink\(\)/);
   assert.match(runtime,/function exportLogs\(/);
   assert.match(runtime,/cyfit-daily:v1:logs/);
   assert.match(runtime,/cyfit-daily:v1:draft/);

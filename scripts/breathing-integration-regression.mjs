@@ -262,3 +262,57 @@ for(const value of [0,4,6,10]){
 assert.match(app,/painSlider\('after',after\)/);
 assert.match(app,/painPicker\('symptom',null\)/);
 console.log('呼吸結束後滑桿：可見預設 0、警示、高分與儲存動作通過。');
+
+// CROSS-05: a temporary failure must not become a valid empty list.
+const guideSource = app.slice(app.indexOf('const relatedGuideAvailable'), app.indexOf('let navTrigger'));
+const resultOf = value => ({ ok: true, json: async () => value });
+function exerciseGuide(replies, home = '/') {
+  let heading, requests = 0;
+  const context = vm.createContext({
+    rehabHome: { getAttribute: () => home },
+    main: { querySelector: () => heading },
+    document: { createElement: () => ({}) },
+    fetch: async path => {
+      assert.equal(path, './related-exercises.json');
+      assert(requests < replies.length, 'Unexpected duplicate request');
+      return replies[requests++]();
+    },
+  });
+  vm.runInContext(guideSource, context);
+  return {
+    visit() {
+      if (heading) heading.isConnected = false;
+      const shown = [];
+      heading = { isConnected: true, append: link => shown.push(link.href) };
+      return Promise.resolve(vm.runInContext('mountRelatedGuideLink()', context)).then(() => shown);
+    },
+    requests: () => requests,
+  };
+}
+const tagged = () => resultOf({ fixture: { breathingGuide: true } });
+for (const fail of [
+  () => ({ ok: false, status: 503 }),
+  () => { throw new Error('offline'); },
+  () => ({ ok: true, json: async () => { throw new SyntaxError('invalid JSON'); } }),
+  () => resultOf([]),
+]) {
+  const g = exerciseGuide([fail, tagged]);
+  assert.deepEqual(await g.visit(), []);
+  assert.equal(g.requests(), 1, 'No immediate background retry');
+  assert.deepEqual(await g.visit(), ['/breathing-related']);
+  assert.deepEqual(await g.visit(), ['/breathing-related']);
+  assert.equal(g.requests(), 2, 'Cache only the successful result');
+}
+const emptyGuide = exerciseGuide([() => resultOf({})]);
+assert.deepEqual(await emptyGuide.visit(), []);
+assert.deepEqual(await emptyGuide.visit(), []);
+assert.equal(emptyGuide.requests(), 1, 'A valid empty list remains cached');
+const detachedGuide = exerciseGuide([tagged]);
+const staleVisit = detachedGuide.visit();
+assert.deepEqual(await detachedGuide.visit(), ['/breathing-related']);
+assert.deepEqual(await staleVisit, [], 'A detached heading does not receive an outdated result');
+assert.equal(detachedGuide.requests(), 1, 'Concurrent visits share a request');
+const standaloneGuide = exerciseGuide([], 'https://rehab-workout.vercel.app/');
+assert.deepEqual(await standaloneGuide.visit(), []);
+assert.equal(standaloneGuide.requests(), 0);
+console.log('Cross-entry recovery Pass: retry after temporary failure, cache valid empty results, no standalone request.');

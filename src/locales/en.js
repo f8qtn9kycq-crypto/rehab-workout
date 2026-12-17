@@ -655,6 +655,9 @@ export default {
     strength: 'Strength',
   },
   exercises: {
+    breathingRelated: 'Exercises related to the breathing guide',
+    backToBreathingGuide: 'Back to breathing guide',
+    breathingRelatedEmpty: 'No related exercises yet.',
     title: 'Exercise Library',
     subtitle: 'Choose a purpose or search by name, then narrow by body area if needed. Written steps and safety notes stay visible.',
     startingTitle: 'Start with these exercises today',

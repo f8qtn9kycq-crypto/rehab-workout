@@ -16,6 +16,8 @@ const APP_STORAGE_KEYS = [
   'rehab.safetyGate.v1',
   'rehab.onboardingSeen.v1',
   'rehab.assessment.v1',
+  'rehab.assessment.core.v1',
+  'rehab.assessment.calf.v1',
   'rehab.language.v1',
   'cyfit-daily:v1:logs',
   'cyfit-daily:v1:draft',

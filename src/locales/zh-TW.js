@@ -14,6 +14,7 @@ export default {
     "core": "核心／軀幹",
     "other": "其他／尚未分類"
   },
+  "badgeGroups": {"push": "推", "pull": "拉", "legs": "下肢", "core": "核心", "other": "其他"},
   "patterns": {
     "all": "全部下肢",
     "squat": "蹲 Squat",
@@ -202,6 +203,7 @@ export default {
 ,
     "legend": "痠痛程度色階",
     "colorHint": "顏色只表示已記錄的程度，不代表可以訓練；粗框表示目前編輯部位。未記錄仍是未知。",
+    "confirmZero": "選 0 分（沒有不適）",
     "bands": {"unknown": "未知", "zero": "0", "mild": "1–3", "moderate": "4–5", "high": "6–10"},
 
     "title": "身體反應記錄",
@@ -306,7 +308,7 @@ export default {
     sources: { soreness: '詳細位置', training: '引導訓練後', manual: '補記訓練後', breathing: '呼吸練習後' },
     score: '{score} / 10', details: '查看或新增詳細位置', breathingStorageError: '呼吸練習紀錄格式異常，原始資料已保留；目前不顯示或覆寫。',
   },
-  weeklySchedule: { edit: '編輯每週日期安排', explanation: '日期安排決定預計哪天訓練；下方的常用組合保存動作順序。儲存組合不會指定日期，也不會直接開始訓練。' },
+  weeklySchedule: { nextTitle: '本週接下來的安排', nextEmpty: '本週沒有後續安排。', edit: '編輯每週日期安排', explanation: '日期安排決定預計哪天訓練；下方的常用組合保存動作順序。儲存組合不會指定日期，也不會直接開始訓練。' },
   homePlans: { title: '我的計畫', empty: '尚未建立計畫。先收藏喜歡的動作，再安排順序。', count: '{count} 個動作', all: '查看全部', create: '建立計畫', fromFavorites: '從收藏建立計畫', favorites: '★ 收藏 · {count} 個動作', find: '到動作庫挑選並收藏', progress: '本週進度', back: '回 Today 查看計畫', },
 
   favorites: {
@@ -659,6 +661,9 @@ export default {
     strength: '肌力',
   },
   exercises: {
+    breathingRelated: '呼吸圖解的相關動作',
+    backToBreathingGuide: '返回呼吸圖解',
+    breathingRelatedEmpty: '目前沒有相關動作。',
     title: '動作庫',
     subtitle: '先選用途或直接搜尋動作，再依需要選部位。文字步驟與安全提醒會一直保留。',
     startingTitle: '今天可以從這些動作開始',
@@ -709,6 +714,7 @@ export default {
     subtitle: '這不是診斷，只幫你選擇今天較合適的訓練強度。',
     bodyAreaLabel: '選擇身體部位',
     stepLabel: '第 {current}／{total} 步',
+    browseExercises: '先看動作',
     selectedAreaLabel: '今天選擇的部位',
     changeArea: '更換部位',
     keepSelectedArea: '維持「{bodyArea}」',
@@ -740,7 +746,10 @@ export default {
     blocked: '你勾選了需要優先留意的狀況。為了安全，今天先不要開始訓練，建議先諮詢醫師或物理治療師。',
     ready: '若沒有以上狀況，可以從低強度、慢速度、可控制的動作開始。',
     blockedCompact: '今天先不要訓練。建議先諮詢醫師或物理治療師。',
+    saveWarnings: '記下警訊',
     blockedAction: '查看安全建議',
+    readyCompact: '從低強度、慢速度、可控制的動作開始。',
+    continueCompact: '繼續',
     readyAction: '確認並繼續',
     selectRequired: '請選擇是否有以上狀況。',
     noneOfAbove: '無以上狀況',
@@ -800,12 +809,15 @@ export default {
     originalEquipment: "原動作示範器材",
     recordingSelectionUnavailable: "動作或器材設定無效，未建立紀錄。請返回動作庫重新選擇。",
 
+    recordSectionTitle: "紀錄",
     recordingSetup: "記錄器材／握把",
     recordingSetupHint: "選擇實際使用的器材與握把，帶入紀錄第一組；各組仍可分別調整。這些設定只用於記錄，原動作圖說與引導訓練不會隨之改變。",
     recordWithSettings: "選器材／握把並記錄",
 
     backToLibrary: '← 返回動作庫',
     enlargeVideo: '放大觀看影片',
+    alternateVideo: '替代示範：{credit}',
+    originalVideo: '原示範',
     sectionNavLabel: '動作詳細內容區段',
     sectionOverview: '總覽',
     sectionSteps: '步驟',
@@ -814,6 +826,7 @@ export default {
     sectionStart: '開始',
     steps: '步驟',
     benefits: '效益',
+    sideSquatRecordingSuffix: '，依實際完成量補記',
     trainingSettings: '訓練設定',
     safetyCautions: '安全提醒',
     stopRules: '停止規則',
@@ -1053,6 +1066,7 @@ export default {
     advanced: '進階',
   },
   equipmentLabels: {
+    bodyweightBadge: '徒手',
     machine: '訓練機',
     bodyweight: '徒手 / 無器材',
     barbell: '槓鈴',

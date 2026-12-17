@@ -166,18 +166,27 @@ button,
 }
 
 @media (max-width: 768px) {
+  /* Keep auto-scrolled keyboard targets clear of fixed bottom navigation. */
+  html {
+    scroll-padding-bottom: calc(var(--mobile-bottom-nav-offset) + var(--mobile-more-nav-panel-height) + 8px);
+  }
+
   .page.exercise-topic-page {
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - var(--mobile-bottom-nav-offset));
-    min-height: calc(100dvh - var(--mobile-bottom-nav-offset));
-    margin-bottom: var(--mobile-bottom-nav-offset);
+    min-height: calc(100vh - var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)));
+    min-height: calc(100dvh - var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)));
+    margin-bottom: var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset));
     padding-bottom: 0;
   }
 
   .exercise-topic-layout {
     flex: 1 0 auto;
     justify-content: space-evenly;
+  }
+
+  .exercise-topic-utilities a {
+    scroll-margin-bottom: calc(var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)) + 8px);
   }
 
   /* Clear the centered shortcuts while keeping the language targets full size. */
@@ -228,8 +237,33 @@ button,
 }
 
 .focus-ring:focus-visible {
-  outline: 3px solid rgba(74, 155, 146, 0.36);
+  outline: 3px solid #0f5250;
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.modal-video-close { background-color: transparent; }
+
+@media (hover: hover) and (pointer: fine) {
+  .modal-video-close:hover { background-image: radial-gradient(circle closest-side, #f1f5f9 97%, transparent 100%); }
+}
+
+/* The first and last bottom-navigation items are close to the viewport edge. */
+.mobile-bottom-nav .focus-ring:focus-visible {
+  outline-width: 2px;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff;
+}
+
+@media (forced-colors: active) {
+  .focus-ring:focus-visible {
+    outline-color: Highlight;
+    box-shadow: none;
+  }
+
+  .mobile-bottom-nav .focus-ring:focus-visible {
+    box-shadow: none;
+  }
 }
 
 button:disabled,

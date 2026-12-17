@@ -23,23 +23,29 @@ function useExtraMapHeight(enabled: boolean, topicRef: RefObject<HTMLElement | n
   useEffect(() => {
     if (!enabled) return;
     const topics = topicRef.current;
-    const title = topics?.parentElement?.querySelector('h1');
+    const page = topics?.parentElement;
+    const title = page?.querySelector('h1');
     const shortcutsRow = topics?.querySelector('[data-testid="exercise-topic-shortcuts"]');
     const utilityRow = topics?.querySelector('[data-testid="exercise-topic-utilities"]');
-    if (!title || !shortcutsRow || !utilityRow) return;
+    if (!page || !title || !shortcutsRow || !utilityRow) return;
     const viewport = window.visualViewport;
     const bottomNav = document.querySelector('.mobile-bottom-nav');
     const update = () => {
+      if (bottomNav && window.innerWidth <= 768) {
+        page.style.setProperty('--exercise-topic-nav-offset', `${bottomNav.getBoundingClientRect().height}px`);
+      } else {
+        page.style.removeProperty('--exercise-topic-nav-offset');
+      }
       const screen = viewport?.height ?? window.innerHeight;
       const visibleTop = Math.min(screen, bottomNav?.getBoundingClientRect().top ?? screen);
       const baseBottom = title.getBoundingClientRect().bottom + window.scrollY
         + shortcutsRow.getBoundingClientRect().height + mapSizes.c.height + utilityRow.getBoundingClientRect().height
         + 12; // Minimum 4px gaps between the four page rows, before distributing spare space.
-      // Reserve 8px for spacing. On iPhone-size screens with a bottom safe area,
-      // let the art give back a little height before the utility row gets covered.
-      const available = Math.floor(visibleTop - baseBottom - 8);
+      // On short safe-area screens, reserve room for the utility row before
+      // growing the illustration. Keep the 44px targets unchanged.
       const hasBottomInset = bottomNav && Number.parseFloat(getComputedStyle(bottomNav).paddingBottom) > 0;
-      const minimum = window.innerWidth >= 390 && hasBottomInset ? -56 : 0;
+      const available = Math.floor(visibleTop - baseBottom - (hasBottomInset ? 24 : 8));
+      const minimum = hasBottomInset ? -88 : 0;
       setExtra(window.innerWidth <= 768 && (viewport?.scale ?? 1) === 1
         ? Math.max(minimum, Math.min(maxCGrowth, available)) : 0);
     };
@@ -50,6 +56,7 @@ function useExtraMapHeight(enabled: boolean, topicRef: RefObject<HTMLElement | n
     window.addEventListener('resize', update);
     viewport?.addEventListener('resize', update);
     return () => {
+      page.style.removeProperty('--exercise-topic-nav-offset');
       resize?.disconnect();
       window.removeEventListener('resize', update);
       viewport?.removeEventListener('resize', update);
@@ -115,10 +122,10 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
   const scale = baseScale * (1 + 0.2 * extraHeight / maxCGrowth);
   const height = baseHeight + extraHeight;
   const pins = regions.map(region => {
-    const x = 140 + (region.x - 512) * scale;
+    const offsetX = (region.x - 512) * scale;
     const y = 1 + (region.y - 76) * scale;
     // Clear the fingertips with the hip label while leaving the anatomical pin fixed.
-    return { ...region, x, y, labelY: y + (region.id === 'hip' ? Math.round(22 + 115 * scale) : region.labelOffset ?? 0) };
+    return { ...region, offsetX, y, labelY: y + (region.id === 'hip' ? Math.round(22 + 115 * scale) : region.labelOffset ?? 0) };
   });
   return (
     <section ref={topicRef} className="exercise-topic-layout max-w-md" aria-labelledby="library-topics-title"
@@ -141,7 +148,8 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
         <div className="relative mx-auto max-w-[328px]" style={{ height }} data-testid="exercise-topic-map" data-map-size={size}>
           <div aria-hidden="true" data-testid="exercise-topic-backdrop"
             className="pointer-events-none absolute inset-y-0 left-1/2 w-[78%] -translate-x-1/2 bg-[radial-gradient(ellipse_at_center,#fbf3e5_32%,#fbf7ef_60%,transparent_75%)]" />
-          <svg viewBox={`0 0 280 ${height}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" focusable="false">
+          {/* Keep the drawing in a centered pixel space, independent of the width available to the labels. */}
+          <svg viewBox={`0 0 280 ${height}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-y-0 left-1/2 h-full w-[280px] -translate-x-1/2" aria-hidden="true" focusable="false">
             <g transform={`translate(140 1) scale(${scale}) translate(-512 -76)`}>
               <path id={artId} data-testid="exercise-topic-existing-body-art" d={bodyMapGeometry.silhouette} fill="#e4b393" />
               <defs><clipPath id={`${artId}-clip`}><use href={`#${artId}`} /></clipPath></defs>
@@ -152,13 +160,13 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
             </g>
           </svg>
           <ul>
-            {pins.map(({ id, side, x, y, labelY, to }) => (
+            {pins.map(({ id, side, offsetX, y, labelY, to }) => (
               <li key={id}>
                 <Link
                   to={to}
                   reloadDocument={id === 'calf'}
                   className={`exercise-topic-map-action absolute flex min-h-11 -translate-y-1/2 items-center rounded-md ${side === 'left' ? 'left-0' : 'flex-row-reverse'} ${id === 'core' ? '-right-2 [--map-shift:8px] min-[350px]:-right-3 min-[350px]:[--map-shift:12px]' : side === 'right' ? 'right-0' : ''}`}
-                  style={{ top: labelY, width: `calc(${(side === 'left' ? x : 280 - x) / 2.8}% + 4.5px + var(--map-shift, 0px))` }}
+                  style={{ top: labelY, width: `calc(50% + ${side === 'left' ? offsetX : -offsetX}px + 4.5px + var(--map-shift, 0px))` }}
                 >
                   <span data-map-label className="inline-flex min-h-11 min-w-[3rem] max-w-[5rem] shrink-0 items-center justify-center rounded-lg border border-[#d7ddd0] bg-[#fffdf9] px-1.5 text-center text-sm font-bold leading-tight text-[#214d45]">{t(`libraryTopics.${id}`)}</span>
                   {/* Share the flex layout with the real label, so translated text never leaves a gap. */}
@@ -175,7 +183,7 @@ export default function ExerciseTopicIndex({ searchLinkRef }: { searchLinkRef?: 
         </div>
       </section>
 
-      <div className="grid grid-cols-3 gap-1" data-testid="exercise-topic-utilities">
+      <div className="exercise-topic-utilities grid grid-cols-3 gap-1" data-testid="exercise-topic-utilities">
         <Link to="/exercises?mode=recommended" className={utilityClass}><CalendarCheck size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.todayShort')}</span></Link>
         <Link ref={searchLinkRef} to={`/exercises?${searchView}`} className={utilityClass}><Search size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.searchShort')}</span></Link>
         <Link to="/exercises?mode=all&bodyArea=all&favorites=1" className={utilityClass}><Star size={15} className="shrink-0" aria-hidden="true" /><span>{t('libraryTopics.favoritesShort')}</span></Link>

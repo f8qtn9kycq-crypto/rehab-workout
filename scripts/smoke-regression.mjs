@@ -338,7 +338,6 @@ section('first-run onboarding stays focused on safe start basics', () => {
   for (const icon of ['HeartPulse', 'Dumbbell', 'Wind']) {
     const decorative = `<${icon} size={18} aria-hidden="true" />`;
     assertIncludes(source.practiceCategoryLinks, decorative, 'browse uses the same decorative icon as Home');
-    assertIncludes(source.homePage, decorative, 'Home uses the same decorative icon as onboarding and assessment');
   }
 
 
@@ -372,9 +371,17 @@ section('routine builder and education pages remain reachable', () => {
   if (source.homePage.includes('WeeklyRoutineBuilder') || source.homePage.includes('home.summaryLabel')) fail('home must not render routine or summary clutter');
   if ((source.homePage.match(/to=\{next.to\}/g) ?? []).length !== 1) fail('home must keep exactly one primary Today link');
   if (source.homePage.includes('to="/logs/new"')) fail('retrospective Quick Log belongs in Records');
-  assertIncludes(source.homePage, 'href="/breathing/index.html"', 'breathing is a Today practice shortcut');
-  assertIncludes(source.homePage, 'to="/exercises?mode=all&bodyArea=all&purpose=rehab"', 'rehab directly opens existing browse results');
-  assertIncludes(source.homePage, 'to="/exercises?mode=all&bodyArea=all&purpose=strength"', 'strength directly opens existing browse results');
+  assertIncludes(source.homePage, '<PracticeCategoryGrid />', 'Home renders the shared practice grid');
+  assertIncludes(source.practiceCategoryLinks, '<PracticeCategoryGrid />', 'onboarding and assessment render the shared practice grid');
+  const practiceDestinations = [
+    'href="/breathing/index.html"',
+    'to="/exercises?mode=all&bodyArea=all&purpose=rehab"',
+    'to="/exercises?mode=all&bodyArea=all&purpose=strength"',
+  ];
+  const practicePositions = practiceDestinations.map(destination => source.practiceCategoryLinks.indexOf(destination));
+  if (practicePositions.some((position, index) => position < 0 || (index > 0 && position <= practicePositions[index - 1]))) {
+    fail('the shared practice order must be breathing, rehab, strength');
+  }
   assertMatch(source.homePage, /<details[^>]*>[\s\S]*<ActivityTracking[^\n]*\/>[\s\S]*<\/details>/, 'activity form stays behind native disclosure');
   assertIncludes(source.weeklyRoutineBuilder, 'weeklyRoutines', 'routine definitions');
   assertIncludes(source.weeklyRoutineBuilder, "to={`/session/${exercise.id}`}", 'routine starts existing session route');

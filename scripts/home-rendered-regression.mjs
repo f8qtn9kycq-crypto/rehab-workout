@@ -61,13 +61,15 @@ export function render(path = '/') {
       assert.deepEqual([...section.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [href]);
       const practices = html.match(/<section\b[^>]*aria-labelledby="today-practices-title"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
       assert.deepEqual([...practices.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [
+        '/breathing/index.html',
         '/exercises?mode=all&amp;bodyArea=all&amp;purpose=rehab',
         '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength',
-        '/breathing/index.html',
         '/logs/body-response',
       ]);
       for (const label of zh ? ['復健', '肌力', '呼吸'] : ['Rehab', 'Strength', 'Breathing']) assert(practices.includes(`>${label}</a>`), label);
-      assert(practices.includes(zh ? '>記一下哪裡痠痛</a>' : '>Log where it feels sore</a>'));
+      const soreness = practices.match(/<a\b[^>]*href="\/logs\/body-response"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '';
+      assert(soreness.includes(zh ? '>記一下哪裡痠痛</span>' : '>Log where it feels sore</span>'));
+      assert.equal((soreness.match(/aria-hidden="true"/g) ?? []).length, 2);
       assert(!html.includes('href="/logs/new"'));
       assert(!html.includes('href="/session/ankle-circles"'));
     }

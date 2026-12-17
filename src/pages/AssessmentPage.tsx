@@ -11,6 +11,7 @@ import { useI18n } from '../services/i18n';
 import { getExtendedAssessment, isExtendedArea, saveExtendedAssessment, type AssessmentArea } from '../services/extendedAssessmentStorage';
 import type { Equipment } from '../types/rehab';
 import { isBodyArea } from '../utils/exerciseModel';
+import { shouldStopForPain } from '../utils/painRules';
 
 export default function AssessmentPage() {
   const { t } = useI18n();
@@ -166,6 +167,11 @@ export default function AssessmentPage() {
                 ))}
               </div>
             </div>
+            {extendedArea && shouldStopForPain(pain) && (
+              <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-900">
+                {t('exercises.painStopEmpty')}
+              </div>
+            )}
             <div className="rounded-lg bg-calm-100 p-4 text-calm-700">
               {extendedArea ? t('assessment.noReviewedExercises') : t('assessment.recommendation', { mode: modeLabel })}
             </div>

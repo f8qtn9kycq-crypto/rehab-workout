@@ -148,6 +148,29 @@ function notify(text){$('#notice').textContent=text;clearTimeout(toastTimer);toa
 function persistDraft(){draft=session;try{localStorage.setItem(DRAFT,JSON.stringify(session));}catch{notify('此瀏覽器無法保存暫存，請保持頁面開啟並匯出紀錄。');}}
 const rehabHome=$('a.rehab-home'), navNotice=$('#blocked-nav-notice'), navMessage=$('#blocked-nav-message');
 const rehabExit=$('#rehab-exit-dialog'), rehabExitStay=$('#rehab-exit-stay');
+const relatedGuideAvailable=rehabHome.getAttribute?.('href')==='/';
+let relatedGuideRequest;
+function mountRelatedGuideLink(){
+ const heading=main.querySelector('.guide-page-heading');
+ if(!heading||!relatedGuideAvailable)return;
+ relatedGuideRequest??=fetch('/breathing-related',{cache:'no-store'})
+  .then(async response=>{
+   if(!response.ok||response.redirected)return false;
+   const target=new DOMParser().parseFromString(await response.text(),'text/html');
+   return target.querySelector('meta[name="rehab-breathing-related"]')?.getAttribute('content')==='available';
+  })
+  .catch(()=>false)
+  .finally(()=>{relatedGuideRequest=undefined;});
+ return relatedGuideRequest.then(hasRelated=>{
+  if(!hasRelated||!heading.isConnected)return;
+  const link=document.createElement('a');
+  link.href='/breathing-related';
+  link.textContent='查看相關動作';
+  link.className='text-btn';
+  heading.append(link);
+ });
+}
+
 let navTrigger=null;
 function hasActivePractice(){return Boolean(session&&['session','finish'].includes(view));}
 function alignNavNotice(){
@@ -290,7 +313,14 @@ function guideReferences(m,index){
  if(!video&&!reference&&!supplementary&&!text)return '';
  return `<div class="guide-references">${video||reference||supplementary?`<p class="small"><strong>影片來源</strong></p><div class="actions">${video}${reference}${supplementary}</div>${caution}`:''}${text}</div>`;
 }
-function instruction(m,context='guide'){return `<div class="pill-row"><span class="badge">${m.category}</span><span class="badge">${m.dose}</span><span class="badge">${m.doseLabel}</span></div><p class="small muted">器材：${m.equipment}</p>${context==="session"?sourceLinks(m):""}${diagram(moves.indexOf(m),context)}<details class="written-steps"><summary>完整文字步驟</summary><ol>${m.steps.map(s=>`<li>${s}</li>`).join('')}</ol></details><p class="note">${m.cue}</p><p class="small muted">${m.note}</p>`;}
+// SVG exported from this app's installed lucide-react version. Keep inline for offline use.
+const guideBadgeIcons=Object.freeze({
+ breath:'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wind" aria-hidden="true" focusable="false"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"></path><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"></path><path d="M9.8 4.4A2 2 0 1 1 11 8H2"></path></svg>',
+ movement:'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-diagonal" aria-hidden="true" focusable="false"><path d="M11 19H5v-6"></path><path d="M13 5h6v6"></path><path d="M19 5 5 19"></path></svg>',
+ pace:'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-timer" aria-hidden="true" focusable="false"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle></svg>',
+ info:'<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>',
+});
+function instruction(m,context='guide'){const icons=context==='guide'?guideBadgeIcons:null;return `<div class="pill-row"><span class="badge">${icons?.[m.category==='基礎呼吸'?'breath':'movement']??''}${m.category}</span><span class="badge">${icons?.pace??''}${m.dose}</span><span class="badge">${icons?.info??''}${m.doseLabel}</span></div><p class="small muted">器材：${m.equipment}</p>${context==="session"?sourceLinks(m):""}${diagram(moves.indexOf(m),context)}<details class="written-steps"><summary>完整文字步驟</summary><ol>${m.steps.map(s=>`<li>${s}</li>`).join('')}</ol></details><p class="note">${m.cue}</p><p class="small muted">${m.note}</p>`;}
 function guideCard(i,number=i+1){const m=moves[i];return `<article class="card guide-card" id="move-${i}"><div class="guide-number">0${number}</div><div><span class="eyebrow">${m.category}</span><h2>${m.name}</h2>${instruction(m)}<div class="actions"><button class="primary" data-practice="${i}">開始這個動作</button></div>${guideReferences(m,i)}<details><summary>留意與調整</summary><p>${safetyText}</p><p>若無法舒適仰躺、坐穩、側躺、跪地或手部承重，請跳過對應動作。本整理未提供另行驗證的退階或進階方案。</p></details></div></article>`;}
 function supineGuide(number=1){const i=selectedSupineMove,m=moves[i];return `<article class="card guide-card supine-guide" id="move-3"><div class="guide-number">0${number}</div><div><span class="eyebrow">基礎呼吸 · 三種版本</span><h2>仰躺呼吸</h2><div class="variant-switcher" role="group" aria-label="選擇仰躺呼吸版本">${supineVariants.map(index=>`<button data-supine-variant="${index}" aria-pressed="${index===i}"><span>${moves[index].tag}</span>${moves[index].name}</button>`).join('')}</div><section class="variant-panel" aria-live="polite"><h3>${m.name}</h3>${instruction(m)}<div class="actions"><button class="primary" data-practice="${i}">開始這個版本</button></div>${guideReferences(m,i)}<details><summary>留意與調整</summary><p>${safetyText}</p><p>若無法舒適仰躺、使用椅面支撐或讓腳接觸牆面，請跳過該版本。本站不判定個別適用性。</p></details></section></div></article>`;}
 function guide(){return `<div class="page-heading guide-page-heading"><h1>呼吸動作圖解</h1></div><div class="guide-grid">${guideCard(4,1)+supineGuide(2)+guideCard(0,3)+guideCard(1,4)+guideCard(2,5)}</div><section class="card" style="margin-top:24px"><h2>來源與核對</h2><p class="note">已核對：一般仰躺主要影片全片為仰躺屈膝、一手胸口與一手腹部；支撐式為頭部薄墊與雙側小腿置椅；骨盆式為雙腳踩牆、膝間小球與尾骨小幅抬離；坐姿主影片 0:42 起。補充影片的情境與姿勢可能不同。</p><p class="small muted">文字與示意圖依來源重新整理，非逐字稿或原片截圖；不代表個別動作評估。影片若失效，圖解、文字、計數與本機紀錄仍可使用。</p></section>${guideSources()}`;}
@@ -327,7 +357,7 @@ function updateCounter(){const q=current(),n=session.counts[session.index],done=
 function finishPage(){const items=currentQueue();return `<div class="narrow"><div class="page-heading"><div class="eyebrow">CHECK OUT / 結束後</div><h1>${session.kind==='rest'?'休息，也是一種照顧。':'把今天的感受留下來。'}</h1><p class="muted">${session.kind==='rest'?'今天沒有開始練習。':'已保留實際計數；跳過與提早停止不會算成完成。'}</p></div><section class="card">${session.kind==='practice'?`<div class="note">${items.map((q,i)=>`${moves[q.move].name}（${q.side}）：${countDisplay(q,session.counts[i])}${session.skipped[i]?'，已跳過':''}`).join('<br>')}</div>`:''}${painSlider('after',after)}<div id="after-warning" aria-live="polite"></div><div class="form-section"><label for="notes">今天的感受 <span class="muted small">（選填）</span></label><textarea id="notes" maxlength="500" placeholder="例如：某個姿勢不舒服、今天想休息">${esc(session.notes||'')}</textarea></div><p class="small muted">${session.stopReason?`結束原因：${esc(session.stopReason)}`:session.mode==='single'?'已完成這次單項練習。':'已完成這次練習。'}</p><button id="save" class="primary wide" ${after===null?'disabled':''}>儲存今天的紀錄</button><div id="save-error" role="alert"></div></section><p class="note">${safetyText}</p></div>`;}
 function afterWarning(){const el=$('#after-warning');if(!el)return;let warning=after>=6?'請停止訓練，並建議諮詢醫師或物理治療師。':after!==null&&session.painBefore!==null&&after-session.painBefore>2?'疼痛比開始前增加超過 2 分。請停止，並與專業人員討論調整方式。':after>3?'目前疼痛超過 3 分。先休息，與專業人員討論較輕鬆的方式。':after!==null&&session.painBefore!==null&&after>session.painBefore?'疼痛比開始前增加，今天先停止練習；若持續不適，請諮詢專業人員。':'';el.className=warning?'note warning':'';el.textContent=warning;$('#save').disabled=after===null;}
 function history(){return `<div class="page-heading"><div class="eyebrow">YOUR NOTES / 我的紀錄</div><h1>看見自己的節奏。</h1><p class="muted">只記錄實際發生的練習，不把次數當成療效。</p></div><div class="card"><div class="row"><h2>最近七天</h2><span class="badge">本機保存</span></div>${week()}</div><div class="section-head"><h2>練習與休息</h2><button id="export" ${logs.length?'':'disabled'}>匯出 JSON</button></div><section class="card">${logs.length?logs.slice().reverse().map(l=>{const items=queueForRecord(l),label=l.mode==='single'&&items.length===1?moves[items[0].move].name:'呼吸與身體控制練習',responseUrl=`/logs/body-response?source=breathing&linkedRecordId=${encodeURIComponent(`breathing:${l.id}`)}&label=${encodeURIComponent(label)}&observedOn=${encodeURIComponent(l.date??'')}`;return `<article class="log-item"><div class="log-head"><h3>${esc(l.date)}</h3><span class="badge">${l.kind==='rest'?'休息紀錄':l.stoppedEarly?'部分練習':l.skipped?.some(Boolean)?'已結束 · 含跳過':l.mode==='single'?'完成單項':'已完成'}</span></div><p>疼痛：${l.painBefore??'未填'} → ${l.painAfter??'未填'} / 10</p>${l.kind==='practice'?`<p>${items.map((q,i)=>`${moves[q.move].name} ${countDisplay(q,Number(l.counts?.[i]??0))}${l.skipped?.[i]?'（跳過）':''}`).join(' · ')}</p>`:''}${l.stopReason?`<p>原因：${esc(l.stopReason)}</p>`:''}${l.notes?`<p>${esc(l.notes)}</p>`:''}<a class="body-response-link" href="${responseUrl}">補記身體反應的精確位置</a></article>`;}).join(''):'<div class="empty"><div class="empty-symbol">◌</div><h3>你的第一筆紀錄，從今天開始。</h3><p class="muted">練習或休息後，留下身體的感受。</p><button class="primary" data-tab="today" style="margin-top:20px">回到練習</button></div>'}</section><details><summary>紀錄存在哪裡？</summary><p class="small muted">紀錄只存在此瀏覽器，不會上傳或跨裝置同步。無痕模式或清除網站資料可能使紀錄消失。可匯出 JSON 備份，目前不支援匯入。</p></details>`;}
-function render(){updateNav();main.innerHTML=view==='today'?today():view==='guide'?guide():view==='history'?history():view==='preflight'?preflight():view==='session'?sessionPage():finishPage();if(view==='preflight')gate();if(view==='finish')afterWarning();}
+function render(){updateNav();main.innerHTML=view==='today'?today():view==='guide'?guide():view==='history'?history():view==='preflight'?preflight():view==='session'?sessionPage():finishPage();if(view==='guide')mountRelatedGuideLink();if(view==='preflight')gate();if(view==='finish')afterWarning();}
 function enterPreflight(move=null){
  if(move===null&&!draft){nav('today');notify('沒有未完成的練習。請選一個動作。');return;}
  const expected=draftIntent(draft);
@@ -365,4 +395,5 @@ $('#video-dialog').addEventListener('cancel',e=>{e.preventDefault();closeVideo()
 $('#symptom-dialog').addEventListener('cancel',()=>{$('#report')?.focus();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&session&&view==='session'){session.paused=true;persistDraft();updateCounter();}});
 // 重開頁面只顯示暫存入口；不以 URL 或暫存直接進入練習。
+if(relatedGuideAvailable&&location.hash==='#related-guide')view='guide';
 render();

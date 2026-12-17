@@ -14,6 +14,7 @@ export default {
     "core": "核心／軀幹",
     "other": "其他／尚未分類"
   },
+  "badgeGroups": {"push": "推", "pull": "拉", "legs": "下肢", "core": "核心", "other": "其他"},
   "patterns": {
     "all": "全部下肢",
     "squat": "蹲 Squat",
@@ -660,6 +661,9 @@ export default {
     strength: '肌力',
   },
   exercises: {
+    breathingRelated: '呼吸圖解的相關動作',
+    backToBreathingGuide: '返回呼吸圖解',
+    breathingRelatedEmpty: '目前沒有相關動作。',
     title: '動作庫',
     subtitle: '先選用途或直接搜尋動作，再依需要選部位。文字步驟與安全提醒會一直保留。',
     startingTitle: '今天可以從這些動作開始',
@@ -805,12 +809,15 @@ export default {
     originalEquipment: "原動作示範器材",
     recordingSelectionUnavailable: "動作或器材設定無效，未建立紀錄。請返回動作庫重新選擇。",
 
+    recordSectionTitle: "紀錄",
     recordingSetup: "記錄器材／握把",
     recordingSetupHint: "選擇實際使用的器材與握把，帶入紀錄第一組；各組仍可分別調整。這些設定只用於記錄，原動作圖說與引導訓練不會隨之改變。",
     recordWithSettings: "選器材／握把並記錄",
 
     backToLibrary: '← 返回動作庫',
     enlargeVideo: '放大觀看影片',
+    alternateVideo: '替代示範：{credit}',
+    originalVideo: '原示範',
     sectionNavLabel: '動作詳細內容區段',
     sectionOverview: '總覽',
     sectionSteps: '步驟',
@@ -819,6 +826,7 @@ export default {
     sectionStart: '開始',
     steps: '步驟',
     benefits: '效益',
+    sideSquatRecordingSuffix: '，依實際完成量補記',
     trainingSettings: '訓練設定',
     safetyCautions: '安全提醒',
     stopRules: '停止規則',
@@ -1058,6 +1066,7 @@ export default {
     advanced: '進階',
   },
   equipmentLabels: {
+    bodyweightBadge: '徒手',
     machine: '訓練機',
     bodyweight: '徒手 / 無器材',
     barbell: '槓鈴',

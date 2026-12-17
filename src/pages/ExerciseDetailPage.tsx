@@ -13,6 +13,7 @@ import SitToStandDetailArt from '../components/SitToStandDetailArt';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
+import { isBreathingGuideRelated, matchesBrowseArea } from '../data/exerciseBrowseMembership';
 
 export default function ExerciseDetailPage() {
   const { exerciseId } = useParams();
@@ -20,7 +21,10 @@ export default function ExerciseDetailPage() {
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
   const [modalOpen, setModalOpen] = useState(false);
-  const backTarget = `/exercises${location.search}`;
+  const origin = new URLSearchParams(location.search).get('from');
+  const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
+  const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
+  const backTarget = fromShoulderNeck ? '/shoulder-neck' : fromBreathingRelated ? '/breathing-related' : `/exercises${location.search}`;
 
   useEffect(() => {
     if (location.hash === '#record') {
@@ -34,10 +38,16 @@ export default function ExerciseDetailPage() {
 
   const routine = getSavedRoutineContext(location.search, exercise.id);
   const displayExercise = getLocalizedExercise(exercise, language);
+  const doseText = displayExercise.durationText;
+  const recordingSuffix = t('detail.sideSquatRecordingSuffix');
+  const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
+    ? doseText.slice(0, -recordingSuffix.length)
+    : doseText;
   const stopRules = displayExercise.stopRules.length > 0 ? displayExercise.stopRules : [t('detail.defaultStopRule')];
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
+  const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
@@ -49,6 +59,8 @@ export default function ExerciseDetailPage() {
     ['record', t('detail.recordingSetup')],
   ] as const;
 
+  const showOverviewDetail = exercise.id !== 'catalog-side-squat';
+
   return (
     <div className="page space-y-5">
       <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-slate-50/95 px-4 py-2 backdrop-blur md:top-[72px]">
@@ -56,7 +68,7 @@ export default function ExerciseDetailPage() {
           to={backTarget}
           className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
         >
-          {t('detail.backToLibrary')}
+          {t(fromShoulderNeck ? 'discovery.bodyAreas.shoulder_neck' : fromBreathingRelated ? 'exercises.breathingRelated' : 'detail.backToLibrary')}
         </Link>
         <nav className="flex gap-1" aria-label={t('detail.sectionNavLabel')}>
           {primarySectionLinks.map(([id, label]) => (
@@ -100,7 +112,7 @@ export default function ExerciseDetailPage() {
       <section id="overview" className="card scroll-mt-36 md:scroll-mt-56 space-y-5 p-4">
         <div>
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
-          {exercise.catalogOnly && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
+          {exercise.catalogOnly && showOverviewDetail && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
         </div>
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
@@ -108,24 +120,37 @@ export default function ExerciseDetailPage() {
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
-        <ExercisePurposeBadges exerciseId={exercise.id} />
-        <div className="flex flex-wrap gap-2 text-sm font-semibold">
-          <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
-          <ExerciseTypeBadge exercise={exercise} />
-          <ExerciseLevelBadge level={exercise.level} />
-          <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} />{displayExercise.durationText}</span>
-          {equipmentBadges.map((equipment) => (
-            <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(`equipmentLabels.${equipment}`)}</span>
-          ))}
+        <div className="space-y-2">
+          <ExercisePurposeBadges exerciseId={exercise.id}>
+            <span className="inline-flex items-center gap-1 rounded-md bg-calm-100 px-2 py-1 text-calm-700"><MapPin size={14} aria-hidden="true" />{t(`discovery.bodyAreas.${exercise.bodyArea}`)}</span>
+            <ExerciseTypeBadge exercise={exercise} />
+            <ExerciseLevelBadge level={exercise.level} />
+          </ExercisePurposeBadges>
+          <div className="flex flex-wrap gap-2 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{overviewDose}</span>
+            {equipmentBadges.map((equipment) => (
+              <span key={equipment} className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><ExerciseEquipmentIcon equipment={equipment} size={14} />{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
+            ))}
+          </div>
         </div>
-        <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
-        <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
-          <PlayCircle size={20} />
-          {t('detail.enlargeVideo')}
-        </button>
+        {alternate ? (
+          <div className="space-y-3">
+            <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
+            <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            {additionalVideos.map(({ url, credit }) => <YouTubeEmbed key={url} title={t('detail.alternateVideo', { credit })} url={url} fallbackUrl={url} />)}
+          </div>
+        ) : (
+          <>
+            <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
+              <PlayCircle size={20} />
+              {t('detail.enlargeVideo')}
+            </button>
+          </>
+        )}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
-          <p>{displayExercise.detail}</p>
-          <p className="mt-3"><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
+          {showOverviewDetail && <p>{displayExercise.detail}</p>}
+          <p className={showOverviewDetail ? "mt-3" : undefined}><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
         </div>
       </section>
       <section id="steps" className="card scroll-mt-36 md:scroll-mt-56 p-4">
@@ -179,7 +204,7 @@ export default function ExerciseDetailPage() {
           <h3 className="font-bold text-slate-900">{t('detail.equipment')}</h3>
           <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-slate-700">
             {equipmentBadges.map((equipment) => (
-              <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1">{t(`equipmentLabels.${equipment}`)}</span>
+              <span key={equipment} className="rounded-md bg-slate-50 px-2 py-1">{t(equipment === 'bodyweight' ? 'equipmentLabels.bodyweightBadge' : `equipmentLabels.${equipment}`)}</span>
             ))}
           </div>
         </div>

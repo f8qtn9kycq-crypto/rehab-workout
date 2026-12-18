@@ -52,7 +52,7 @@ jobs:
             }).sort((a,b)=>a.number-b.number);
             return {state:'inventory-observed',observedAt:new Date(now).toISOString(),openIssueCount:openIssues.length,openPrCount:openPrs.length,draftPrCount:openPrs.filter(p=>p.draft).length,readyLabelOnly:openIssues.filter(i=>i.readyLabel&&!i.blockedLabel).map(i=>i.number).sort((a,b)=>a-b),blockedLabelOnly:openIssues.filter(i=>i.blockedLabel).map(i=>i.number).sort((a,b)=>a-b),openPrs,workerCoverage:'unknown',activeCount:null,productionCoverage:'unknown',productionCount:null,candidate:null};
           }
-          
+
           const issueKey = i => [i.number, i.state, !!i.pull_request,
             i.pull_request ? null : i.labels.map(label => label.name).sort()];
           const pullKey = p => [p.number, p.state, p.draft, p.head?.sha, p.created_at];
@@ -133,8 +133,8 @@ jobs:
             }
             return count;
           }
-          
-          
+
+
           const fs = require('node:fs');
           const repo = 'f8qtn9kycq-crypto/rehab-workout';
           async function api(path) {

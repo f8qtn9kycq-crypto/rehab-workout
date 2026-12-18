@@ -1,6 +1,9 @@
 // Exact-pixel format bridges, not new phase artwork. Use only in the library
 // and detail surfaces; the shared movement-art registry keeps the original PNGs.
 const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
+  'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/legacy.webp',
+  'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
+  'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',
   'neck-rotation-stretch': '/exercise-visuals/detail/neck-rotation-stretch/legacy.webp',
   'upper-trap-stretch': '/exercise-visuals/detail/upper-trap-stretch/legacy.webp',
   'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/legacy.webp',

@@ -22,6 +22,12 @@ try {
     ['/exercise-visuals/detail/hip-abduction/legacy.webp', 'bffd452ddb7447207ead664a21daabf5b6aa5b6ea41799746623fbe3ecff469c'],
     ['/exercise-visuals/movements/shoulder-flexion.png', '97b033fbe2f86b3701aaa02db143190526f775064af344c8d37f54fb4af75dee'],
     ['/exercise-visuals/movements/hip-abduction.png', '4372b50f64cba101018ddb08367ffbed1ee6870ce0b3b0f8ee54c3ae72da3435'],
+    ['/exercise-visuals/detail/shoulder-external-rotation-band/legacy.webp', '46289a0f27d734a386380361db32341329b3efa8cf7c378a81d621a3fc223af8'],
+    ['/exercise-visuals/movements/shoulder-external-rotation-band.png', 'be49006946a8544631f0f76f64fb885180d818242d05929e2376ee9d0992fbe6'],
+    ['/exercise-visuals/detail/shoulder-standing-arm-swings/legacy.webp', '9eadefe8408819bbbf5cacc2eef32ea0137467b87691cb1e72f6cd88dbf75b53'],
+    ['/exercise-visuals/movements/shoulder-standing-arm-swings.png', 'c58d883efd436cdfd44093c7dcef3df2203efd9f03fcf674a17f36276f56b8df'],
+    ['/exercise-visuals/detail/shoulder-internal-rotation-band/legacy.webp', '5540f04b8c0b55490fbf3fa562930414302d623de2ea8ea2e4fae012679202a2'],
+    ['/exercise-visuals/movements/shoulder-internal-rotation-band.png', 'ab635955eeb541152129df0cb9feee0fc5d9134ccedf10c7d42f6fe8aa24ca99'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -74,7 +80,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'
         ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
         : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : losslessBridge;

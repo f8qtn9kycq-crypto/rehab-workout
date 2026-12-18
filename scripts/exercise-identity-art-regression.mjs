@@ -28,6 +28,10 @@ try {
     ['/exercise-visuals/movements/shoulder-standing-arm-swings.png', 'c58d883efd436cdfd44093c7dcef3df2203efd9f03fcf674a17f36276f56b8df'],
     ['/exercise-visuals/detail/shoulder-internal-rotation-band/legacy.webp', '5540f04b8c0b55490fbf3fa562930414302d623de2ea8ea2e4fae012679202a2'],
     ['/exercise-visuals/movements/shoulder-internal-rotation-band.png', 'ab635955eeb541152129df0cb9feee0fc5d9134ccedf10c7d42f6fe8aa24ca99'],
+    ['/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp', '5c715d17471da785499e1ad5133eacdadc0153143c26f448d267f35928c5dd11'],
+    ['/exercise-visuals/movements/shoulder-scapular-squeeze.png', 'e810a3f4853a4b6143599309d41cf5c6b2b12292796214bc21811a5ec41c7620'],
+    ['/exercise-visuals/detail/ankle-gastrocnemius-stretch/legacy.webp', '2c5bf3fc4873c748efb5ba21e7b907f39a320f14cb25919865fa1de3c9208966'],
+    ['/exercise-visuals/movements/ankle-gastrocnemius-stretch.png', '4f57ab3a0e4a7db15fb6d6be414fe60724e64ebf726e31b5db239f6f908cd272'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -81,12 +85,27 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
       const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const captionedWebp = ['shoulder-scapular-squeeze', 'ankle-gastrocnemius-stretch'].includes(exercise.id)
+        ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'
         ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
         : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : losslessBridge;
-      assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
+      assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : captionedWebp ? [captionedWebp] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
       assert.equal(browse.includes('data-catalog-webp'), firstApprovedFrame !== null);
       const detail = app.renderDetail(exercise);
+      assert.equal(browse.includes('data-caption-webp="catalog"'), captionedWebp !== null);
+      assert.equal(detail.includes('data-caption-webp="detail"'), captionedWebp !== null);
+      assert(!card.includes('data-caption-webp'), 'other card routes never opt into captioned WebP');
+      if (captionedWebp) {
+        const labels = exercise.id === 'shoulder-scapular-squeeze'
+          ? language === 'en' ? ['Relax shoulders', 'Draw shoulder blades back'] : ['放鬆肩膀', '肩胛向後收']
+          : [language === 'en' ? 'Hold' : '維持姿勢'];
+        for (const markup of [card, browse, detail]) {
+          for (const label of labels) assert(markup.includes('>' + label + '</span>'), 'existing localized caption remains: ' + label);
+        }
+        assert(source.endsWith('/' + exercise.id + '.png'), 'non-library card keeps the canonical PNG');
+      }
+
       if (exercise.catalogOnly) {
         const notice = language === 'en'
           ? 'This exercise is for reference only; guided training is not available yet.'
@@ -142,7 +161,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       } else {
         const expectedDetail = exercise.id === 'hip-sit-to-stand'
           ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
-          : losslessBridge ?? source;
+          : losslessBridge ?? captionedWebp ?? source;
         assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],expectedDetail,`detail image for ${exercise.id}, ${language}`);
       }
       if (exercise.id === 'hip-sit-to-stand') {

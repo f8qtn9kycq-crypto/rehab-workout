@@ -11,3 +11,13 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
 export function getExerciseLosslessWebp(id: string): string | undefined {
   return Object.hasOwn(exerciseLosslessWebp, id) ? exerciseLosslessWebp[id] : undefined;
 }
+
+// Opt in separately so both surfaces retain WorkoutMovementArt's captions.
+const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'shoulder-scapular-squeeze': '/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp',
+  'ankle-gastrocnemius-stretch': '/exercise-visuals/detail/ankle-gastrocnemius-stretch/legacy.webp',
+};
+
+export function getCaptionedExerciseWebp(id: string): string | undefined {
+  return Object.hasOwn(captionedExerciseWebp, id) ? captionedExerciseWebp[id] : undefined;
+}

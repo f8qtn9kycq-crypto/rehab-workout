@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getMovementArt, hasMovementArt } from '../data/movementArtRegistry';
 import { useI18n } from '../services/i18n';
 
@@ -22,13 +23,36 @@ export function hasWorkoutMovementArt(id: string | undefined): id is string {
   return hasMovementArt(id);
 }
 
-export default function WorkoutMovementArt({ id, loading = 'lazy' }: { id: string; loading?: 'eager' | 'lazy' }) {
+type WebpArt = { src: string; surface: 'catalog' | 'detail' };
+
+function WebpMovementImage({ src, surface, loading }: WebpArt & { loading: 'eager' | 'lazy' }) {
+  const [failed, setFailed] = useState(false);
+  const { t } = useI18n();
+
+  if (failed) {
+    return (
+      <span data-caption-webp-fallback={surface} className="flex aspect-[40/23] w-full flex-col items-center justify-center bg-white px-2 text-center text-sm text-slate-600">
+        <span role="status">{t(surface === 'detail' ? 'movementArt.detailImageUnavailable' : 'movementArt.catalogImageUnavailable')}</span>
+        {surface === 'detail' && <a href="#steps" className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline">{t('detail.sectionSteps')}</a>}
+      </span>
+    );
+  }
+
+  return (
+    <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+      <img src={src} alt="" width={320} height={184} loading={loading} decoding="async"
+        className="h-full w-full object-contain" onError={() => setFailed(true)} />
+    </span>
+  );
+}
+
+export default function WorkoutMovementArt({ id, loading = 'lazy', webp }: { id: string; loading?: 'eager' | 'lazy'; webp?: WebpArt }) {
   const { t } = useI18n();
   const art = getMovementArt(id);
   if (!art) return null;
 
-  return <span className="block w-full">
-    <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+  return <span className="block w-full" data-caption-webp={webp?.surface}>
+    {webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <img
         src={art.src}
         alt=""
@@ -38,7 +62,7 @@ export default function WorkoutMovementArt({ id, loading = 'lazy' }: { id: strin
         decoding="async"
         className="h-full w-full object-contain"
       />
-    </span>
+    </span>}
     {motionPhases[id] && <span className="grid grid-cols-2 gap-1 text-center text-xs text-slate-600">
       <span>{t(`movementArt.${motionPhases[id]}.start`)}</span>
       <span>{t(`movementArt.${motionPhases[id]}.finish`)}</span>

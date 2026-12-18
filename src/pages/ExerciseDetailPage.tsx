@@ -11,6 +11,8 @@ import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
+import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback';
+import { getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
@@ -39,6 +41,7 @@ export default function ExerciseDetailPage() {
 
   const routine = getSavedRoutineContext(location.search, exercise.id);
   const displayExercise = getLocalizedExercise(exercise, language);
+  const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
@@ -121,7 +124,9 @@ export default function ExerciseDetailPage() {
               ? <ChinTuckDetailArt />
               : exercise.id === 'hip-sit-to-stand'
                 ? <SitToStandDetailArt />
-                : <WorkoutMovementArt id={exercise.id} loading="eager" />}
+                : losslessBridge
+                  ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
+                  : <WorkoutMovementArt id={exercise.id} loading="eager" />}
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>

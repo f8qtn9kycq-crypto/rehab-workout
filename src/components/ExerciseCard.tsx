@@ -1,6 +1,7 @@
 import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
+import { getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
 import { useState } from 'react';
 import { Clock, ImageOff, Info, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -16,18 +17,18 @@ const catalogArtwork: Partial<Record<string, string>> = {
   'shoulder-neck-chin-tuck': '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp',
 };
 
-function CatalogArtwork({ src }: { src: string }) {
+function CatalogArtwork({ src, retainLegacyFrame = false }: { src: string; retainLegacyFrame?: boolean }) {
   const [unavailable, setUnavailable] = useState(false);
   const { t } = useI18n();
 
-  return <div data-catalog-webp className="mt-3 flex aspect-[40/23] w-full items-center justify-center overflow-hidden rounded-md bg-slate-50">
+  return <div data-catalog-webp className={`mt-3 flex aspect-[40/23] w-full items-center justify-center overflow-hidden ${retainLegacyFrame ? 'bg-white' : 'rounded-md bg-slate-50'}`}>
     {unavailable ? (
       <span data-catalog-webp-fallback className="flex items-center gap-2 px-2 text-sm text-slate-600">
         <ImageOff size={18} aria-hidden="true" />
         {t('movementArt.catalogImageUnavailable')}
       </span>
     ) : (
-      <img src={src} alt="" width={384} height={384} loading="lazy" decoding="async"
+      <img src={src} alt="" width={retainLegacyFrame ? 320 : 384} height={retainLegacyFrame ? 184 : 384} loading="lazy" decoding="async"
         className="h-full w-full object-contain" onError={() => setUnavailable(true)} />
     )}
   </div>;
@@ -39,7 +40,8 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
   const displayExercise = getLocalizedExercise(exercise, language);
   const detailSearch = location.pathname === '/shoulder-neck' ? '?from=shoulder-neck' : location.pathname === '/breathing-related' ? '?from=breathing-related' : location.pathname === '/exercises' ? location.search : '';
   const equipmentBadges = getExerciseEquipment(exercise);
-  const catalogImage = location.pathname === '/exercises' ? catalogArtwork[exercise.id] : undefined;
+  const losslessBridge = location.pathname === '/exercises' ? getExerciseLosslessWebp(exercise.id) : undefined;
+  const catalogImage = location.pathname === '/exercises' ? catalogArtwork[exercise.id] ?? losslessBridge : undefined;
 
   const detailLink = (
     <Link
@@ -67,7 +69,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {catalogImage ? <CatalogArtwork key={catalogImage} src={catalogImage} /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}
+      {catalogImage ? <CatalogArtwork key={catalogImage} src={catalogImage} retainLegacyFrame={catalogImage === losslessBridge} /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
       {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>

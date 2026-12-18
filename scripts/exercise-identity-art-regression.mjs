@@ -18,6 +18,10 @@ try {
     ['/exercise-visuals/detail/hip-sit-to-stand/sit.webp', '0965e844df82ce4cd6cf7b04538935c7bfbab89ba94eb33afaf727d58e17bf3a'],
     ['/exercise-visuals/detail/hip-sit-to-stand/stand.webp', '9c18459efa76c6e89862e59c0ce53727c5487264d5e5f958e4847db6c89ce635'],
     ['/exercise-visuals/movements/hip-sit-to-stand.png', 'bb317844b30d6886ba777d9576f7742001c20cd70d48a1248241cde01fb822b5'],
+    ['/exercise-visuals/detail/shoulder-flexion/legacy.webp', 'dbc3141b3ba45fa12d4ff74f88234fa2393d53135108b85d191c1ec289196c1a'],
+    ['/exercise-visuals/detail/hip-abduction/legacy.webp', 'bffd452ddb7447207ead664a21daabf5b6aa5b6ea41799746623fbe3ecff469c'],
+    ['/exercise-visuals/movements/shoulder-flexion.png', '97b033fbe2f86b3701aaa02db143190526f775064af344c8d37f54fb4af75dee'],
+    ['/exercise-visuals/movements/hip-abduction.png', '4372b50f64cba101018ddb08367ffbed1ee6870ce0b3b0f8ee54c3ae72da3435'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -70,9 +74,10 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'
         ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
-        : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : null;
+        : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : losslessBridge;
       assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
       assert.equal(browse.includes('data-catalog-webp'), firstApprovedFrame !== null);
       if (exercise.id === 'catalog-prone-ytw') {
@@ -123,7 +128,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       } else {
         const expectedDetail = exercise.id === 'hip-sit-to-stand'
           ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
-          : source;
+          : losslessBridge ?? source;
         assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],expectedDetail,`detail image for ${exercise.id}, ${language}`);
       }
       if (exercise.id === 'hip-sit-to-stand') {

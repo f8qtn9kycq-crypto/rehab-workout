@@ -1,7 +1,8 @@
 import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
-import { Clock, Info, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, ImageOff, Info, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useI18n } from '../services/i18n';
 import type { Exercise } from '../types/rehab';
@@ -9,12 +10,36 @@ import { getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from './WorkoutMovementArt';
 
+// Only art already verified on the production detail pages belongs in this map.
+const catalogArtwork: Partial<Record<string, string>> = {
+  'hip-sit-to-stand': '/exercise-visuals/detail/hip-sit-to-stand/sit.webp',
+  'shoulder-neck-chin-tuck': '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp',
+};
+
+function CatalogArtwork({ src }: { src: string }) {
+  const [unavailable, setUnavailable] = useState(false);
+  const { t } = useI18n();
+
+  return <div data-catalog-webp className="mt-3 flex aspect-[40/23] w-full items-center justify-center overflow-hidden rounded-md bg-slate-50">
+    {unavailable ? (
+      <span data-catalog-webp-fallback className="flex items-center gap-2 px-2 text-sm text-slate-600">
+        <ImageOff size={18} aria-hidden="true" />
+        {t('movementArt.catalogImageUnavailable')}
+      </span>
+    ) : (
+      <img src={src} alt="" width={384} height={384} loading="lazy" decoding="async"
+        className="h-full w-full object-contain" onError={() => setUnavailable(true)} />
+    )}
+  </div>;
+}
+
 export default function ExerciseCard({ exercise, prioritizeSelection = false }: { exercise: Exercise; prioritizeSelection?: boolean }) {
   const location = useLocation();
   const { language, t } = useI18n();
   const displayExercise = getLocalizedExercise(exercise, language);
   const detailSearch = location.pathname === '/shoulder-neck' ? '?from=shoulder-neck' : location.pathname === '/breathing-related' ? '?from=breathing-related' : location.pathname === '/exercises' ? location.search : '';
   const equipmentBadges = getExerciseEquipment(exercise);
+  const catalogImage = location.pathname === '/exercises' ? catalogArtwork[exercise.id] : undefined;
 
   const detailLink = (
     <Link
@@ -42,7 +67,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}
+      {catalogImage ? <CatalogArtwork key={catalogImage} src={catalogImage} /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} /></div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
       {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>

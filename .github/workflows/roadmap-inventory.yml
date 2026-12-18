@@ -1,0 +1,173 @@
+name: Read-only roadmap inventory
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/roadmap-inventory.yml'
+
+permissions:
+  issues: read
+  pull-requests: read
+  contents: read
+
+concurrency:
+  group: roadmap-inventory-${{ github.event.pull_request.number || 'live' }}
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    if: github.repository == 'f8qtn9kycq-crypto/rehab-workout' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Offline fixtures and trusted-main inventory
+        env:
+          GH_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          function inventory(issues,pulls,now) {
+            if (!Array.isArray(issues)||!Array.isArray(pulls)||!Number.isFinite(now)) throw Error('invalid snapshot');
+            const validNumber = n => Number.isSafeInteger(n)&&n>0;
+            const seen = new Set(), openIssues = [];
+            for (const i of issues) {
+              if (!i||!validNumber(i.number)||i.state!=='open'||seen.has(i.number)) throw Error('invalid or duplicate issue envelope');
+              seen.add(i.number);
+              if (i.pull_request) continue;
+              if (!Array.isArray(i.labels)||i.labels.some(x=>typeof x?.name!=='string')) throw Error('invalid labels');
+              const labels = new Set(i.labels.map(x=>x.name));
+              openIssues.push({number:i.number,readyLabel:labels.has('codex-ready'),blockedLabel:labels.has('blocked')||labels.has('do-not-use')||labels.has('repo-mismatch')});
+            }
+            const prSeen=new Set();
+            const openPrs=pulls.map(p=>{
+              const t=Date.parse(p?.created_at);
+              if(!p||!validNumber(p.number)||p.state!=='open'||prSeen.has(p.number)||typeof p.draft!=='boolean'||!(/^[a-f0-9]{40}$/).test(p.head?.sha||'')||!Number.isFinite(t)||t>now) throw Error('invalid or duplicate PR');
+              if(openIssues.some(i=>i.number===p.number)) throw Error('issue/PR collision');
+              prSeen.add(p.number);
+              return {number:p.number,head:p.head.sha,draft:p.draft,ageHours:Math.floor((now-t)/3600000)};
+            }).sort((a,b)=>a.number-b.number);
+            return {state:'inventory-observed',observedAt:new Date(now).toISOString(),openIssueCount:openIssues.length,openPrCount:openPrs.length,draftPrCount:openPrs.filter(p=>p.draft).length,readyLabelOnly:openIssues.filter(i=>i.readyLabel&&!i.blockedLabel).map(i=>i.number).sort((a,b)=>a-b),blockedLabelOnly:openIssues.filter(i=>i.blockedLabel).map(i=>i.number).sort((a,b)=>a-b),openPrs,workerCoverage:'unknown',activeCount:null,productionCoverage:'unknown',productionCount:null,candidate:null};
+          }
+
+          const issueKey = i => [i.number, i.state, !!i.pull_request,
+            i.pull_request ? null : i.labels.map(label => label.name).sort()];
+          const pullKey = p => [p.number, p.state, p.draft, p.head?.sha, p.created_at];
+
+          async function paginate(getPage, rowKey = row => row) {
+            async function scan() {
+              const rows = [];
+              for (let page = 1; page <= 20; page++) {
+                const batch = await getPage(page);
+                if (!Array.isArray(batch) || batch.length > 100) throw Error('invalid page');
+                rows.push(...batch);
+                if (batch.length < 100) return { rows, pages: page };
+              }
+              throw Error('pagination limit: inventory incomplete');
+            }
+
+            const first = await scan();
+            if (first.pages === 1) return first.rows;
+            const second = await scan();
+            const fingerprint = rows => rows.map(row => JSON.stringify(rowKey(row))).sort();
+            const before = fingerprint(first.rows), after = fingerprint(second.rows);
+            if (before.length !== after.length || before.some((key, i) => key !== after[i])) {
+              throw Error('inventory changed across paginated reads');
+            }
+            return second.rows;
+          }
+
+          async function fixtures() {
+            const now=Date.parse('2026-12-11T00:00:00Z'), head='a'.repeat(40);
+            const i=(number,labels=[])=>({number,state:'open',labels:labels.map(name=>({name}))});
+            const p=(number,draft)=>({number,state:'open',draft,head:{sha:head},created_at:'2026-12-10T00:00:00Z'});
+            let count=0;
+            const check=(condition)=>{if(!condition)throw Error('fixture failed '+(count+1));count++};
+            const a=inventory([i(1,['codex-ready']),i(2,['codex-ready','blocked']),{...i(3),pull_request:{}}],[p(3,true),p(4,false)],now);
+            check(a.openIssueCount===2&&a.openPrCount===2&&a.draftPrCount===1);
+            check(JSON.stringify(a.readyLabelOnly)==='[1]'&&JSON.stringify(a.blockedLabelOnly)==='[2]');
+            check(a.activeCount===null&&a.productionCount===null&&a.candidate===null);
+            check(a.openPrs[0].head===head&&a.openPrs[0].ageHours===24);
+            for(const args of [[[i(1),i(1)],[]],[[i(3)],[p(3,true)]],[[],[p(3,true),p(3,true)]],[[],[{...p(4,false),head:{sha:'bad'}}]],[[{...i(1),labels:null}],[]]]) {
+              let threw=false;try{inventory(...args,now)}catch{threw=true}check(threw);
+            }
+            let reads = 0;
+            const onePage = await paginate(async () => { reads++; return [i(1)]; }, issueKey);
+            check(onePage.length === 1 && reads === 1);
+            reads = 0;
+            const rows = await paginate(async page => {
+              reads++;
+              return page === 1 ? Array.from({length:100},(_,n)=>n) : [100];
+            });
+            check(rows.length === 101 && reads === 4);
+
+            async function verificationRejected(original, key, mode) {
+              let reads = 0;
+              try {
+                await paginate(async page => {
+                  reads++;
+                  if (mode === 'apiError' && reads === 3) throw Error('second scan failed');
+                  const snapshot = mode === 'close' && reads > 1 ? original.slice(1)
+                    : mode === 'rowChange' && reads > 2
+                      ? original.map(row => row.number === 101 ? {...row, draft: !row.draft} : row)
+                      : original;
+                  return snapshot.slice((page-1)*100,page*100);
+                }, key);
+                return false;
+              } catch (err) {
+                return mode === 'apiError' ? reads === 3 && err.message === 'second scan failed'
+                  : reads === 4 && err.message === 'inventory changed across paginated reads';
+              }
+            }
+            const issuePages = Array.from({length:105}, (_,n) => i(n+1, n === 100 ? ['codex-ready'] : []));
+            const pullPages = Array.from({length:105}, (_,n) => p(n+1, false));
+            check(await verificationRejected(issuePages, issueKey, 'close'));
+            check(await verificationRejected(pullPages, pullKey, 'close'));
+            check(await verificationRejected(pullPages, pullKey, 'rowChange'));
+            check(await verificationRejected(issuePages, issueKey, 'apiError'));
+            for(const get of [async()=>null,async()=>Array(100).fill(1),async()=>{throw Error('API failure')}]) {
+              let threw=false;try{await paginate(get)}catch{threw=true}check(threw);
+            }
+            return count;
+          }
+
+
+          const fs = require('node:fs');
+          const repo = 'f8qtn9kycq-crypto/rehab-workout';
+          async function api(path) {
+            const res = await fetch('https://api.github.com/repos/'+repo+path,{
+              redirect:'error',signal:AbortSignal.timeout(15000),headers:{
+                Accept:'application/vnd.github+json',Authorization:'Bearer '+process.env.GH_TOKEN,
+                'X-GitHub-Api-Version':'2022-11-28','User-Agent':'rehab-roadmap-inventory'
+              }
+            });
+            if(!res.ok)throw Error('GitHub API HTTP '+res.status);
+            return res.json();
+          }
+          function report(data) {
+            const json=JSON.stringify(data,null,2);
+            console.log(json);
+            if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Read-only roadmap inventory\n\nWorker/production coverage is not verified. Label counts are not dispatch eligibility. No writes or worker dispatch.\n\n```json\n'+json+'\n```\n');
+          }
+          (async()=>{
+            try {
+              const count=await fixtures();
+              console.log('Offline fixtures passed: '+count);
+              if(process.env.GITHUB_EVENT_NAME==='pull_request')return;
+              if(process.env.GITHUB_REPOSITORY!==repo||process.env.GITHUB_REF!=='refs/heads/main'||!process.env.GH_TOKEN||!['schedule','workflow_dispatch'].includes(process.env.GITHUB_EVENT_NAME))throw Error('trusted main preflight failed');
+              const meta=await api('');
+              if(meta.full_name!==repo||meta.default_branch!=='main')throw Error('repository mismatch');
+              const [issues,pulls]=await Promise.all([
+                paginate(page=>api('/issues?state=open&per_page=100&page='+page), issueKey),
+                paginate(page=>api('/pulls?state=open&per_page=100&page='+page), pullKey)
+              ]);
+              report(inventory(issues,pulls,Date.now()));
+            } catch {
+              report({state:'unknown',openIssueCount:null,openPrCount:null,draftPrCount:null,workerCoverage:'unknown',activeCount:null,productionCoverage:'unknown',productionCount:null,candidate:null});
+              process.exitCode=1;
+            }
+          })();
+          NODE

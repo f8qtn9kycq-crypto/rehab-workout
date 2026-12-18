@@ -59,6 +59,51 @@ for (const [view, active, after] of [['preflight', false, null],['session', true
   assert.equal(context.session,session); assert.equal(context.after,after);
 }
 
+// #306: skip is a checkout-only explicit discard; storage access is draft-only.
+const discardSource = app.slice(app.indexOf('function discardRecord()'), app.indexOf('function showVideo('));
+assert.match(app.slice(app.indexOf('function finishPage()'), app.indexOf('function afterWarning()')), /id="skip-record"[\s\S]*id="cancel-discard-record" autofocus[\s\S]*id="confirm-discard-record"/);
+assert.doesNotMatch(app.slice(app.indexOf('function sessionPage()'), app.indexOf('function finishPage()')), /id="skip-record"/);
+const aDraft = {id: 'current', kind: 'practice', paused: true};
+const aRaw = JSON.stringify(aDraft);
+for (const fixture of [
+  {view:'finish', open:true, locked:true, stored:aRaw, success:true, removed:true},
+  {view:'finish', open:true, locked:true, stored:null, success:true, removed:false},
+  {view:'finish', open:true, locked:true, stored:JSON.stringify({...aDraft,kind:'rest'}), draft:{...aDraft,kind:'rest'}, success:true, removed:true},
+  {view:'session', open:true, locked:true, stored:aRaw, success:false},
+  {view:'finish', open:false, locked:true, stored:aRaw, success:false},
+  {view:'finish', open:true, locked:false, stored:aRaw, success:false, message:/無法確認/},
+  {view:'finish', open:true, locked:true, stored:JSON.stringify({...aDraft,id:'newer'}), success:false, message:/暫存已變更/},
+  {view:'finish', open:true, locked:true, stored:JSON.stringify({...aDraft,counts:[99]}), success:false, message:/暫存已變更/},
+  {view:'finish', open:true, locked:true, stored:'not JSON', success:false, message:/暫存已變更/},
+  {view:'finish', open:true, locked:true, stored:aRaw, failure:true, success:false, message:/無法清除/},
+]) {
+  const log = [];
+  const storedHistory = '[{"id":"earlier"}]';
+  const records = new Map([['history',storedHistory],['draft',fixture.stored]]);
+  const dialog = {open:fixture.open,close:()=>{dialog.open=false;log.push('close');}};
+  const error = {textContent:''};
+  const original = fixture.draft ?? aDraft;
+  const context = vm.createContext({
+    view:fixture.view, session:original, draft:original, after:0, plannedMove:4, preflightDraftIntent:'same',
+    releaseSessionLock:fixture.locked ? ()=>log.push('unlock') : null, DRAFT:'draft',
+    $: id => ({'#discard-record-dialog':dialog,'#discard-record-error':error})[id],
+    localStorage:{
+      getItem(key){assert.equal(key,'draft');return records.get(key);},
+      removeItem(key){assert.equal(key,'draft');if(fixture.failure)throw Error('storage blocked');log.push('remove');records.delete(key);},
+    },
+    nav: view=>log.push(view), notify: ()=>log.push('notify'),
+  });
+  vm.runInContext(discardSource + "\n discardRecord(); discardRecord();",context);
+  assert.equal(records.get('history'),storedHistory);
+  assert.equal(context.session,fixture.success?null:original);
+  assert.equal(records.has('draft'),!fixture.removed);
+  assert.equal(log.filter(x=>x==='today').length,fixture.success?1:0);
+  assert.equal(log.filter(x=>x==='unlock').length,fixture.success?1:0);
+  assert.equal(log.includes('remove'),Boolean(fixture.removed));
+  if(fixture.message)assert.match(error.textContent,fixture.message);
+  if(!fixture.removed)assert.equal(records.get('draft'),fixture.stored);
+}
+
 const logsPage = fs.readFileSync('src/pages/LogsPage.tsx', 'utf8');
 const expectedIds = ['side-roll', 'diagonal-slide', 'wall-breath', 'supine-breath', 'seated-breath', 'supine-9090-supported', 'supine-9090-hip-lift'];
 for (const id of expectedIds) assert.match(app, new RegExp(`id:'${id}'`), `保留 stable ID ${id}`);
@@ -262,3 +307,71 @@ for(const value of [0,4,6,10]){
 assert.match(app,/painSlider\('after',after\)/);
 assert.match(app,/painPicker\('symptom',null\)/);
 console.log('呼吸結束後滑桿：可見預設 0、警示、高分與儲存動作通過。');
+
+// CROSS-05 / CONSIST-02..04: trust only the actual destination build.
+const guideSource = app.slice(app.indexOf('const relatedGuideAvailable'), app.indexOf('let navTrigger'));
+const resultOf = value => ({ ok: true, text: async () => value });
+const marker = value => `<meta name="rehab-breathing-related" content="${value}">`;
+function exerciseGuide(replies, home = '/') {
+  let heading, requests = 0;
+  const context = vm.createContext({
+    rehabHome: { getAttribute: () => home },
+    main: { querySelector: () => heading },
+    document: { createElement: () => ({}) },
+    DOMParser: class {
+      parseFromString(html, type) {
+        assert.equal(type, 'text/html');
+        return { querySelector(selector) {
+          assert.equal(selector, 'meta[name="rehab-breathing-related"]');
+          const matches = html.match(/<meta name="rehab-breathing-related" content="([^"]+)">/);
+          return matches ? { getAttribute: () => matches[1] } : null;
+        } };
+      }
+    },
+    fetch: async (path, options) => {
+      assert.equal(path, '/breathing-related');
+      assert.equal(options.cache, 'no-store');
+      assert(requests < replies.length, 'Unexpected duplicate request');
+      return replies[requests++]();
+    },
+  });
+  vm.runInContext(guideSource, context);
+  return {
+    visit() {
+      if (heading) heading.isConnected = false;
+      const shown = [];
+      heading = { isConnected: true, append: link => shown.push(link.href) };
+      return Promise.resolve(vm.runInContext('mountRelatedGuideLink()', context)).then(() => shown);
+    },
+    requests: () => requests,
+  };
+}
+const tagged = () => resultOf(marker('available'));
+for (const nonAvailable of [
+  () => ({ ok: false, status: 503 }),
+  () => { throw new Error('offline'); },
+  () => ({ ok: true, text: async () => { throw new Error('interrupted body'); } }),
+  () => ({ ...resultOf(marker('available')), redirected: true }),
+  () => resultOf('{}'),
+  () => resultOf('<html>old release has no marker</html>'),
+  () => resultOf(marker('empty')),
+  () => resultOf(marker('unknown')),
+]) {
+  const g = exerciseGuide([nonAvailable, tagged]);
+  assert.deepEqual(await g.visit(), []);
+  assert.equal(g.requests(), 1, 'No immediate background retry');
+  assert.deepEqual(await g.visit(), ['/breathing-related']);
+  assert.equal(g.requests(), 2, 'Retry or refresh only on the next visit');
+}
+const newerEmpty = exerciseGuide([tagged, () => resultOf(marker('empty'))]);
+assert.deepEqual(await newerEmpty.visit(), ['/breathing-related']);
+assert.deepEqual(await newerEmpty.visit(), [], 'An old positive result cannot persist across visits');
+const detachedGuide = exerciseGuide([tagged]);
+const staleVisit = detachedGuide.visit();
+assert.deepEqual(await detachedGuide.visit(), ['/breathing-related']);
+assert.deepEqual(await staleVisit, [], 'A detached heading does not receive an outdated result');
+assert.equal(detachedGuide.requests(), 1, 'Concurrent visits share a request');
+const standaloneGuide = exerciseGuide([], 'https://rehab-workout.vercel.app/');
+assert.deepEqual(await standaloneGuide.visit(), []);
+assert.equal(standaloneGuide.requests(), 0);
+console.log('Cross-entry recovery Pass: destination marker, old/empty versions, retry and dedup, no standalone request.');

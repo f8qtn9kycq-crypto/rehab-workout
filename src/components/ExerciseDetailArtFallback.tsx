@@ -4,6 +4,10 @@ import { useI18n } from '../services/i18n';
 type ExerciseWithDetailFallback = 'shoulder-neck-chin-tuck' | 'hip-sit-to-stand';
 
 export default function ExerciseDetailArtFallback({ id }: { id: ExerciseWithDetailFallback }) {
+  return <ExerciseDetailStaticArt key={id} src={`/exercise-visuals/detail/${id}/fallback.webp`} chinLabels={id === 'shoulder-neck-chin-tuck'} />;
+}
+
+export function ExerciseDetailStaticArt({ src, chinLabels = false }: { src: string; chinLabels?: boolean }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
 
@@ -18,7 +22,7 @@ export default function ExerciseDetailArtFallback({ id }: { id: ExerciseWithDeta
     <span className="block w-full">
       <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
         <img
-          src={`/exercise-visuals/detail/${id}/fallback.webp`}
+          src={src}
           alt=""
           width={320}
           height={184}
@@ -28,7 +32,7 @@ export default function ExerciseDetailArtFallback({ id }: { id: ExerciseWithDeta
           className="h-full w-full object-contain"
         />
       </span>
-      {id === 'shoulder-neck-chin-tuck' && <span className="grid grid-cols-2 gap-1 text-center text-xs text-slate-600">
+      {chinLabels && <span className="grid grid-cols-2 gap-1 text-center text-xs text-slate-600">
         <span>{t('movementArt.chin.start')}</span>
         <span>{t('movementArt.chin.finish')}</span>
       </span>}

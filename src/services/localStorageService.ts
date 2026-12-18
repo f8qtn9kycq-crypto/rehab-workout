@@ -14,6 +14,7 @@ const APP_STORAGE_KEYS = [
   'rehab.functionalOutcomes.v1',
   'rehab.functionalOutcomes.v2',
   'rehab.safetyGate.v1',
+  'rehab.safetyGate.v1.writeProbe',
   'rehab.onboardingSeen.v1',
   'rehab.assessment.v1',
   'rehab.language.v1',

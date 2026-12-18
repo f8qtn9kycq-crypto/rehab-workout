@@ -48,18 +48,18 @@ test('a close between pages can omit a row with no duplicates; suppress the repo
   await assert.rejects(collectPortfolio((repo, page, size) => {
     if (repo !== 'rehab-workout') return [];
     return (reads++ === 0 ? before : after).slice((page - 1) * size, page * size);
-  }, 2), /changed across paginated reads for rehab-workout/);
+  }, 2), /changed across verification reads for rehab-workout/);
   assert.equal(reads, 4);
 });
 
-test('single-page inventories do not require a second read', async () => {
+test('single-page inventories are verified in a separate second scan', async () => {
   const calls = [];
   const rows = await collectPortfolio((repo, page, size) => {
     calls.push([repo, page]);
     return read(repo, page, size);
   });
   assert.equal(rows.length, 7);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 8);
   assert.ok(calls.every(([, page]) => page === 1));
 });
 
@@ -69,4 +69,32 @@ test('failure on the verification scan rejects instead of returning the first pa
     if (repo === 'rehab-workout' && ++reads === 3) throw Error('second scan failed');
     return read(repo, page, size);
   }, 2), /second scan failed/);
+});
+
+test('new single-page ticket accepted by baseline is caught across portfolio scans', async () => {
+  let signalFirstFire;
+  const firstFireRead = new Promise(resolve => { signalFirstFire = resolve; });
+  const fire = [issue(1)];
+  let alreadyOpened = false;
+  await assert.rejects(collectPortfolio(async (repo, page, size) => {
+    if (repo === 'FIRE') {
+      const snapshot = fire.slice();
+      signalFirstFire();
+      return snapshot;
+    }
+    if (repo === 'rehab-workout' && !alreadyOpened) {
+      await firstFireRead;
+      fire.push(issue(2));
+      alreadyOpened = true;
+    }
+    return read(repo, page, size);
+  }), /changed across verification reads for FIRE/);
+});
+
+test('same total with a closed ticket and new PR is not accepted', async () => {
+  let fireScans = 0;
+  await assert.rejects(collectPortfolio((repo, page, size) => {
+    if (repo !== 'FIRE') return read(repo, page, size);
+    return ++fireScans === 1 ? [issue(1)] : [{ ...issue(3), pull_request: {} }];
+  }), /changed across verification reads for FIRE/);
 });

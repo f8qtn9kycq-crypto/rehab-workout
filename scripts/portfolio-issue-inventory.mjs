@@ -28,24 +28,23 @@ export async function collectPortfolio(fetchPage, pageSize = 100) {
         seen.add(row.number);
         rows.push(row);
       }
-      if (result.length < pageSize) return { rows: rows.sort((a, b) => a.number - b.number), paginated: page > 1 };
+      if (result.length < pageSize) return rows.sort((a, b) => a.number - b.number);
     }
     throw new Error(`Pagination limit reached for ${repo}`);
   }
 
-  const batches = await Promise.all(portfolioRepos.map(async repo => {
-    const first = await collectRepo(repo);
-    if (first.paginated) {
-      // Offset pagination can omit rows without repeating any row after a close.
-      // Compare one full second read before allowing a paginated result through.
-      const second = await collectRepo(repo);
-      if (JSON.stringify(first.rows) !== JSON.stringify(second.rows)) {
-        throw new Error(`Open inventory changed across paginated reads for ${repo}`);
-      }
+  // Finish the entire first scan before starting the verification scan.
+  // Otherwise a fast single-page repo can change while a slower repo is read.
+  // This detects observed changes, not an atomic cross-repo snapshot.
+  const readAll = () => Promise.all(portfolioRepos.map(collectRepo));
+  const first = await readAll();
+  const second = await readAll();
+  for (const [index, repo] of portfolioRepos.entries()) {
+    if (JSON.stringify(first[index]) !== JSON.stringify(second[index])) {
+      throw new Error(`Open inventory changed across verification reads for ${repo}`);
     }
-    return first.rows;
-  }));
-  return batches.flat();
+  }
+  return first.flat();
 }
 
 export function renderPortfolio(rows) {

@@ -364,10 +364,24 @@ export default {
     }
   },
   movementArt: {
+    sitToStand: {
+      group: 'Sit-to-stand illustrations',
+      seated: 'Seated',
+      standing: 'Standing',
+      seatedAlt: 'Seated near the front of the chair with one hand visible on the thigh',
+      standingAlt: 'Standing in front of the same chair',
+    },
     hold: 'Hold',
     scapular: { start: 'Relax shoulders', finish: 'Draw shoulder blades back' },
     clam: { start: 'Knees together', finish: 'Open upper knee' },
-    chin: { start: 'Relax head', finish: 'Gently draw chin back' },
+    chin: {
+      start: 'Starting position',
+      finish: 'Gently draw chin back',
+      description: {
+        start: 'Side view: seated on a chair, before the chin moves back.',
+        finish: 'Side view: the solid arrow shows the chin moving back; the dotted crown arrow cues lengthening upward, not lifting the chin.',
+      },
+    },
     thoracic: { start: 'Sit upright', finish: 'Gently extend upper back' },
     serratus: { start: 'Relax shoulder blades', finish: 'Push shoulder blades apart' },
     circle: { start: 'Toes up', finish: 'Rotate foot down' },

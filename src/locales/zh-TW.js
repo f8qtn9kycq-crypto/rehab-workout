@@ -364,10 +364,24 @@ export default {
     }
   },
   movementArt: {
+    sitToStand: {
+      group: '坐到站分步圖',
+      seated: '坐姿',
+      standing: '站姿',
+      seatedAlt: '坐在椅子前緣，一手可見放在大腿上',
+      standingAlt: '站在同一張椅子前',
+    },
     hold: '維持姿勢',
     scapular: { start: '放鬆肩膀', finish: '肩胛向後收' },
     clam: { start: '膝蓋合攏', finish: '上側膝蓋打開' },
-    chin: { start: '頭部放鬆', finish: '下巴輕收向後' },
+    chin: {
+      start: '起始姿勢',
+      finish: '下巴輕收向後',
+      description: {
+        start: '側面圖：坐在椅子上，尚未開始收下巴。',
+        finish: '側面圖：實線箭頭表示下巴往後收；頭頂的虛線箭頭提示向上延伸，不是抬下巴。',
+      },
+    },
     thoracic: { start: '坐直', finish: '上背輕伸展' },
     serratus: { start: '肩胛放鬆', finish: '肩胛向前推開' },
     circle: { start: '腳尖朝上', finish: '腳掌轉向下方' },

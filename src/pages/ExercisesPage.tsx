@@ -9,7 +9,7 @@ import ExerciseFilter, { ExerciseSearchField, type FilterAvailability } from '..
 import { EQUIPMENT_OPTIONS } from '../data/equipmentOptions';
 import { exercises } from '../data/exercises';
 import { readFavorites } from '../services/favoriteStorage';
-import { getLatestAssessment } from '../services/assessmentStorage';
+import { getLatestAssessment, getSavedAssessment } from '../services/assessmentStorage';
 import { useI18n } from '../services/i18n';
 import { getLogs } from '../services/logService';
 import { BODY_AREAS, type BodyArea, type ExerciseFilterMode, type ExerciseFilters, type SavedAssessment, type Exercise } from '../types/rehab';
@@ -117,7 +117,22 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
   const logs = useMemo(() => getLogs(), []);
   const [filters, setFilters] = useState<ExerciseFilters>(() => buildInitialFilters(searchParams, assessment));
   const assessmentEquipment = useMemo(() => assessment?.equipment?.filter((item) => validEquipment.includes(item)) ?? [], [assessment]);
-  const showHighPainWarning = shouldStopForPain(latest?.assessment.pain ?? null);
+  // The standalone route keeps main’s legacy warning behavior. Keep the
+  // library warning independent of the latest record used for recommendations.
+  const legacyWarningAssessment = useMemo(() => getSavedAssessment(), []);
+  const legacyHigh = shouldStopForPain(legacyWarningAssessment?.pain ?? null);
+  const extendedWarningArea = !standaloneShoulderNeck && latest?.kind === 'extended'
+    && shouldStopForPain(latest.assessment.pain) ? latest.assessment.bodyArea : null;
+  const showHighPainWarning = legacyHigh || extendedWarningArea !== null;
+  const showEarlierLegacyWarning = !standaloneShoulderNeck && legacyHigh && latest?.kind === 'extended';
+  const legacyWarningArea = legacyWarningAssessment?.bodyArea;
+  const earlierLegacyWarningText = showEarlierLegacyWarning
+    ? legacyWarningArea
+      ? t('exercises.savedHighPainArea', { bodyArea: t(`discovery.bodyAreas.${legacyWarningArea}`) })
+      : t('exercises.savedHighPain')
+    : null;
+  const highPainWarningText = extendedWarningArea ? t('exercises.painStopEmpty')
+    : earlierLegacyWarningText ?? t('exercises.painStopEmpty');
   const noFit = filters.mode === 'recommended' && latest?.kind === 'extended';
   const isRecoveryRecommendation =
     filters.mode === 'recommended' &&
@@ -272,7 +287,7 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
   }, [showTopicIndex]);
 
   const emptyMessage = (() => {
-    if (showHighPainWarning) return t('exercises.painStopEmpty');
+    if (showHighPainWarning) return highPainWarningText;
     if (filters.mode === 'recommended' && !assessment && filters.bodyArea === 'all') {
       return t('exercises.chooseBodyArea');
     }
@@ -304,7 +319,13 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
       ) : null}
       {showHighPainWarning ? (
         <div className="rounded-md border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-900" role="alert">
-          {t('exercises.painStopEmpty')}
+          {extendedWarningArea && (
+            <span className="block">{t('exercises.highPainAssessmentArea', { bodyArea: t(`bodyAreas.${extendedWarningArea}.label`) })}</span>
+          )}
+          {highPainWarningText}
+          {extendedWarningArea && earlierLegacyWarningText && (
+            <span className="mt-2 block font-normal">{earlierLegacyWarningText}</span>
+          )}
         </div>
       ) : null}
       {showCalfShortcut && (

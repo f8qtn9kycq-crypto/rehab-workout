@@ -364,6 +364,7 @@ export default {
     }
   },
   movementArt: {
+    detailImageUnavailable: 'The illustration could not load.',
     catalogImageUnavailable: 'Illustration unavailable',
     sitToStand: {
       group: 'Sit-to-stand illustrations',

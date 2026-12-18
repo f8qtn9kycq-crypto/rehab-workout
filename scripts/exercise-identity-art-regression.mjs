@@ -13,8 +13,13 @@ try {
     [chinStart, 'b55cd389a66e4b7bc82eaa803a553da74bac8b33a75c4567c275c91973159f9e'],
     [chinFinish, '0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc'],
     [chinOriginal, '6f36f6a38cd46cc931a1ffe94806fd91c56d5ee115c534a89eb2a45e4bfa02fb'],
+    ['/exercise-visuals/detail/shoulder-neck-chin-tuck/fallback.webp', '2b49463c461197b506e069e8a6572a78ee389544e9de4b5e507619705ac74305'],
+    ['/exercise-visuals/detail/hip-sit-to-stand/fallback.webp', '30e39d9302d9cc93684e304759ce38d886d18c37c8cb0d4706134164696c815f'],
+    ['/exercise-visuals/detail/hip-sit-to-stand/sit.webp', '0965e844df82ce4cd6cf7b04538935c7bfbab89ba94eb33afaf727d58e17bf3a'],
+    ['/exercise-visuals/detail/hip-sit-to-stand/stand.webp', '9c18459efa76c6e89862e59c0ce53727c5487264d5e5f958e4847db6c89ce635'],
+    ['/exercise-visuals/movements/hip-sit-to-stand.png', 'bb317844b30d6886ba777d9576f7742001c20cd70d48a1248241cde01fb822b5'],
   ]) {
-    assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'reviewed chin asset bytes: ' + url);
+    assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
   assert(!existsSync('public/exercise-visuals/hip-sit-to-stand.svg'), 'obsolete second pose asset stays removed');
   assert(!readFileSync('src/components/ExerciseIdentityVisual.tsx', 'utf8').includes('/hip-sit-to-stand.svg'), 'no legacy pose fallback remains');
@@ -26,7 +31,9 @@ import { I18nProvider } from '../src/services/i18n';
 import ExerciseCard from '../src/components/ExerciseCard';
 import ExerciseIdentityVisual from '../src/components/ExerciseIdentityVisual';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
+import ExerciseDetailArtFallback from '../src/components/ExerciseDetailArtFallback';
 export { exercises } from '../src/data/exercises';
+export function renderDetailFallback(id) { return renderToStaticMarkup(<I18nProvider><ExerciseDetailArtFallback id={id} /></I18nProvider>); }
 export function renderCard(exercise) { return renderToStaticMarkup(<MemoryRouter><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
 export function renderLibraryCard(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercises?mode=all']}><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
 export function renderDetail(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+exercise.id+'?mode=all']}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage />} /></Routes></I18nProvider></MemoryRouter>); }
@@ -50,6 +57,14 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
   let comparisons=0;
   for(const language of ['zh-TW','en']) {
     values.set('rehab.language.v1',language);
+    for (const id of ['shoulder-neck-chin-tuck', 'hip-sit-to-stand']) {
+      const fallback = app.renderDetailFallback(id);
+      assert.deepEqual([...fallback.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [
+        '/exercise-visuals/detail/' + id + '/fallback.webp',
+      ], id + ': detail fallback must render only the lossless WebP');
+      assert(fallback.includes('width="320" height="184"'), 'fallback keeps the original 40:23 geometry');
+      assert(!fallback.includes('data-chin-direction'), 'phase cues are absent on fallback');
+    }
     for(const exercise of app.exercises) {
       const card=app.renderCard(exercise);
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
@@ -103,7 +118,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         assert(!figure.includes('data-chin-direction'), 'direction cues are absent before the finish frame is loaded');
         assert.equal((figure.match(/<button\b/g) ?? []).length, 2, 'two phase controls appear in the hero');
         for (const label of phaseLabels) assert(figure.includes(`>${label}</button>`));
-        assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');
+        assert(!overview.includes(chinOriginal), 'the detail hero does not request the canonical PNG');
         assert(!detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'no redundant disclosure');
       } else {
         const expectedDetail = exercise.id === 'hip-sit-to-stand'

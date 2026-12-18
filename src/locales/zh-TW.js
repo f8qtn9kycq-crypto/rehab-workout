@@ -364,6 +364,7 @@ export default {
     }
   },
   movementArt: {
+    detailImageUnavailable: '圖解無法載入。',
     catalogImageUnavailable: '圖示暫時無法載入',
     sitToStand: {
       group: '坐到站分步圖',

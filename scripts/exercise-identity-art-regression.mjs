@@ -48,6 +48,10 @@ try {
     ['/exercise-visuals/movements/ankle-calf-raise.png', 'd8907fb90965d4f2dc896caf14b0b0e7572f3b34752df144217aa85b1fedb011'],
     ['/exercise-visuals/detail/ankle-single-leg-reach/legacy.webp', '7bb0670fdbe3aacbb9964d82bf952b53d08a42aae6b813eb3830b7f92c58175d'],
     ['/exercise-visuals/movements/ankle-single-leg-reach.png', 'e2f688ee2441fc17fd5c6f04f9230a15f94adef1451681424a8d1a6044eaf39a'],
+    ['/exercise-visuals/detail/upper-trap-stretch/legacy.webp', '2ed62b2960c358d7e89db657fe4ba603622a22f55832c80ef6764150a0a03081'],
+    ['/exercise-visuals/movements/upper-trap-stretch.png', 'a103eba1a976f6d24464def0ec0ec54ee852c93accd9a448d3034fb204c1bfff'],
+    ['/exercise-visuals/detail/neck-rotation-stretch/legacy.webp', '23a87fdda9fe638e7a07d77449b688440cade9cd433415438da1600774fd573c'],
+    ['/exercise-visuals/movements/neck-rotation-stretch.png', 'ffa2e1427296b5fbdd2b8fb1b644a98bd928a15205ff9f931f00d7c531ad4fc3'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -100,7 +104,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = ['shoulder-scapular-squeeze', 'ankle-gastrocnemius-stretch'].includes(exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'

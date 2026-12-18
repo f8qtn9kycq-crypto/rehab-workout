@@ -32,6 +32,12 @@ try {
     ['/exercise-visuals/movements/shoulder-scapular-squeeze.png', 'e810a3f4853a4b6143599309d41cf5c6b2b12292796214bc21811a5ec41c7620'],
     ['/exercise-visuals/detail/ankle-gastrocnemius-stretch/legacy.webp', '2c5bf3fc4873c748efb5ba21e7b907f39a320f14cb25919865fa1de3c9208966'],
     ['/exercise-visuals/movements/ankle-gastrocnemius-stretch.png', '4f57ab3a0e4a7db15fb6d6be414fe60724e64ebf726e31b5db239f6f908cd272'],
+    ['/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp', 'a0d82560ba2bf0281ac327ed7cf08e037f645d2c92c8e3d8ccaa6fac1264a93e'],
+    ['/exercise-visuals/movements/knee-straight-leg-raise.png', '86e95d3dd561da9cf9dee07f3d1853ef79d6bc89dc61139dacd9af09de636b8f'],
+    ['/exercise-visuals/detail/knee-wall-squat/legacy.webp', 'ce17e512cf11bcb1f7bd3d3c8ed1067676deed9573c03b5af803fac5e9293681'],
+    ['/exercise-visuals/movements/knee-wall-squat.png', '52515c4aa218a79b21cae2ccb429e605ebda843dedee405445520a89f789aadf'],
+    ['/exercise-visuals/detail/knee-hamstring-curl/legacy.webp', 'ca41804b6c8de67d0a231b9cd43145af884ec768f56b7aa934e0f01c7eeff1d7'],
+    ['/exercise-visuals/movements/knee-hamstring-curl.png', '1d054dd6d9601a210b2719c89e51358b737a954661d621c428c5521d51c8ab9f'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -84,7 +90,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = ['shoulder-scapular-squeeze', 'ankle-gastrocnemius-stretch'].includes(exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'

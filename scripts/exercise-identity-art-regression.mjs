@@ -80,13 +80,22 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : losslessBridge;
       assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
       assert.equal(browse.includes('data-catalog-webp'), firstApprovedFrame !== null);
+      const detail = app.renderDetail(exercise);
+      if (exercise.catalogOnly) {
+        const notice = language === 'en'
+          ? 'This exercise is for reference only; guided training is not available yet.'
+          : '此動作目前僅供查詢，尚未開放引導訓練。';
+        assert(!detail.includes(notice), `no detail overview banner for ${exercise.id}, ${language}`);
+        assert(browse.includes(language === 'en' ? 'Reference and recording only' : '僅供查閱與記錄'), 'library label is not removed');
+        assert(!detail.includes('id="start"') && !detail.includes('href="/session/'), 'catalog detail remains reference-only');
+        for (const section of ['steps', 'safety', 'record']) assert(detail.includes(`id="${section}"`));
+      }
       if (exercise.id === 'catalog-prone-ytw') {
         assert(!source, 'new reference does not borrow unrelated movement art');
         assert.equal(exercise.catalogOnly, true);
         assert.equal(exercise.dosageStatus, 'unspecified');
         for (const field of ['sets', 'reps', 'holdSeconds', 'restSeconds']) assert.equal(exercise[field], 0);
         assert(!card.includes('grid-cols-3'), 'unspecified dose is not rendered as numeric prescription');
-        const detail = app.renderDetail(exercise);
         assert(!detail.includes('/session/'), 'catalog reference has no guided entry');
         assert.equal(exercise.youtubeEmbedUrl, 'https://www.youtube.com/embed/QdGTI4Lshg4');
         assert(detail.includes('<button'), 'video open control remains available');
@@ -110,7 +119,6 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         }
         comparisons++;
       }
-      const detail=app.renderDetail(exercise);
       const isChinDetail = exercise.id === 'shoulder-neck-chin-tuck';
       if (isChinDetail) {
         assert.equal(source, chinOriginal, 'non-library cards, session identity and records keep the canonical PNG');

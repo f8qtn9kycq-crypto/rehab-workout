@@ -53,17 +53,33 @@ jobs:
             return {state:'inventory-observed',observedAt:new Date(now).toISOString(),openIssueCount:openIssues.length,openPrCount:openPrs.length,draftPrCount:openPrs.filter(p=>p.draft).length,readyLabelOnly:openIssues.filter(i=>i.readyLabel&&!i.blockedLabel).map(i=>i.number).sort((a,b)=>a-b),blockedLabelOnly:openIssues.filter(i=>i.blockedLabel).map(i=>i.number).sort((a,b)=>a-b),openPrs,workerCoverage:'unknown',activeCount:null,productionCoverage:'unknown',productionCount:null,candidate:null};
           }
           
-          async function paginate(getPage) {
-            const rows=[];
-            for(let page=1;page<=20;page++){
-              const a=await getPage(page);
-              if(!Array.isArray(a)||a.length>100) throw Error('invalid page');
-              rows.push(...a);
-              if(a.length<100)return rows;
+          const issueKey = i => [i.number, i.state, !!i.pull_request,
+            i.pull_request ? null : i.labels.map(label => label.name).sort()];
+          const pullKey = p => [p.number, p.state, p.draft, p.head?.sha, p.created_at];
+
+          async function paginate(getPage, rowKey = row => row) {
+            async function scan() {
+              const rows = [];
+              for (let page = 1; page <= 20; page++) {
+                const batch = await getPage(page);
+                if (!Array.isArray(batch) || batch.length > 100) throw Error('invalid page');
+                rows.push(...batch);
+                if (batch.length < 100) return { rows, pages: page };
+              }
+              throw Error('pagination limit: inventory incomplete');
             }
-            throw Error('pagination limit: inventory incomplete');
+
+            const first = await scan();
+            if (first.pages === 1) return first.rows;
+            const second = await scan();
+            const fingerprint = rows => rows.map(row => JSON.stringify(rowKey(row))).sort();
+            const before = fingerprint(first.rows), after = fingerprint(second.rows);
+            if (before.length !== after.length || before.some((key, i) => key !== after[i])) {
+              throw Error('inventory changed across paginated reads');
+            }
+            return second.rows;
           }
-          
+
           async function fixtures() {
             const now=Date.parse('2026-12-11T00:00:00Z'), head='a'.repeat(40);
             const i=(number,labels=[])=>({number,state:'open',labels:labels.map(name=>({name}))});
@@ -78,8 +94,40 @@ jobs:
             for(const args of [[[i(1),i(1)],[]],[[i(3)],[p(3,true)]],[[],[p(3,true),p(3,true)]],[[],[{...p(4,false),head:{sha:'bad'}}]],[[{...i(1),labels:null}],[]]]) {
               let threw=false;try{inventory(...args,now)}catch{threw=true}check(threw);
             }
-            const rows=await paginate(async page=>page===1?Array.from({length:100},(_,n)=>n):[100]);
-            check(rows.length===101);
+            let reads = 0;
+            const onePage = await paginate(async () => { reads++; return [i(1)]; }, issueKey);
+            check(onePage.length === 1 && reads === 1);
+            reads = 0;
+            const rows = await paginate(async page => {
+              reads++;
+              return page === 1 ? Array.from({length:100},(_,n)=>n) : [100];
+            });
+            check(rows.length === 101 && reads === 4);
+
+            async function verificationRejected(original, key, mode) {
+              let reads = 0;
+              try {
+                await paginate(async page => {
+                  reads++;
+                  if (mode === 'apiError' && reads === 3) throw Error('second scan failed');
+                  const snapshot = mode === 'close' && reads > 1 ? original.slice(1)
+                    : mode === 'rowChange' && reads > 2
+                      ? original.map(row => row.number === 101 ? {...row, draft: !row.draft} : row)
+                      : original;
+                  return snapshot.slice((page-1)*100,page*100);
+                }, key);
+                return false;
+              } catch (err) {
+                return mode === 'apiError' ? reads === 3 && err.message === 'second scan failed'
+                  : reads === 4 && err.message === 'inventory changed across paginated reads';
+              }
+            }
+            const issuePages = Array.from({length:105}, (_,n) => i(n+1, n === 100 ? ['codex-ready'] : []));
+            const pullPages = Array.from({length:105}, (_,n) => p(n+1, false));
+            check(await verificationRejected(issuePages, issueKey, 'close'));
+            check(await verificationRejected(pullPages, pullKey, 'close'));
+            check(await verificationRejected(pullPages, pullKey, 'rowChange'));
+            check(await verificationRejected(issuePages, issueKey, 'apiError'));
             for(const get of [async()=>null,async()=>Array(100).fill(1),async()=>{throw Error('API failure')}]) {
               let threw=false;try{await paginate(get)}catch{threw=true}check(threw);
             }
@@ -113,8 +161,8 @@ jobs:
               const meta=await api('');
               if(meta.full_name!==repo||meta.default_branch!=='main')throw Error('repository mismatch');
               const [issues,pulls]=await Promise.all([
-                paginate(page=>api('/issues?state=open&per_page=100&page='+page)),
-                paginate(page=>api('/pulls?state=open&per_page=100&page='+page))
+                paginate(page=>api('/issues?state=open&per_page=100&page='+page), issueKey),
+                paginate(page=>api('/pulls?state=open&per_page=100&page='+page), pullKey)
               ]);
               report(inventory(issues,pulls,Date.now()));
             } catch {

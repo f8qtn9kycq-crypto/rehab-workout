@@ -98,7 +98,14 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         assert(!overview.includes(chinOriginal), 'PNG is not loaded unless a WebP fails');
         assert(!detail.includes(language === 'en' ? 'Step-by-step illustrations' : '分步圖解'), 'no redundant disclosure');
       } else {
-        assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`detail image for ${exercise.id}, ${language}`);
+        const expectedDetail = exercise.id === 'hip-sit-to-stand'
+          ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
+          : source;
+        assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],expectedDetail,`detail image for ${exercise.id}, ${language}`);
+      }
+      if (exercise.id === 'hip-sit-to-stand') {
+        assert.equal(source, '/exercise-visuals/movements/hip-sit-to-stand.png', 'library and records keep the canonical image');
+        assert(!detail.includes('/exercise-visuals/detail/hip-sit-to-stand/stand.webp'), 'later phase is not preloaded');
       }
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(detailTitle && detail.includes(`>${detailTitle}</h1>`),`detail localized title for ${exercise.id}, ${language}`);

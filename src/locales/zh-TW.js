@@ -364,6 +364,13 @@ export default {
     }
   },
   movementArt: {
+    sitToStand: {
+      group: '坐到站分步圖',
+      seated: '坐姿',
+      standing: '站姿',
+      seatedAlt: '坐在椅子前緣，一手可見放在大腿上',
+      standingAlt: '站在同一張椅子前',
+    },
     hold: '維持姿勢',
     scapular: { start: '放鬆肩膀', finish: '肩胛向後收' },
     clam: { start: '膝蓋合攏', finish: '上側膝蓋打開' },

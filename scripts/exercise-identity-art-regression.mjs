@@ -6,6 +6,16 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 const temporary = mkdtempSync(join(process.cwd(), '.identity-art-regression-'));
 try {
+  const ytwFolder = '/exercise-visuals/detail/catalog-prone-ytw/';
+  for (const [file, digest] of [
+    ['y.webp', '10459ae61edc0f8186ad9eedb054c311e8d667c6c2111c963a0776cd7698fe92'],
+    ['t.webp', '7e44de6f167547d0348f336d155500c245cdb3dd0905d9e08490513fdd2b3414'],
+    ['w.webp', 'ffa42fee62fe9fa4c4b4d3ee7df538df3a4969d1d840e91304aae7235832d0b5'],
+  ]) {
+    const bytes = readFileSync('public' + ytwFolder + file);
+    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', 'YT/W phase is WebP: ' + file);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), digest, 'candidate Y/T/W asset bytes: ' + file);
+  }
   const chinStart = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp';
   const chinFinish = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp';
   const chinOriginal = '/exercise-visuals/movements/shoulder-neck-chin-tuck.png';
@@ -59,6 +69,14 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         for (const field of ['sets', 'reps', 'holdSeconds', 'restSeconds']) assert.equal(exercise[field], 0);
         assert(!card.includes('grid-cols-3'), 'unspecified dose is not rendered as numeric prescription');
         const detail = app.renderDetail(exercise);
+        const fig = detail.match(/<figure\b[^>]*data-ytw-art[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.deepEqual([...fig.matchAll(/<img[^>]*src="([^"]+)"/g)].map((match) => match[1]), [ytwFolder + 'y.webp'], 'detail starts with only Y');
+        assert.equal((fig.match(/<button\b/g) ?? []).length, 3, 'all three phase buttons exist');
+        assert.equal((fig.match(/aria-pressed="true"/g) ?? []).length, 1, 'only one selected phase');
+        const names = language === 'en' ? ['Y: Arms reach diagonally overhead', 'T: Arms extend out to the sides', 'W: Elbows bend close to the sides'] : ['Y：雙臂朝頭部斜上方', 'T：雙臂向兩側伸展', 'W：手肘彎曲，靠近身體兩側'];
+        assert(fig.includes('alt="'+names[0]+'"'), 'Y image has a localized alternative');
+        for (const name of names) assert(fig.includes('aria-label="'+name+'"'), 'phase has localized accessible name: ' + name);
+        assert(!card.includes(ytwFolder), 'catalog card does not gain a detail-only asset');
         assert(!detail.includes('/session/'), 'catalog reference has no guided entry');
         assert.equal(exercise.youtubeEmbedUrl, 'https://www.youtube.com/embed/QdGTI4Lshg4');
         assert(detail.includes('<button'), 'video open control remains available');
@@ -83,6 +101,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         comparisons++;
       }
       const detail=app.renderDetail(exercise);
+      assert(!detail.includes('data-ytw-art'), 'Y/T/W must not leak to ' + exercise.id);
       const isChinDetail = exercise.id === 'shoulder-neck-chin-tuck';
       if (isChinDetail) {
         assert.equal(source, chinOriginal, 'library, session identity and records keep the canonical PNG');

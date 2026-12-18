@@ -366,9 +366,9 @@ export default {
   movementArt: {
     ytw: {
       group: 'Prone Y/T/W illustrations',
-      y: 'Y: Arms reach diagonally overhead',
-      t: 'T: Arms extend out to the sides',
-      w: 'W: Elbows bend close to the sides',
+      y: 'Y: Arms lift off the floor diagonally toward the head',
+      t: 'T: Arms lift off the floor out to the sides',
+      w: 'W: Elbows bend beside the body and hands lift toward either side of the head',
       fallback: 'Illustration unavailable. Read the steps',
     },
     sitToStand: {

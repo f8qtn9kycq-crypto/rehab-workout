@@ -8,9 +8,9 @@ const temporary = mkdtempSync(join(process.cwd(), '.identity-art-regression-'));
 try {
   const ytwFolder = '/exercise-visuals/detail/catalog-prone-ytw/';
   for (const [file, digest] of [
-    ['y.webp', '10459ae61edc0f8186ad9eedb054c311e8d667c6c2111c963a0776cd7698fe92'],
-    ['t.webp', '7e44de6f167547d0348f336d155500c245cdb3dd0905d9e08490513fdd2b3414'],
-    ['w.webp', 'ffa42fee62fe9fa4c4b4d3ee7df538df3a4969d1d840e91304aae7235832d0b5'],
+    ['y.webp', 'e6353eccff40f8a86a9b9f197ca70cc6a33ba03413094cf310df6847d5f4803d'],
+    ['t.webp', 'bc7db19879a5395df5f8c60bb754dfd7c9b12c45bc015566a51ecd03cd951f6d'],
+    ['w.webp', 'cd0ab35b2a6fcbfd0175d1430c67adf10890e668d5184cfdab196ee03aa1c93b'],
   ]) {
     const bytes = readFileSync('public' + ytwFolder + file);
     assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', 'YT/W phase is WebP: ' + file);
@@ -73,7 +73,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         assert.deepEqual([...fig.matchAll(/<img[^>]*src="([^"]+)"/g)].map((match) => match[1]), [ytwFolder + 'y.webp'], 'detail starts with only Y');
         assert.equal((fig.match(/<button\b/g) ?? []).length, 3, 'all three phase buttons exist');
         assert.equal((fig.match(/aria-pressed="true"/g) ?? []).length, 1, 'only one selected phase');
-        const names = language === 'en' ? ['Y: Arms reach diagonally overhead', 'T: Arms extend out to the sides', 'W: Elbows bend close to the sides'] : ['Y：雙臂朝頭部斜上方', 'T：雙臂向兩側伸展', 'W：手肘彎曲，靠近身體兩側'];
+        const names = language === 'en' ? ['Y: Arms lift off the floor diagonally toward the head', 'T: Arms lift off the floor out to the sides', 'W: Elbows bend beside the body and hands lift toward either side of the head'] : ['Y：雙臂朝頭側斜伸，稍微離地', 'T：雙臂向兩側伸展，稍微離地', 'W：手肘在身體兩側彎曲，雙手朝頭部兩旁抬起'];
         assert(fig.includes('alt="'+names[0]+'"'), 'Y image has a localized alternative');
         for (const name of names) assert(fig.includes('aria-label="'+name+'"'), 'phase has localized accessible name: ' + name);
         assert(!card.includes(ytwFolder), 'catalog card does not gain a detail-only asset');

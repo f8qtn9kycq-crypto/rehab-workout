@@ -38,6 +38,10 @@ try {
     ['/exercise-visuals/movements/knee-wall-squat.png', '52515c4aa218a79b21cae2ccb429e605ebda843dedee405445520a89f789aadf'],
     ['/exercise-visuals/detail/knee-hamstring-curl/legacy.webp', 'ca41804b6c8de67d0a231b9cd43145af884ec768f56b7aa934e0f01c7eeff1d7'],
     ['/exercise-visuals/movements/knee-hamstring-curl.png', '1d054dd6d9601a210b2719c89e51358b737a954661d621c428c5521d51c8ab9f'],
+    ['/exercise-visuals/detail/hip-flexion-seated/legacy.webp', 'cddb209bb84bda2100308b0509f4888f84a8e88426de6369029133e3fcccb0c5'],
+    ['/exercise-visuals/movements/hip-flexion-seated.png', '0c2437b43cc0dda82f37c65c7b11aefb00256a488c6550fd91bd0503f3c442cf'],
+    ['/exercise-visuals/detail/glute-bridge/legacy.webp', '9c2d632a49405f9d950fa9a71b9a95298efefdbb2a24a0569e2497f15521c0e3'],
+    ['/exercise-visuals/movements/glute-bridge.png', 'fe7d868f16fb8caf2681aa0bd69e1203f9ef21fdb179799864d22e8027ae23e1'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -90,7 +94,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = ['shoulder-scapular-squeeze', 'ankle-gastrocnemius-stretch'].includes(exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'

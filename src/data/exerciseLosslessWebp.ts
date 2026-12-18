@@ -1,6 +1,8 @@
 // Exact-pixel format bridges, not new phase artwork. Use only in the library
 // and detail surfaces; the shared movement-art registry keeps the original PNGs.
 const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
+  'glute-bridge': '/exercise-visuals/detail/glute-bridge/legacy.webp',
+  'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/legacy.webp',
   'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/legacy.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/legacy.webp',
   'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp',

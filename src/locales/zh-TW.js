@@ -364,6 +364,13 @@ export default {
     }
   },
   movementArt: {
+    ytw: {
+      group: '俯臥 Y／T／W 姿勢圖',
+      y: 'Y：雙臂朝頭部斜上方',
+      t: 'T：雙臂向兩側伸展',
+      w: 'W：手肘彎曲，靠近身體兩側',
+      fallback: '圖示無法載入，查看文字步驟',
+    },
     sitToStand: {
       group: '坐到站分步圖',
       seated: '坐姿',

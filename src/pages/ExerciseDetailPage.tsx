@@ -11,6 +11,7 @@ import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
+import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
@@ -115,13 +116,15 @@ export default function ExerciseDetailPage() {
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
           {exercise.catalogOnly && showOverviewDetail && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
         </div>
-        {hasWorkoutMovementArt(exercise.id) && (
+        {(exercise.id === PRONE_YTW_DETAIL_ART_ID || hasWorkoutMovementArt(exercise.id)) && (
           <div className="mx-auto w-full max-w-sm">
-            {exercise.id === CHIN_TUCK_DETAIL_ART_ID
-              ? <ChinTuckDetailArt />
-              : exercise.id === 'hip-sit-to-stand'
-                ? <SitToStandDetailArt />
-                : <WorkoutMovementArt id={exercise.id} loading="eager" />}
+            {exercise.id === PRONE_YTW_DETAIL_ART_ID
+              ? <ProneYtwDetailArt />
+              : exercise.id === CHIN_TUCK_DETAIL_ART_ID
+                ? <ChinTuckDetailArt />
+                : exercise.id === 'hip-sit-to-stand'
+                  ? <SitToStandDetailArt />
+                  : <WorkoutMovementArt id={exercise.id} loading="eager" />}
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>

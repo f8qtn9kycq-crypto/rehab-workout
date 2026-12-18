@@ -364,6 +364,13 @@ export default {
     }
   },
   movementArt: {
+    ytw: {
+      group: 'Prone Y/T/W illustrations',
+      y: 'Y: Arms reach diagonally overhead',
+      t: 'T: Arms extend out to the sides',
+      w: 'W: Elbows bend close to the sides',
+      fallback: 'Illustration unavailable. Read the steps',
+    },
     sitToStand: {
       group: 'Sit-to-stand illustrations',
       seated: 'Seated',

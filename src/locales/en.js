@@ -369,6 +369,12 @@ export default {
       y: 'Y: Arms lift off the floor diagonally toward the head',
       t: 'T: Arms lift off the floor out to the sides',
       w: 'W: Elbows bend beside the body and hands lift toward either side of the head',
+      sideTitle: 'Arm clearance from the side (Y shown)',
+      sideFallback: 'At the start, the arm rests on the floor. When lifted, a small gap opens while the forehead and chest stay supported.',
+      side: {
+        start: { label: 'Start', alt: 'Start: The arm rests on the floor, with the forehead and chest supported.' },
+        lift: { label: 'Off the floor', alt: 'Off the floor: A small gap appears under the hand and forearm. The forehead and chest stay in place.' },
+      },
       fallback: 'Illustration unavailable. Read the steps',
     },
     sitToStand: {

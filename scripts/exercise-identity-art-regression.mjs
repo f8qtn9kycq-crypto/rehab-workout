@@ -11,6 +11,8 @@ try {
     ['y.webp', 'e6353eccff40f8a86a9b9f197ca70cc6a33ba03413094cf310df6847d5f4803d'],
     ['t.webp', 'bc7db19879a5395df5f8c60bb754dfd7c9b12c45bc015566a51ecd03cd951f6d'],
     ['w.webp', 'cd0ab35b2a6fcbfd0175d1430c67adf10890e668d5184cfdab196ee03aa1c93b'],
+    ['side-start.webp', '9d1b5ee32fbc0a30ac8fd0c06b7d92fdfc0b63a0e625699f4ceca02bd0ba1871'],
+    ['side-lift.webp', '5dba4ac9a75db171c9036ebd917ffcf1104e1ac3d3fd7af832b334314c902339'],
   ]) {
     const bytes = readFileSync('public' + ytwFolder + file);
     assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', 'YT/W phase is WebP: ' + file);
@@ -76,6 +78,10 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         const names = language === 'en' ? ['Y: Arms lift off the floor diagonally toward the head', 'T: Arms lift off the floor out to the sides', 'W: Elbows bend beside the body and hands lift toward either side of the head'] : ['Y：雙臂朝頭側斜伸，稍微離地', 'T：雙臂向兩側伸展，稍微離地', 'W：手肘在身體兩側彎曲，雙手朝頭部兩旁抬起'];
         assert(fig.includes('alt="'+names[0]+'"'), 'Y image has a localized alternative');
         for (const name of names) assert(fig.includes('aria-label="'+name+'"'), 'phase has localized accessible name: ' + name);
+        const side = detail.match(/<figure\b[^>]*data-ytw-side[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.deepEqual([...side.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), ['side-start.webp', 'side-lift.webp'].map(n => ytwFolder + n));
+        for (const text of (language === 'en' ? ['Arm clearance from the side (Y shown)', 'A small gap appears'] : ['側面看手臂離地（以 Y 為例）', '手和前臂下方留有小空隙'])) assert(side.includes(text));
+        assert(!side.includes('<button'), 'side comparison is visible without extra interaction');
         assert(!card.includes(ytwFolder), 'catalog card does not gain a detail-only asset');
         assert(!detail.includes('/session/'), 'catalog reference has no guided entry');
         assert.equal(exercise.youtubeEmbedUrl, 'https://www.youtube.com/embed/QdGTI4Lshg4');

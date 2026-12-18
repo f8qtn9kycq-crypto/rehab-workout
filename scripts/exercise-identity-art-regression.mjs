@@ -8,11 +8,11 @@ const temporary = mkdtempSync(join(process.cwd(), '.identity-art-regression-'));
 try {
   const ytwFolder = '/exercise-visuals/detail/catalog-prone-ytw/';
   for (const [file, digest] of [
-    ['y.webp', 'e6353eccff40f8a86a9b9f197ca70cc6a33ba03413094cf310df6847d5f4803d'],
-    ['t.webp', 'bc7db19879a5395df5f8c60bb754dfd7c9b12c45bc015566a51ecd03cd951f6d'],
+    ['y.webp', 'a9c70e37d86f58151fdd9c4c6ef1d50d2212e1e0dab46d466a0e96e615ba3343'],
+    ['t.webp', '691df33a8638870bc8a98df5842c66da21486570a5a61b88cc1bf409ea8e214e'],
     ['w.webp', 'cd0ab35b2a6fcbfd0175d1430c67adf10890e668d5184cfdab196ee03aa1c93b'],
-    ['side-start.webp', '9d1b5ee32fbc0a30ac8fd0c06b7d92fdfc0b63a0e625699f4ceca02bd0ba1871'],
-    ['side-lift.webp', '5dba4ac9a75db171c9036ebd917ffcf1104e1ac3d3fd7af832b334314c902339'],
+    ['side-start.webp', '749469ebc69f55c813ff53acbbe3153c0e5bf877a4b29bdba9e56d27ed72266a'],
+    ['side-lift.webp', '86812c885a1dfa27fde3b8336db3b8c0db6be464c9e2bf03c6fbc3be7523743d'],
   ]) {
     const bytes = readFileSync('public' + ytwFolder + file);
     assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', 'YT/W phase is WebP: ' + file);

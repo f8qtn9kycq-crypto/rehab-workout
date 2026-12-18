@@ -298,7 +298,7 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
   })();
 
   return (
-    <div className={`page ${showTopicIndex ? 'space-y-1 exercise-topic-page' : 'space-y-5'}`}
+    <div className={`page ${showTopicIndex ? `space-y-1 exercise-topic-page${showHighPainWarning ? ' exercise-topic-page-with-alert' : ''}` : 'space-y-5'}`}
       onKeyDown={showInlineSearch ? event => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented) return;
         event.preventDefault();

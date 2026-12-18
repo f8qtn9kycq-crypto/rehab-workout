@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useI18n } from '../services/i18n';
-import WorkoutMovementArt from './WorkoutMovementArt';
+import ExerciseDetailArtFallback from './ExerciseDetailArtFallback';
 
 export const CHIN_TUCK_DETAIL_ART_ID = 'shoulder-neck-chin-tuck';
 const phaseImages = {
@@ -20,7 +20,7 @@ export default function ChinTuckDetailArt() {
   if (unavailable) {
     return (
       <div tabIndex={-1} ref={(node) => { if (node && restoreFocusOnFallback.current) node.focus(); }}>
-        <WorkoutMovementArt id={CHIN_TUCK_DETAIL_ART_ID} loading="eager" />
+        <ExerciseDetailArtFallback id={CHIN_TUCK_DETAIL_ART_ID} />
       </div>
     );
   }

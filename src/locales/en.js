@@ -364,6 +364,7 @@ export default {
     }
   },
   movementArt: {
+    catalogImageUnavailable: 'Illustration unavailable',
     sitToStand: {
       group: 'Sit-to-stand illustrations',
       seated: 'Seated',

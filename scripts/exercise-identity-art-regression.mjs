@@ -28,6 +28,7 @@ import ExerciseIdentityVisual from '../src/components/ExerciseIdentityVisual';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export { exercises } from '../src/data/exercises';
 export function renderCard(exercise) { return renderToStaticMarkup(<MemoryRouter><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
+export function renderLibraryCard(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercises?mode=all']}><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
 export function renderDetail(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+exercise.id+'?mode=all']}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage />} /></Routes></I18nProvider></MemoryRouter>); }
 export function renderIdentity(exercise, compact=false) { return renderToStaticMarkup(<I18nProvider><ExerciseIdentityVisual exercise={exercise} compact={compact} /></I18nProvider>); }
 export function renderLog(exercise) { return renderToStaticMarkup(<I18nProvider><ExerciseIdentityVisual log={{exerciseId:exercise.id,title:'Stored title',bodyArea:exercise.bodyArea}} compact /></I18nProvider>); }
@@ -52,6 +53,13 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
     for(const exercise of app.exercises) {
       const card=app.renderCard(exercise);
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
+      const browse = app.renderLibraryCard(exercise);
+      const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
+      const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'
+        ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
+        : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : null;
+      assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
+      assert.equal(browse.includes('data-catalog-webp'), firstApprovedFrame !== null);
       if (exercise.id === 'catalog-prone-ytw') {
         assert(!source, 'new reference does not borrow unrelated movement art');
         assert.equal(exercise.catalogOnly, true);
@@ -85,7 +93,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const detail=app.renderDetail(exercise);
       const isChinDetail = exercise.id === 'shoulder-neck-chin-tuck';
       if (isChinDetail) {
-        assert.equal(source, chinOriginal, 'library, session identity and records keep the canonical PNG');
+        assert.equal(source, chinOriginal, 'non-library cards, session identity and records keep the canonical PNG');
         const overview = detail.match(/<section\b[^>]*id="overview"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
         const figure = overview.match(/<figure\b[^>]*data-chin-hero[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
         assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(match => match[1]), [chinStart], 'initial phase replaces the detail hero without preloading later phase');
@@ -104,7 +112,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         assert.equal(detail.match(/<img[^>]*src="([^"]+)"/)?.[1],expectedDetail,`detail image for ${exercise.id}, ${language}`);
       }
       if (exercise.id === 'hip-sit-to-stand') {
-        assert.equal(source, '/exercise-visuals/movements/hip-sit-to-stand.png', 'library and records keep the canonical image');
+        assert.equal(source, '/exercise-visuals/movements/hip-sit-to-stand.png', 'non-library cards and records keep the canonical image');
         assert(!detail.includes('/exercise-visuals/detail/hip-sit-to-stand/stand.webp'), 'later phase is not preloaded');
       }
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];

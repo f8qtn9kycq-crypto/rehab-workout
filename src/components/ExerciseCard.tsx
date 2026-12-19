@@ -2,6 +2,7 @@ import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
 import { getCaptionedExerciseWebp, getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
+import { getFrozenExerciseWebp } from '../data/frozenExerciseWebp';
 import { useState } from 'react';
 import { Clock, ImageOff, Info, MapPin } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -42,6 +43,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
   const equipmentBadges = getExerciseEquipment(exercise);
   const losslessBridge = location.pathname === '/exercises' ? getExerciseLosslessWebp(exercise.id) : undefined;
   const captionedWebp = location.pathname === '/exercises' ? getCaptionedExerciseWebp(exercise.id) : undefined;
+  const frozenWebp = location.pathname === '/exercises' ? getFrozenExerciseWebp(exercise.id) : undefined;
   const catalogImage = location.pathname === '/exercises' ? catalogArtwork[exercise.id] ?? losslessBridge : undefined;
 
   const detailLink = (
@@ -70,7 +72,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {catalogImage ? <CatalogArtwork key={catalogImage} src={catalogImage} retainLegacyFrame={catalogImage === losslessBridge} /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} /></div>}
+      {catalogImage ? <CatalogArtwork key={catalogImage} src={catalogImage} retainLegacyFrame={catalogImage === losslessBridge} /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} /></div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
       {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>

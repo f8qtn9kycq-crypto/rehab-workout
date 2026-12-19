@@ -9,6 +9,17 @@ try {
   const chinStart = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp';
   const chinFinish = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp';
   const chinOriginal = '/exercise-visuals/movements/shoulder-neck-chin-tuck.png';
+  const frozenPilot = {
+    'catalog-bench-press': ['benchPress', '86dea0b4c455c331c65f7fc131c5b565332c21496371ce6e521760c634d2dd66', '7c0cba388bbf4bc0e653607d0864690c834adad534ad5da2967af6bef0f7ecd0'],
+    'catalog-seated-row': ['seatedRow', '75fa5f5c07a7b98d5e90607184328b0bd15c34cb09b797883a747fc574f9ebf3', '03dcef97b490925a8ae684c4fbd22d595f47cd4aa6726922b63ce57148885565'],
+  };
+  const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
+  for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
+    for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
+      assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'), hash, path);
+    }
+  }
+  assert.equal(createHash('sha256').update(readFileSync('docs/visual-qa/frozen-references/benchPress.png')).digest('hex'), '3412e6a3be607b8c561d861fd00cbe48b07ec94084ff92cdcc421bf0dff1008a', 'historical bench remains distinct');
   for (const [url, digest] of [
     [chinStart, 'b55cd389a66e4b7bc82eaa803a553da74bac8b33a75c4567c275c91973159f9e'],
     [chinFinish, '0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc'],
@@ -168,6 +179,21 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : captionedWebp ? [captionedWebp] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
       assert.equal(browse.includes('data-catalog-webp'), firstApprovedFrame !== null);
       const detail = app.renderDetail(exercise);
+      const frozen = Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
+      if (frozen) {
+        assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');
+        assert(exercise.catalogOnly, 'pilot remains a reference/recording exercise');
+        for (const [html, surface] of [[browse, 'catalog'], [detail, 'detail']]) {
+          assert.equal((html.match(/<picture /g) ?? []).length, 1);
+          assert(html.includes('data-frozen-art-picture="' + surface + '"'));
+          assert(html.includes('<source type="image/webp" srcSet="' + pilotSrc(exercise.id) + '"'));
+          assert(html.includes('<img src="' + source + '"'));
+        }
+      } else {
+        assert(!browse.includes('data-frozen-art-picture') && !detail.includes('data-frozen-art-picture'), 'other IDs do not opt in');
+      }
+      assert(!card.includes('data-frozen-art-picture'), 'non-library card keeps original art');
+
       assert.equal(browse.includes('data-caption-webp="catalog"'), captionedWebp !== null);
       assert.equal(detail.includes('data-caption-webp="detail"'), captionedWebp !== null);
       assert(!card.includes('data-caption-webp'), 'other card routes never opt into captioned WebP');

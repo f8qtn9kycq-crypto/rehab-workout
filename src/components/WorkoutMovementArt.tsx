@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { getMovementArt, hasMovementArt } from '../data/movementArtRegistry';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { getMovementArt, hasMovementArt, type MovementArt } from '../data/movementArtRegistry';
 import { useI18n } from '../services/i18n';
 
 const heldPositions = new Set([
@@ -46,13 +46,50 @@ function WebpMovementImage({ src, surface, loading }: WebpArt & { loading: 'eage
   );
 }
 
-export default function WorkoutMovementArt({ id, loading = 'lazy', webp }: { id: string; loading?: 'eager' | 'lazy'; webp?: WebpArt }) {
+const subscribeToImageMount = () => () => {};
+const getMountedImageSnapshot = () => false;
+const getServerImageSnapshot = () => true;
+
+function FrozenMovementPicture({ art, src, surface, loading }: WebpArt & { art: MovementArt; loading: 'eager' | 'lazy' }) {
+  const [failed, setFailed] = useState<'webp' | 'png'>();
+  const [mounted, setMounted] = useState(false);
+  const isStaticRender = useSyncExternalStore(subscribeToImageMount, getMountedImageSnapshot, getServerImageSnapshot);
+  // WebKit can fetch img.src on a detached node. Arm the fallback only after
+  // the picture and source are connected; static HTML already has this order.
+  useLayoutEffect(() => setMounted(true), []);
+  const { t } = useI18n();
+
+  if (failed === 'png') {
+    return (
+      <span data-frozen-art-fallback={surface} className="flex aspect-[40/23] w-full flex-col items-center justify-center bg-white px-2 text-center text-sm text-slate-600">
+        <span role="status">{t(surface === 'detail' ? 'movementArt.detailImageUnavailable' : 'movementArt.catalogImageUnavailable')}</span>
+        {surface === 'detail' && <a href="#steps" className="focus-ring inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline">{t('detail.sectionSteps')}</a>}
+      </span>
+    );
+  }
+
+  return (
+    <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+      <picture data-frozen-art-picture={surface}>
+        {failed !== 'webp' && <source type="image/webp" srcSet={src} />}
+        <img src={mounted || isStaticRender ? art.src : undefined} alt="" width={art.width} height={art.height} loading={loading} decoding="async"
+          className="h-full w-full object-contain"
+          onError={event => {
+            const { currentSrc, src: originalSrc } = event.currentTarget;
+            setFailed(failed === 'webp' || currentSrc === originalSrc ? 'png' : 'webp');
+          }} />
+      </picture>
+    </span>
+  );
+}
+
+export default function WorkoutMovementArt({ id, loading = 'lazy', webp, frozenWebp }: { id: string; loading?: 'eager' | 'lazy'; webp?: WebpArt; frozenWebp?: WebpArt }) {
   const { t } = useI18n();
   const art = getMovementArt(id);
   if (!art) return null;
 
   return <span className="block w-full" data-caption-webp={webp?.surface}>
-    {webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    {frozenWebp ? <FrozenMovementPicture key={id} art={art} {...frozenWebp} loading={loading} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <img
         src={art.src}
         alt=""

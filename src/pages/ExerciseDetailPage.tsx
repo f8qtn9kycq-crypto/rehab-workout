@@ -13,6 +13,7 @@ import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTu
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
 import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback';
 import { getCaptionedExerciseWebp, getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
+import { getFrozenExerciseWebp } from '../data/frozenExerciseWebp';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
@@ -43,6 +44,7 @@ export default function ExerciseDetailPage() {
   const displayExercise = getLocalizedExercise(exercise, language);
   const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const captionedWebp = getCaptionedExerciseWebp(exercise.id);
+  const frozenWebp = getFrozenExerciseWebp(exercise.id);
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
@@ -126,7 +128,7 @@ export default function ExerciseDetailPage() {
                 ? <SitToStandDetailArt />
                 : losslessBridge
                   ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
-                  : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} />}
+                  : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>

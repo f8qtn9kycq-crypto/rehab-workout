@@ -314,7 +314,7 @@ const exerciseEnglishContent: Record<string, Partial<ExerciseDisplayFields>> = {
   'catalog-prone-ytw': {
     title: 'Prone Y T W',
     description: 'Lie face down and gently lift and lower the arms in Y, T and W shapes without weights.',
-    detail: 'Based on The Active Life demonstration, for browsing and recording only; guided training is unavailable. The video specifies no sets, reps, holds or rest periods. Record what you actually completed; video length is not a training dose.',
+    detail: 'Based on The Active Life demonstration, for browsing and recording only; guided training is unavailable. The original demonstration specifies no sets, reps, holds or rest periods. Record what you actually completed; video length is not a training dose.',
     steps: ['Lie face down on a stable surface. Rest the forehead on folded clothing if needed, keeping the neck neutral and breathing freely.', 'Y: Reach the arms diagonally overhead with thumbs up. Lift slightly off the floor, then lower with control.', 'T: Extend the arms out to the sides, thumbs up. Lift slightly, then lower slowly.', 'W: Bend the elbows near the sides. Lift the arms slightly, then lower with control; avoid lifting the head or arching the back.'],
     durationText: 'No prescribed dose; record the amount actually completed',
     benefits: 'Provides a bodyweight reference for shoulder-blade and upper-back movement control.',

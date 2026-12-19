@@ -827,6 +827,8 @@ export default {
     enlargeVideo: 'Enlarge video',
     alternateVideo: 'Alternate demo: {credit}',
     originalVideo: 'Original demo',
+    ytwReferenceVideo: 'Supplementary reference: {credit}',
+    ytwReferenceDose: 'Any sets or reps in this video are not app recommendations.',
     sectionNavLabel: 'Exercise detail sections',
     sectionOverview: 'Overview',
     sectionSteps: 'Steps',

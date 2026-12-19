@@ -827,6 +827,8 @@ export default {
     enlargeVideo: '放大觀看影片',
     alternateVideo: '替代示範：{credit}',
     originalVideo: '原示範',
+    ytwReferenceVideo: '補充參考：{credit}',
+    ytwReferenceDose: '影片提到的組次不是 App 的訓練建議。',
     sectionNavLabel: '動作詳細內容區段',
     sectionOverview: '總覽',
     sectionSteps: '步驟',

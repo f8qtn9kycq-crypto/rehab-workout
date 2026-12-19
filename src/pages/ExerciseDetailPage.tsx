@@ -161,7 +161,13 @@ export default function ExerciseDetailPage() {
               {t('detail.enlargeVideo')}
             </button>
             {supplementaryVideos.map(({ url, credit }) => (
-              <YouTubeEmbed key={url} title={t('detail.alternateVideo', { credit })} url={url} fallbackUrl={url} />
+              <div className="space-y-2" key={url} data-ytw-video-reference>
+                <p className="text-sm text-slate-700">
+                  <strong>{t('detail.ytwReferenceVideo', { credit })}</strong>{' '}
+                  {t('detail.ytwReferenceDose')}
+                </p>
+                <YouTubeEmbed title={t('detail.ytwReferenceVideo', { credit })} url={url} fallbackUrl={url} />
+              </div>
             ))}
           </>
         )}

@@ -12,6 +12,9 @@ try {
   const frozenPilot = {
     'catalog-bench-press': ['benchPress', '86dea0b4c455c331c65f7fc131c5b565332c21496371ce6e521760c634d2dd66', '7c0cba388bbf4bc0e653607d0864690c834adad534ad5da2967af6bef0f7ecd0'],
     'catalog-seated-row': ['seatedRow', '75fa5f5c07a7b98d5e90607184328b0bd15c34cb09b797883a747fc574f9ebf3', '03dcef97b490925a8ae684c4fbd22d595f47cd4aa6726922b63ce57148885565'],
+    'catalog-shoulder-press': ['shoulderPress', '8f88834c877033273e1ba12f5c22eee6b3216cc5aa05a573dad4af4438ecc0af', '4ca36983ecc9601c0df394990dab30080b26ea3119fd2d38574b607879ad12ba'],
+    'catalog-squat': ['squat', '7b72761ffec601bcfd09f076213211823977f948c15be57598d0792c48cd2f49', '5cb17d7496ec2763a3339f199bb7c9f44d2d79a896f866c26c8a2885270064ce'],
+    'catalog-pull-up': ['pullUp', '754ba0e4ee8df1b7d59f10bb7eae7029f7180983817b213c437bbec0b463e0a6', '7e9b20e6242f19b0622488a283bcc6b91063ecaf07ab9198f94b70c527627be6'],
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
@@ -20,6 +23,7 @@ try {
     }
   }
   assert.equal(createHash('sha256').update(readFileSync('docs/visual-qa/frozen-references/benchPress.png')).digest('hex'), '3412e6a3be607b8c561d861fd00cbe48b07ec94084ff92cdcc421bf0dff1008a', 'historical bench remains distinct');
+  assert.equal(createHash('sha256').update(readFileSync('docs/visual-qa/frozen-references/shoulderPress.png')).digest('hex'), 'ea121e2bf5b16c54a6791cbf44abcd08f9b6ecf2d1f0065861d0e972058cc9aa', 'historical shoulder press remains distinct');
   for (const [url, digest] of [
     [chinStart, 'b55cd389a66e4b7bc82eaa803a553da74bac8b33a75c4567c275c91973159f9e'],
     [chinFinish, '0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc'],

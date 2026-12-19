@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import WorkoutMovementArt from './WorkoutMovementArt';
+import ExerciseDetailArtFallback from './ExerciseDetailArtFallback';
 import { useI18n } from '../services/i18n';
 
 const folder = '/exercise-visuals/detail/hip-sit-to-stand';
@@ -17,7 +17,7 @@ export default function SitToStandDetailArt() {
 
   return (
     <div ref={host} tabIndex={-1} role="group" aria-label={t('movementArt.sitToStand.group')} className="space-y-2">
-      {failed ? <WorkoutMovementArt id="hip-sit-to-stand" loading="eager" /> : <>
+      {failed ? <ExerciseDetailArtFallback id="hip-sit-to-stand" /> : <>
         <img
           key={frames[step]}
           src={folder + '/' + frames[step]}

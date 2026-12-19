@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useI18n } from '../services/i18n';
-import WorkoutMovementArt from './WorkoutMovementArt';
+import ExerciseDetailArtFallback from './ExerciseDetailArtFallback';
 
 export const CHIN_TUCK_DETAIL_ART_ID = 'shoulder-neck-chin-tuck';
 const phaseImages = {
@@ -20,7 +20,7 @@ export default function ChinTuckDetailArt() {
   if (unavailable) {
     return (
       <div tabIndex={-1} ref={(node) => { if (node && restoreFocusOnFallback.current) node.focus(); }}>
-        <WorkoutMovementArt id={CHIN_TUCK_DETAIL_ART_ID} loading="eager" />
+        <ExerciseDetailArtFallback id={CHIN_TUCK_DETAIL_ART_ID} />
       </div>
     );
   }
@@ -42,29 +42,7 @@ export default function ChinTuckDetailArt() {
           }}
           className="block h-full w-full object-contain"
         />
-        {phase === 'finish' && loadedFinish && (
-          <svg
-            viewBox="0 0 100 100"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-          >
-            <path
-              data-chin-direction="backward"
-              d="M 61 22 H 56 M 59 19.5 L 56 22 L 59 24.5"
-              fill="none"
-              stroke="#214d45"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-            {/* A lighter guide for the existing crown-lengthening cue, not a second movement arrow. */}
-            <g data-chin-direction="crown" stroke="#587165" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M 39.5 6.5 V 2.1" strokeDasharray="0.5 3" vectorEffect="non-scaling-stroke" />
-              <path d="M 38.3 3.35 L 39.5 2.1 L 40.7 3.35" vectorEffect="non-scaling-stroke" />
-            </g>
-          </svg>
-        )}
+        {phase === 'finish' && loadedFinish && <ChinTuckDirectionCue />}
       </div>
       <figcaption className="grid grid-cols-2 gap-2">
         {(['start', 'finish'] as const).map((item) => (
@@ -82,5 +60,31 @@ export default function ChinTuckDetailArt() {
         ))}
       </figcaption>
     </figure>
+  );
+}
+
+export function ChinTuckDirectionCue() {
+  return (
+  <svg
+    viewBox="0 0 100 100"
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-0 h-full w-full"
+  >
+    <path
+      data-chin-direction="backward"
+      d="M 61 22 H 56 M 59 19.5 L 56 22 L 59 24.5"
+      fill="none"
+      stroke="#214d45"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      vectorEffect="non-scaling-stroke"
+    />
+    {/* A lighter guide for the existing crown-lengthening cue, not a second movement arrow. */}
+    <g data-chin-direction="crown" stroke="#587165" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M 39.5 6.5 V 2.1" strokeDasharray="0.5 3" vectorEffect="non-scaling-stroke" />
+      <path d="M 38.3 3.35 L 39.5 2.1 L 40.7 3.35" vectorEffect="non-scaling-stroke" />
+    </g>
+  </svg>
   );
 }

@@ -9,9 +9,12 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import ExerciseDetailModal from '../components/ExerciseDetailModal';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
+import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
 import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
-import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
+import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback';
+import { getCaptionedExerciseWebp, getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
+import { getFrozenExerciseWebp } from '../data/frozenExerciseWebp';
 import { useI18n } from '../services/i18n';
 import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
@@ -40,6 +43,9 @@ export default function ExerciseDetailPage() {
 
   const routine = getSavedRoutineContext(location.search, exercise.id);
   const displayExercise = getLocalizedExercise(exercise, language);
+  const losslessBridge = getExerciseLosslessWebp(exercise.id);
+  const captionedWebp = getCaptionedExerciseWebp(exercise.id);
+  const frozenWebp = getFrozenExerciseWebp(exercise.id);
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
@@ -49,6 +55,8 @@ export default function ExerciseDetailPage() {
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
+  // Keep the original Y/T/W demonstration and its enlarge control primary.
+  const supplementaryVideos = exercise.id === 'catalog-prone-ytw' ? (exercise.alternateVideos ?? []) : [];
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
@@ -114,17 +122,17 @@ export default function ExerciseDetailPage() {
       <section id="overview" className="card scroll-mt-36 md:scroll-mt-56 space-y-5 p-4">
         <div>
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
-          {exercise.catalogOnly && showOverviewDetail && <p className="mt-3 rounded-md bg-calm-100 p-3 font-semibold text-calm-800">{t('detail.catalogOnlyNotice')}</p>}
         </div>
-        {(exercise.id === PRONE_YTW_DETAIL_ART_ID || hasWorkoutMovementArt(exercise.id)) && (
+        {exercise.id === PRONE_YTW_DETAIL_ART_ID && <div className="mx-auto w-full max-w-sm"><ProneYtwDetailArt key={exercise.id} /></div>}
+        {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
-            {exercise.id === PRONE_YTW_DETAIL_ART_ID
-              ? <ProneYtwDetailArt />
-              : exercise.id === CHIN_TUCK_DETAIL_ART_ID
-                ? <ChinTuckDetailArt />
-                : exercise.id === 'hip-sit-to-stand'
-                  ? <SitToStandDetailArt />
-                  : <WorkoutMovementArt id={exercise.id} loading="eager" />}
+            {exercise.id === CHIN_TUCK_DETAIL_ART_ID
+              ? <ChinTuckDetailArt />
+              : exercise.id === 'hip-sit-to-stand'
+                ? <SitToStandDetailArt />
+                : losslessBridge
+                  ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
+                  : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
@@ -141,7 +149,7 @@ export default function ExerciseDetailPage() {
             ))}
           </div>
         </div>
-        {alternate ? (
+        {alternate && supplementaryVideos.length === 0 ? (
           <div className="space-y-3">
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
             <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
@@ -154,6 +162,15 @@ export default function ExerciseDetailPage() {
               <PlayCircle size={20} />
               {t('detail.enlargeVideo')}
             </button>
+            {supplementaryVideos.map(({ url, credit }) => (
+              <div className="space-y-2" key={url} data-ytw-video-reference>
+                <p className="text-sm text-slate-700">
+                  <strong>{t('detail.ytwReferenceVideo', { credit })}</strong>{' '}
+                  {t('detail.ytwReferenceDose')}
+                </p>
+                <YouTubeEmbed title={t('detail.ytwReferenceVideo', { credit })} url={url} fallbackUrl={url} />
+              </div>
+            ))}
           </>
         )}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">

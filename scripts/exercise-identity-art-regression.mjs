@@ -74,6 +74,12 @@ try {
     ['/exercise-visuals/movements/neck-heat-relax.png', '14edfe6125bb6ccf37607e33298beb13e60f9f188fe61473929174882ebcf88b'],
     ['/exercise-visuals/detail/neck-wall-posture/legacy.webp', '9b6acffd308c246173d67938749d5b1cbed817d696d7882ec5de7fa8228bc21c'],
     ['/exercise-visuals/movements/neck-wall-posture.png', '46e355feca9a21d2bf9f5b0230c20cf7aa97aa07aae0821c538cbae490f1137a'],
+    ['/exercise-visuals/detail/pec-doorway-stretch/legacy.webp', 'f592573add9013645b0b9689c7b94a5070f86e0615b2f4ba6b02de8ceaa289fd'],
+    ['/exercise-visuals/movements/pec-doorway-stretch.png', '10afb0ef9064956f40bfaad292a15e6d26d1dee7468512a805684ab6521a50fb'],
+    ['/exercise-visuals/detail/knee-rice-care/legacy.webp', '116056abfbc1f7a235db11d59acac6e524694c25609c935a40302cb76d35a4f8'],
+    ['/exercise-visuals/movements/knee-rice-care.png', '5fe78372f0749422be8b858f9f9f42e0f9e3fd25507e745c9111e1c115cd3011'],
+    ['/exercise-visuals/detail/hip-clamshell/legacy.webp', 'bfbf05c7f26dc61c53698325ff664dae0cc41cf7dd494f0c082c46c65f516bee'],
+    ['/exercise-visuals/movements/hip-clamshell.png', 'c968a6dc781f2374cfb39dcf3236441c8a022db0182e1a512b730525588b1884'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -111,6 +117,9 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
     }
   }
   const captionLabels = {
+    'pec-doorway-stretch': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
+    'knee-rice-care': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
+    'hip-clamshell': { en: ["Knees together", "Open upper knee"], 'zh-TW': ["膝蓋合攏", "上側膝蓋打開"] },
     'neck-isometric': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'neck-heat-relax': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'neck-wall-posture': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },

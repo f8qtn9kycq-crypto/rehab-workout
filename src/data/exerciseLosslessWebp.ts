@@ -27,6 +27,9 @@ export function getExerciseLosslessWebp(id: string): string | undefined {
 
 // Opt in separately so both surfaces retain WorkoutMovementArt's captions.
 const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/legacy.webp',
+  'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/legacy.webp',
+  'neck-isometric': '/exercise-visuals/detail/neck-isometric/legacy.webp',
   'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp',
   'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/legacy.webp',
   'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp',

@@ -68,6 +68,12 @@ try {
     ['/exercise-visuals/movements/ankle-soleus-stretch.png', '141ada7658cabafb55a9eb19d5a949c858a20bb358fec2df83b7de1afb2234b6'],
     ['/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp', 'e0b1f681a9658d08ee7432df6248d2ecd6e1c258047f4be45c2435690ed21d2d'],
     ['/exercise-visuals/movements/ankle-seated-soleus-raise.png', '268eb3124c1d4cacc24e7819997c49965a74299bef6e0fad289ac508f54161fa'],
+    ['/exercise-visuals/detail/neck-isometric/legacy.webp', 'ff4aab19bc002982d37702bf11d70bd9ca77fb71c53baf69417cfe590deda93c'],
+    ['/exercise-visuals/movements/neck-isometric.png', '962c7426340cb962e1e93a0c0ece7e8839140606534f7681fc0e3a63d43d6917'],
+    ['/exercise-visuals/detail/neck-heat-relax/legacy.webp', 'eef7dc2a1677107b704345801ab22728fe5d257bc91e2946c3b5621068f32b1c'],
+    ['/exercise-visuals/movements/neck-heat-relax.png', '14edfe6125bb6ccf37607e33298beb13e60f9f188fe61473929174882ebcf88b'],
+    ['/exercise-visuals/detail/neck-wall-posture/legacy.webp', '9b6acffd308c246173d67938749d5b1cbed817d696d7882ec5de7fa8228bc21c'],
+    ['/exercise-visuals/movements/neck-wall-posture.png', '46e355feca9a21d2bf9f5b0230c20cf7aa97aa07aae0821c538cbae490f1137a'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -105,6 +111,9 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
     }
   }
   const captionLabels = {
+    'neck-isometric': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
+    'neck-heat-relax': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
+    'neck-wall-posture': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'ankle-soleus-stretch': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'ankle-seated-soleus-raise': { en: ["Heels down", "Raise heels"], 'zh-TW': ["腳跟著地", "腳跟抬起"] },
     'shoulder-scapular-squeeze': { en: ["Relax shoulders", "Draw shoulder blades back"], 'zh-TW': ["放鬆肩膀", "肩胛向後收"] },

@@ -64,6 +64,10 @@ try {
     ['/exercise-visuals/movements/ankle-alphabet.png', '0b7e507ac98f9bfa4993e14643160853412c9f9370af7065aa4c6736bad274b7'],
     ['/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp', '8b0ce27cb3e1d74ffdea1442222f8055707368733ff77c4d6bd18cdbaa244144'],
     ['/exercise-visuals/movements/ankle-band-inversion-eversion.png', 'b2191d17047418599037071c5ade9b685fd73dc6fe3eba8a1ccbaf596482ba8c'],
+    ['/exercise-visuals/detail/ankle-soleus-stretch/legacy.webp', 'be3c2d8929958aeed2ab2204c280fdf79516a3f6394368d1e28d4bd7a9666001'],
+    ['/exercise-visuals/movements/ankle-soleus-stretch.png', '141ada7658cabafb55a9eb19d5a949c858a20bb358fec2df83b7de1afb2234b6'],
+    ['/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp', 'e0b1f681a9658d08ee7432df6248d2ecd6e1c258047f4be45c2435690ed21d2d'],
+    ['/exercise-visuals/movements/ankle-seated-soleus-raise.png', '268eb3124c1d4cacc24e7819997c49965a74299bef6e0fad289ac508f54161fa'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -101,6 +105,8 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
     }
   }
   const captionLabels = {
+    'ankle-soleus-stretch': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
+    'ankle-seated-soleus-raise': { en: ["Heels down", "Raise heels"], 'zh-TW': ["腳跟著地", "腳跟抬起"] },
     'shoulder-scapular-squeeze': { en: ["Relax shoulders", "Draw shoulder blades back"], 'zh-TW': ["放鬆肩膀", "肩胛向後收"] },
     'ankle-gastrocnemius-stretch': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'ankle-circles': { en: ["Toes up", "Rotate foot down"], 'zh-TW': ["腳尖朝上", "腳掌轉向下方"] },

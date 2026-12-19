@@ -1,3 +1,4 @@
+import { ChinTuckDirectionCue } from './ChinTuckDetailArt';
 import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
@@ -12,11 +13,45 @@ import { getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from './WorkoutMovementArt';
 
-// Only art already verified on the production detail pages belongs in this map.
-const catalogArtwork: Partial<Record<string, string>> = {
-  'hip-sit-to-stand': '/exercise-visuals/detail/hip-sit-to-stand/sit.webp',
-  'shoulder-neck-chin-tuck': '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp',
-};
+// Use the same approved frames as the corresponding detail page.
+const catalogFramePairs = {
+  'hip-sit-to-stand': {
+    names: ['sit.webp', 'stand.webp'],
+    altKeys: ['movementArt.sitToStand.seatedAlt', 'movementArt.sitToStand.standingAlt'],
+  },
+  'shoulder-neck-chin-tuck': {
+    names: ['chin-start.webp', 'chin-retract.webp'],
+    altKeys: ['movementArt.chin.description.start', 'movementArt.chin.description.finish'],
+  },
+} as const;
+
+const getCatalogFramePair = (id: string) =>
+  Object.hasOwn(catalogFramePairs, id) ? catalogFramePairs[id as keyof typeof catalogFramePairs] : undefined;
+
+function CatalogFramePair({ id, pair }: { id: string; pair: NonNullable<ReturnType<typeof getCatalogFramePair>> }) {
+  const { t } = useI18n();
+  const [unavailable, setUnavailable] = useState(false);
+  const folder = '/exercise-visuals/detail/' + id + '/';
+  const [finishLoaded, setFinishLoaded] = useState(false);
+  if (unavailable) return <CatalogArtwork src={folder + 'fallback.webp'} retainLegacyFrame />;
+
+  return (
+    <div data-catalog-webp data-catalog-frame-pair className="mt-3 grid aspect-[40/23] w-full grid-cols-2 items-center divide-x divide-slate-200 overflow-hidden rounded-md bg-slate-50">
+      {pair.names.map((name, index) => {
+        const withCue = id === 'shoulder-neck-chin-tuck' && index === 1;
+        return (
+          <div key={name} className="relative aspect-square w-full min-w-0">
+            <img src={folder + name} alt={t(pair.altKeys[index])} width={384} height={384}
+              loading="lazy" decoding="async" className="block h-full w-full object-contain"
+              onLoad={withCue ? () => setFinishLoaded(true) : undefined}
+              onError={() => setUnavailable(true)} />
+            {withCue && finishLoaded && <ChinTuckDirectionCue />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function CatalogArtwork({ src, retainLegacyFrame = false }: { src: string; retainLegacyFrame?: boolean }) {
   const [unavailable, setUnavailable] = useState(false);
@@ -44,7 +79,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
   const losslessBridge = location.pathname === '/exercises' ? getExerciseLosslessWebp(exercise.id) : undefined;
   const captionedWebp = location.pathname === '/exercises' ? getCaptionedExerciseWebp(exercise.id) : undefined;
   const frozenWebp = location.pathname === '/exercises' ? getFrozenExerciseWebp(exercise.id) : undefined;
-  const catalogImage = location.pathname === '/exercises' ? catalogArtwork[exercise.id] ?? losslessBridge : undefined;
+  const framePair = location.pathname === '/exercises' ? getCatalogFramePair(exercise.id) : undefined;
 
   const detailLink = (
     <Link
@@ -72,7 +107,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {catalogImage ? <CatalogArtwork key={catalogImage} src={catalogImage} retainLegacyFrame={catalogImage === losslessBridge} /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} /></div>}
+      {framePair ? <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} /></div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
       {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>

@@ -981,6 +981,7 @@ export const exercises: Exercise[] = [
     recommendationSafetyLevel: 'advanced_only', safetyTags: ['pain_sensitive'], avoidIfPainHigh: true,
     youtubeEmbedUrl: 'https://www.youtube.com/embed/QdGTI4Lshg4',
     youtubeSearchUrl: 'https://www.youtube.com/watch?v=QdGTI4Lshg4',
+    alternateVideos: [{ url: 'https://www.youtube.com/watch?v=B-cl8xpt4U8', credit: 'Dimitro Flex' }],
     sourceRef: 'catalog-only: The Active Life, Prone Y T W, https://www.youtube.com/watch?v=QdGTI4Lshg4; 30-second demonstration and English auto-generated captions inspected 2026-10-21; movement reference only, no dosage specified; app safety notes are editorial additions; independent Tier 3 review pending',
     catalogOnly: true,
   },

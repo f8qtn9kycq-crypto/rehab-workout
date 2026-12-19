@@ -235,6 +235,10 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         for (const field of ['sets', 'reps', 'holdSeconds', 'restSeconds']) assert.equal(exercise[field], 0);
         assert(!card.includes('grid-cols-3'), 'unspecified dose is not rendered as numeric prescription');
         assert(!detail.includes('/session/'), 'catalog reference has no guided entry');
+        const frames = [...detail.matchAll(/<iframe title="([^"]+)"/g)].map(match => match[1]);
+        assert.equal(frames.length, 2, 'Y/T/W detail provides exactly two demo players');
+        assert(!frames[0].includes('Dimitro Flex'), 'the supplement is not the first player');
+        assert(frames[1].includes('Dimitro Flex'), 'the second player credits the supplemental source');
         assert.equal(exercise.youtubeEmbedUrl, 'https://www.youtube.com/embed/QdGTI4Lshg4');
         assert(detail.includes('<button'), 'video open control remains available');
         for (const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`));

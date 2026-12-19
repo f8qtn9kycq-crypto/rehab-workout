@@ -54,6 +54,8 @@ export default function ExerciseDetailPage() {
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
+  // Keep the original Y/T/W demonstration and its enlarge control primary.
+  const supplementaryVideos = exercise.id === 'catalog-prone-ytw' ? (exercise.alternateVideos ?? []) : [];
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
@@ -145,7 +147,7 @@ export default function ExerciseDetailPage() {
             ))}
           </div>
         </div>
-        {alternate ? (
+        {alternate && supplementaryVideos.length === 0 ? (
           <div className="space-y-3">
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
             <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
@@ -158,6 +160,9 @@ export default function ExerciseDetailPage() {
               <PlayCircle size={20} />
               {t('detail.enlargeVideo')}
             </button>
+            {supplementaryVideos.map(({ url, credit }) => (
+              <YouTubeEmbed key={url} title={t('detail.alternateVideo', { credit })} url={url} fallbackUrl={url} />
+            ))}
           </>
         )}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">

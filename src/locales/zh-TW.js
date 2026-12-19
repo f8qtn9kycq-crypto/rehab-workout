@@ -832,7 +832,6 @@ export default {
     recordWithSettings: "選器材／握把並記錄",
 
     backToLibrary: '← 返回動作庫',
-    enlargeVideo: '放大觀看影片',
     alternateVideo: '替代示範：{credit}',
     originalVideo: '原示範',
     ytwReferenceVideo: '補充參考：{credit}',

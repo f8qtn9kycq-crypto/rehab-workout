@@ -235,6 +235,20 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         for (const field of ['sets', 'reps', 'holdSeconds', 'restSeconds']) assert.equal(exercise[field], 0);
         assert(!card.includes('grid-cols-3'), 'unspecified dose is not rendered as numeric prescription');
         assert(!detail.includes('/session/'), 'catalog reference has no guided entry');
+        const frames = [...detail.matchAll(/<iframe title="([^"]+)"/g)].map(match => match[1]);
+        assert.equal(frames.length, 2, 'Y/T/W detail provides exactly two demo players');
+        assert(!frames[0].includes('Dimitro Flex'), 'the supplement is not the first player');
+        const supplementaryTitle = language === 'en' ? 'Supplementary reference: Dimitro Flex' : '補充參考：Dimitro Flex';
+        const supplementalDose = language === 'en' ? 'Any sets or reps in this video are not app recommendations.' : '影片提到的組次不是 App 的訓練建議。';
+        const originalDose = language === 'en' ? 'The original demonstration specifies no sets' : '原示範未提供組次';
+        assert(frames[1].includes(supplementaryTitle), 'the second player is labeled as reference-only');
+        assert.equal(exercise.alternateVideos[0].url, 'https://www.youtube.com/watch?v=B-cl8xpt4U8');
+        assert(detail.includes(originalDose), 'no-dose wording refers to the original video only');
+        const supplement = detail.indexOf('data-ytw-video-reference');
+        assert(supplement > detail.indexOf(frames[0]), 'supplement and disclosure follow the original player');
+        const disclosureIndex = detail.indexOf(supplementalDose, supplement);
+        const playerIndex = detail.indexOf('<iframe title="' + frames[1] + '"', supplement);
+        assert(supplement < disclosureIndex && disclosureIndex < playerIndex, 'localized disclosure precedes the supplementary player');
         assert.equal(exercise.youtubeEmbedUrl, 'https://www.youtube.com/embed/QdGTI4Lshg4');
         assert(detail.includes('<button'), 'video open control remains available');
         for (const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`));
@@ -246,6 +260,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         comparisons++;
         continue;
       }
+      assert(!detail.includes('data-ytw-video-reference'), 'other exercises do not use the W-specific video disclaimer');
       assert(source,`library art exists: ${exercise.id}`);
       for(const compact of [false,true]) {
         const identity=app.renderIdentity(exercise,compact);

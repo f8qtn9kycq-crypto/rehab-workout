@@ -8,3 +8,8 @@
 - 本機瀏覽器：中英文詳細頁文字、影片 iframe QdGTI4Lshg4 載入、無 session link、桌面無水平 overflow；不是完整影片播放、真人、iPhone Safari、Preview 或 production 證據。
 - 委派：指定 gpt-6-astra/high；可驗證的實際模型 NOT VERIFIED（工具僅回傳代理名稱）；Tier 3 repo／安全內容決策子任務，限只讀劑量與安全邊界建議。成果為未指定劑量方案及文案建議，父代理核對資料路徑並以實作回歸驗證。未將其當獨立 Claude PR 審查。返工：首個新增 SSR 測試錯將影片 ID 當成初始 HTML 內容，改為檢查實際資料 URL；實際 iframe 另以瀏覽器確認。
 - CI、Claude 獨立 Tier 3 審查與 PM 合併綜整：建立 PR 後綁定 head 記錄，尚未核准合併。
+
+## 補充影片：Dimitro Flex
+- [Prone YTW](https://www.youtube.com/watch?v=B-cl8xpt4U8)，2026-12-19 在正常 YouTube 頁核對發布者、畫面、說明及內建逐字稿。Y 約 0:43、T 約 0:50、W 約 0:59–1:06；W 畫面約 1:03 可見俯臥、雙肘彎曲及拇指朝上。
+- 1:06–1:12 含發布者的一般組次建議，App 不採用。第二支僅供補充查閱，原 The Active Life 示範與放大按鈕仍在前；不修改訓練、原有安全規則與補記數值。
+- #435 初稿預覽確認實播及影片順序；補充參考文字與所有合併關卡需在修正後的同一個 head 重驗。

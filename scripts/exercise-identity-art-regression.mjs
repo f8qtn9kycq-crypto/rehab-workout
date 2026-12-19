@@ -58,6 +58,12 @@ try {
     ['/exercise-visuals/movements/shoulder-neck-band-row-low.png', '470dc1022f84736d928ebe89df4bc9daad4b1f0293e475fb41125826d4bfa13e'],
     ['/exercise-visuals/detail/knee-calf-raise/legacy.webp', '98ab53170a0c1777c2b280a5abe8db51147a0c3f2b9bf2ad63970e8e963b44c7'],
     ['/exercise-visuals/movements/knee-calf-raise.png', 'c6d08505109829736d8a7e5b78a0106527faeb0b5616e63af712aae1421ac1dd'],
+    ['/exercise-visuals/detail/ankle-circles/legacy.webp', 'b761e56763689a11e5d534ed64193cc797cdbbc2768400ab6c4babfbb3a8361a'],
+    ['/exercise-visuals/movements/ankle-circles.png', 'fd6f0ccf05cc8e6b7a1de5058e37ab10524238c9809cc3d9c66b439d07694ffc'],
+    ['/exercise-visuals/detail/ankle-alphabet/legacy.webp', 'ee7501de4426803d83ba090de082164400f63301bf997e5dedba87ba5b4e11ca'],
+    ['/exercise-visuals/movements/ankle-alphabet.png', '0b7e507ac98f9bfa4993e14643160853412c9f9370af7065aa4c6736bad274b7'],
+    ['/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp', '8b0ce27cb3e1d74ffdea1442222f8055707368733ff77c4d6bd18cdbaa244144'],
+    ['/exercise-visuals/movements/ankle-band-inversion-eversion.png', 'b2191d17047418599037071c5ade9b685fd73dc6fe3eba8a1ccbaf596482ba8c'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -94,6 +100,13 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       for (const field of ['sets', 'reps', 'holdSeconds', 'restSeconds']) assert.equal(exercise[field], 0);
     }
   }
+  const captionLabels = {
+    'shoulder-scapular-squeeze': { en: ["Relax shoulders", "Draw shoulder blades back"], 'zh-TW': ["放鬆肩膀", "肩胛向後收"] },
+    'ankle-gastrocnemius-stretch': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
+    'ankle-circles': { en: ["Toes up", "Rotate foot down"], 'zh-TW': ["腳尖朝上", "腳掌轉向下方"] },
+    'ankle-alphabet': { en: ["Toes up", "Move foot diagonally"], 'zh-TW': ["腳尖朝上", "腳掌斜向移動"] },
+    'ankle-band-inversion-eversion': { en: ["Turn sole inward", "Turn sole outward"], 'zh-TW': ["腳掌內翻", "腳掌外翻"] },
+  };
   let comparisons=0;
   for(const language of ['zh-TW','en']) {
     values.set('rehab.language.v1',language);
@@ -111,7 +124,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
       const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
-      const captionedWebp = ['shoulder-scapular-squeeze', 'ankle-gastrocnemius-stretch'].includes(exercise.id)
+      const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'
         ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
@@ -123,11 +136,14 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(detail.includes('data-caption-webp="detail"'), captionedWebp !== null);
       assert(!card.includes('data-caption-webp'), 'other card routes never opt into captioned WebP');
       if (captionedWebp) {
-        const labels = exercise.id === 'shoulder-scapular-squeeze'
-          ? language === 'en' ? ['Relax shoulders', 'Draw shoulder blades back'] : ['放鬆肩膀', '肩胛向後收']
-          : [language === 'en' ? 'Hold' : '維持姿勢'];
+        const labels = captionLabels[exercise.id][language];
         for (const markup of [card, browse, detail]) {
-          for (const label of labels) assert(markup.includes('>' + label + '</span>'), 'existing localized caption remains: ' + label);
+          let previous = -1;
+          for (const label of labels) {
+            const index = markup.indexOf('>' + label + '</span>');
+            assert(index > previous, 'existing localized caption order remains: ' + label);
+            previous = index;
+          }
         }
         assert(source.endsWith('/' + exercise.id + '.png'), 'non-library card keeps the canonical PNG');
       }

@@ -364,6 +364,14 @@ export default {
     }
   },
   movementArt: {
+    ytw: {
+      group: 'Prone Y, T and W illustrations',
+      y: 'Y: Left, arms rest diagonally toward the head; right, both arms lift slightly off the floor.',
+      t: 'T: Left, arms rest out to the sides; right, both arms lift slightly off the floor.',
+      w: 'W: Left, elbows bent with arms at rest; right, both arms lift slightly as the shoulder blades move toward the spine.',
+      select: { y: 'Show Y illustration', t: 'Show T illustration', w: 'Show W illustration' },
+      fallback: 'Illustration unavailable. Read the steps instead.',
+    },
     detailImageUnavailable: 'The illustration could not load.',
     catalogImageUnavailable: 'Illustration unavailable',
     sitToStand: {

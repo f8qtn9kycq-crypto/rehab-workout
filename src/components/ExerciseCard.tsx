@@ -1,4 +1,5 @@
 import { ChinTuckDirectionCue } from './ChinTuckDetailArt';
+import { PRONE_YTW_DETAIL_ART_ID, proneYtwArtwork } from './ProneYtwDetailArt';
 import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
@@ -53,18 +54,18 @@ function CatalogFramePair({ id, pair }: { id: string; pair: NonNullable<ReturnTy
   );
 }
 
-function CatalogArtwork({ src, retainLegacyFrame = false }: { src: string; retainLegacyFrame?: boolean }) {
+function CatalogArtwork({ src, retainLegacyFrame = false, wideAlt }: { src: string; retainLegacyFrame?: boolean; wideAlt?: string }) {
   const [unavailable, setUnavailable] = useState(false);
   const { t } = useI18n();
 
-  return <div data-catalog-webp className={`mt-3 flex aspect-[40/23] w-full items-center justify-center overflow-hidden ${retainLegacyFrame ? 'bg-white' : 'rounded-md bg-slate-50'}`}>
+  return <div data-catalog-webp className={`mt-3 flex ${wideAlt ? 'aspect-[2/1]' : 'aspect-[40/23]'} w-full items-center justify-center overflow-hidden ${retainLegacyFrame ? 'bg-white' : 'rounded-md bg-slate-50'}`}>
     {unavailable ? (
       <span data-catalog-webp-fallback className="flex items-center gap-2 px-2 text-sm text-slate-600">
         <ImageOff size={18} aria-hidden="true" />
         {t('movementArt.catalogImageUnavailable')}
       </span>
     ) : (
-      <img src={src} alt="" width={retainLegacyFrame ? 320 : 384} height={retainLegacyFrame ? 184 : 384} loading="lazy" decoding="async"
+      <img src={src} alt={wideAlt ?? ""} width={wideAlt ? 1774 : retainLegacyFrame ? 320 : 384} height={wideAlt ? 887 : retainLegacyFrame ? 184 : 384} loading="lazy" decoding="async"
         className="h-full w-full object-contain" onError={() => setUnavailable(true)} />
     )}
   </div>;
@@ -79,6 +80,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
   const losslessBridge = location.pathname === '/exercises' ? getExerciseLosslessWebp(exercise.id) : undefined;
   const captionedWebp = location.pathname === '/exercises' ? getCaptionedExerciseWebp(exercise.id) : undefined;
   const frozenWebp = location.pathname === '/exercises' ? getFrozenExerciseWebp(exercise.id) : undefined;
+  const isYtwCatalog = location.pathname === '/exercises' && exercise.id === PRONE_YTW_DETAIL_ART_ID;
   const framePair = location.pathname === '/exercises' ? getCatalogFramePair(exercise.id) : undefined;
 
   const detailLink = (
@@ -107,7 +109,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {framePair ? <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} /></div>}
+      {isYtwCatalog ? <CatalogArtwork key={exercise.id} src={proneYtwArtwork('y')} wideAlt={t('movementArt.ytw.y')} /> : framePair ? <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} /></div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
       {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>

@@ -2,6 +2,8 @@
 
 Use this reference for movement art, exercise-library images, selected-record images, and interactive body-map visuals.
 
+This is the legacy frozen-sheet profile. For a movement explicitly assigned Breathing-style art, apply [the Breathing paired-art protocol](breathing-paired-art.md) to the new art only; retain the frozen baseline and common safety/review requirements below.
+
 ## Canonical style
 
 The primary approved style is the original eight quick images frozen in `docs/visual-qa/approved-style-baseline.json` at commit `6a18c78f582cf2424f40b9ba1e42e0c990d842d8`. Preserve their runtime bytes, mappings and source sheet. Approval covers look and feel; it is not approval of catalog equipment or clinical semantics. Neither an entire library sheet nor a byte-unchanged cell is automatically approved.

@@ -30,6 +30,9 @@ try {
     'catalog-leg-extension': ['legExtension', '727b8283ca1af45c34cdfc76de5c71905c1ef4944ee8795b419d7d1d1e62c596', '0e6759a9db4d34b0036289399e1b035cdbef34b734722760fa56df84783e954b'],
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
+  const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
+  const frozenDisplaySrc = id => id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
       assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'), hash, path);
@@ -207,7 +210,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         for (const [html, surface] of [[browse, 'catalog'], [detail, 'detail']]) {
           assert.equal((html.match(/<picture /g) ?? []).length, 1);
           assert(html.includes('data-frozen-art-picture="' + surface + '"'));
-          assert(html.includes('<source type="image/webp" srcSet="' + pilotSrc(exercise.id) + '"'));
+          assert(html.includes('<source type="image/webp" srcSet="' + frozenDisplaySrc(exercise.id) + '"'));
           assert(html.includes('<img src="' + source + '"'));
         }
       } else {

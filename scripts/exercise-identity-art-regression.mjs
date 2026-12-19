@@ -84,6 +84,12 @@ try {
     ['/exercise-visuals/movements/shoulder-neck-thoracic-extension-chair.png', '32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1'],
     ['/exercise-visuals/detail/shoulder-neck-serratus-wall-push/legacy.webp', '32d04df3169a7b587c5928a6a9b24b6a6e595924bfec63e4583f49e857a16159'],
     ['/exercise-visuals/movements/shoulder-neck-serratus-wall-push.png', 'af3b49912495538098662a47dc1c4bc949fcb7f5c65c4de0a4777bda3ab753d7'],
+    ['/exercise-visuals/detail/catalog-side-squat/legacy.webp', '7a07b0376d0dea5a060e21e09f2c99efda8298f27654c9150a6eca848874880f'],
+    ['/exercise-visuals/movements/catalog-side-squat.png', '3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7'],
+    ['/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp', '13c15087e71bfea3de1e7c1e4f8ec2932cf5fb798933e39bef17d854c8ea3970'],
+    ['/exercise-visuals/movements/catalog-rear-foot-elevated-split-squat.png', 'dc680a9efa202e930e33e7e3d1ea292ff5a952ecdaf5a53d7e6b51984050fa1b'],
+    ['/exercise-visuals/detail/catalog-worlds-greatest-stretch/legacy.webp', 'bd84b582bd6e71c1be9ea46ec188ca6aa39a0077b35f99c796f84d3b13e7af7a'],
+    ['/exercise-visuals/movements/catalog-worlds-greatest-stretch.png', 'e56a03e5ed57bd48325bf88ad1938fa8d0997ca6fb5d713d52aa8323106caadf'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -153,7 +159,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-side-squat', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'

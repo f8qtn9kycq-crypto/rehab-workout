@@ -15,6 +15,9 @@ try {
     'catalog-shoulder-press': ['shoulderPress', '8f88834c877033273e1ba12f5c22eee6b3216cc5aa05a573dad4af4438ecc0af', '4ca36983ecc9601c0df394990dab30080b26ea3119fd2d38574b607879ad12ba'],
     'catalog-squat': ['squat', '7b72761ffec601bcfd09f076213211823977f948c15be57598d0792c48cd2f49', '5cb17d7496ec2763a3339f199bb7c9f44d2d79a896f866c26c8a2885270064ce'],
     'catalog-pull-up': ['pullUp', '754ba0e4ee8df1b7d59f10bb7eae7029f7180983817b213c437bbec0b463e0a6', '7e9b20e6242f19b0622488a283bcc6b91063ecaf07ab9198f94b70c527627be6'],
+    'catalog-dip': ['dip', '50b9b1b3b65d71ed34de260f348108d94d2fc0915d37288d76967759f620299b', 'd1fd5669361207b355c974efcdaa7e4340a12fcdc60b22823315e80394b1f931'],
+    'catalog-lat-pulldown': ['latPulldown', '4f8f5f1e5bcac608d6dbb1d6c0f6540d4810a34bd12e8668b849a708da2b1516', '70428db979bbba43c8fc28dc2fd88935842f40940fa079995ed0b69ba50e88c0'],
+    'catalog-leg-extension': ['legExtension', '727b8283ca1af45c34cdfc76de5c71905c1ef4944ee8795b419d7d1d1e62c596', '0e6759a9db4d34b0036289399e1b035cdbef34b734722760fa56df84783e954b'],
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {

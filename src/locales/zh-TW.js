@@ -364,6 +364,14 @@ export default {
     }
   },
   movementArt: {
+    ytw: {
+      group: '俯臥 Y、T、W 示意圖',
+      y: 'Y：左圖雙臂朝頭側斜伸、輕貼地面；右圖雙臂小幅離地。',
+      t: 'T：左圖雙臂向兩側伸展、輕貼地面；右圖雙臂小幅離地。',
+      w: 'W：左圖屈肘、手臂放低；右圖雙臂小幅離地，兩側肩胛往脊椎靠攏。',
+      select: { y: '顯示 Y 示意圖', t: '顯示 T 示意圖', w: '顯示 W 示意圖' },
+      fallback: '示意圖暫時無法載入，請看文字步驟。',
+    },
     detailImageUnavailable: '圖解無法載入。',
     catalogImageUnavailable: '圖示暫時無法載入',
     sitToStand: {

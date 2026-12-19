@@ -27,6 +27,9 @@ export function getExerciseLosslessWebp(id: string): string | undefined {
 
 // Opt in separately so both surfaces retain WorkoutMovementArt's captions.
 const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'hip-clamshell': '/exercise-visuals/detail/hip-clamshell/legacy.webp',
+  'knee-rice-care': '/exercise-visuals/detail/knee-rice-care/legacy.webp',
+  'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/legacy.webp',
   'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/legacy.webp',
   'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/legacy.webp',
   'neck-isometric': '/exercise-visuals/detail/neck-isometric/legacy.webp',

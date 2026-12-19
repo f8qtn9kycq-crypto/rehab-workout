@@ -180,11 +180,13 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-side-squat', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
-      const firstApprovedFrame = exercise.id === 'hip-sit-to-stand'
-        ? '/exercise-visuals/detail/hip-sit-to-stand/sit.webp'
-        : exercise.id === 'shoulder-neck-chin-tuck' ? chinStart : losslessBridge;
-      assert.deepEqual(images, firstApprovedFrame ? [firstApprovedFrame] : captionedWebp ? [captionedWebp] : source ? [source] : [], `exact catalog art for ${exercise.id}, ${language}`);
-      assert.equal(browse.includes('data-catalog-webp'), firstApprovedFrame !== null);
+      const approvedFrames = exercise.id === 'hip-sit-to-stand'
+        ? ['sit.webp', 'stand.webp'].map(name => '/exercise-visuals/detail/hip-sit-to-stand/' + name)
+        : exercise.id === 'shoulder-neck-chin-tuck' ? [chinStart, '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp'] : null;
+      assert.deepEqual(images, approvedFrames ?? (losslessBridge ? [losslessBridge] : captionedWebp ? [captionedWebp] : source ? [source] : []), `exact catalog art for ${exercise.id}, ${language}`);
+      assert.equal(browse.includes('data-catalog-webp'), approvedFrames !== null || losslessBridge !== null);
+      assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
+      assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
       const frozen = Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {

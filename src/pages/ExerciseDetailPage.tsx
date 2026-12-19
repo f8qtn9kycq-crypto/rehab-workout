@@ -9,6 +9,7 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import ExerciseDetailModal from '../components/ExerciseDetailModal';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
+import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
 import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
 import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback';
@@ -122,6 +123,7 @@ export default function ExerciseDetailPage() {
         <div>
           <h1 className="text-3xl font-bold text-ink">{displayExercise.title}</h1>
         </div>
+        {exercise.id === PRONE_YTW_DETAIL_ART_ID && <div className="mx-auto w-full max-w-sm"><ProneYtwDetailArt key={exercise.id} /></div>}
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
             {exercise.id === CHIN_TUCK_DETAIL_ART_ID

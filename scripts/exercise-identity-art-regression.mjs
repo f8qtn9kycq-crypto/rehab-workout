@@ -80,6 +80,10 @@ try {
     ['/exercise-visuals/movements/knee-rice-care.png', '5fe78372f0749422be8b858f9f9f42e0f9e3fd25507e745c9111e1c115cd3011'],
     ['/exercise-visuals/detail/hip-clamshell/legacy.webp', 'bfbf05c7f26dc61c53698325ff664dae0cc41cf7dd494f0c082c46c65f516bee'],
     ['/exercise-visuals/movements/hip-clamshell.png', 'c968a6dc781f2374cfb39dcf3236441c8a022db0182e1a512b730525588b1884'],
+    ['/exercise-visuals/detail/shoulder-neck-thoracic-extension-chair/legacy.webp', '22a5df34566ac004218e680f0224259aa44d56a18c7423bbe5e21c9858732a7d'],
+    ['/exercise-visuals/movements/shoulder-neck-thoracic-extension-chair.png', '32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1'],
+    ['/exercise-visuals/detail/shoulder-neck-serratus-wall-push/legacy.webp', '32d04df3169a7b587c5928a6a9b24b6a6e595924bfec63e4583f49e857a16159'],
+    ['/exercise-visuals/movements/shoulder-neck-serratus-wall-push.png', 'af3b49912495538098662a47dc1c4bc949fcb7f5c65c4de0a4777bda3ab753d7'],
   ]) {
     assert.equal(createHash('sha256').update(readFileSync('public' + url)).digest('hex'), digest, 'existing and fallback asset bytes: ' + url);
   }
@@ -117,6 +121,8 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
     }
   }
   const captionLabels = {
+    'shoulder-neck-thoracic-extension-chair': { en: ["Sit upright", "Gently extend upper back"], 'zh-TW': ["坐直", "上背輕伸展"] },
+    'shoulder-neck-serratus-wall-push': { en: ["Relax shoulder blades", "Push shoulder blades apart"], 'zh-TW': ["肩胛放鬆", "肩胛向前推開"] },
     'pec-doorway-stretch': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'knee-rice-care': { en: ["Hold"], 'zh-TW': ["維持姿勢"] },
     'hip-clamshell': { en: ["Knees together", "Open upper knee"], 'zh-TW': ["膝蓋合攏", "上側膝蓋打開"] },

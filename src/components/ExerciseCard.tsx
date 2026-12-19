@@ -1,3 +1,4 @@
+import { ChinTuckDirectionCue } from './ChinTuckDetailArt';
 import ExerciseEquipmentIcon from './ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from './ExercisePurposeBadges';
 import FavoriteButton from './FavoriteButton';
@@ -31,15 +32,23 @@ function CatalogFramePair({ id, pair }: { id: string; pair: NonNullable<ReturnTy
   const { t } = useI18n();
   const [unavailable, setUnavailable] = useState(false);
   const folder = '/exercise-visuals/detail/' + id + '/';
+  const [finishLoaded, setFinishLoaded] = useState(false);
   if (unavailable) return <CatalogArtwork src={folder + 'fallback.webp'} retainLegacyFrame />;
 
   return (
     <div data-catalog-webp data-catalog-frame-pair className="mt-3 grid aspect-[40/23] w-full grid-cols-2 items-center divide-x divide-slate-200 overflow-hidden rounded-md bg-slate-50">
-      {pair.names.map((name, index) => (
-        <img key={name} src={folder + name} alt={t(pair.altKeys[index])} width={384} height={384}
-          loading="lazy" decoding="async" className="h-full w-full min-w-0 object-contain"
-          onError={() => setUnavailable(true)} />
-      ))}
+      {pair.names.map((name, index) => {
+        const withCue = id === 'shoulder-neck-chin-tuck' && index === 1;
+        return (
+          <div key={name} className="relative aspect-square w-full min-w-0">
+            <img src={folder + name} alt={t(pair.altKeys[index])} width={384} height={384}
+              loading="lazy" decoding="async" className="block h-full w-full object-contain"
+              onLoad={withCue ? () => setFinishLoaded(true) : undefined}
+              onError={() => setUnavailable(true)} />
+            {withCue && finishLoaded && <ChinTuckDirectionCue />}
+          </div>
+        );
+      })}
     </div>
   );
 }

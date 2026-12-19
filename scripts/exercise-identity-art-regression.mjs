@@ -219,6 +219,11 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         assert(source.endsWith('/' + exercise.id + '.png'), 'non-library card keeps the canonical PNG');
       }
 
+      assert(!detail.includes('放大觀看影片') && !detail.includes('Enlarge video'), 'no extra video-enlarge button on exercise details');
+      assert(!detail.includes('id="exercise-video-title"'), 'exercise video dialog is not rendered');
+      const inlineVideos = detail.match(/<iframe[^>]*>/g) ?? [];
+      assert(inlineVideos.every(frame => /allowfullscreen/i.test(frame)), 'all inline players retain fullscreen permission');
+
       if (exercise.catalogOnly) {
         const notice = language === 'en'
           ? 'This exercise is for reference only; guided training is not available yet.'
@@ -250,7 +255,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         const playerIndex = detail.indexOf('<iframe title="' + frames[1] + '"', supplement);
         assert(supplement < disclosureIndex && disclosureIndex < playerIndex, 'localized disclosure precedes the supplementary player');
         assert.equal(exercise.youtubeEmbedUrl, 'https://www.youtube.com/embed/QdGTI4Lshg4');
-        assert(detail.includes('<button'), 'video open control remains available');
+        assert.equal((detail.match(/<iframe[^>]*allowfullscreen/gi) ?? []).length, 2, 'both Y/T/W players retain fullscreen permission');
         for (const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`));
         for (const markup of [app.renderIdentity(exercise), app.renderLog(exercise)]) {
           assert(!markup.includes('<img'), 'no unrelated art in detail/records');

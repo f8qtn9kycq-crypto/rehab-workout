@@ -124,12 +124,12 @@ Rules:
 - 使用真正的 modal 隔離背景；不能只加入 `role="dialog"`／`aria-modal`。
 - 開啟時把焦點置於明確的初始控制項；Tab／Shift+Tab 在可用控制項間循環，不聚焦背景或 disabled 操作。
 - 關閉後返回原觸發按鈕；滑鼠／觸控在 Safari 不必然讓開啟按鈕取得焦點，需驗證此路徑。
-- 影片彈窗的 Escape 在應用程式控制項上關閉；關閉按鈕持續可見且至少 44px。關閉後卸載彈窗 iframe。
+- 動作詳情採內嵌播放器，保留其原生全螢幕與備援連結，不另外提供 App 影片彈窗。
 - 退出訓練彈窗的 Escape 與「繼續訓練」都取消退出、保留組數／休息狀態且不寫入紀錄；儲存仍需明確的前後疼痛，失敗保留狀態並可重試；「不儲存離開」不寫入紀錄。
 - 在 320／375／390px 及桌面驗證無水平溢出、核心控制項可見／可捲動、焦點與關閉操作。跨來源播放器可能自行處理 Escape，不宣稱能攔截播放器內所有按鍵。
 - 分別記錄 Chromium／WebKit、自動化／真人、實體 iPhone／VoiceOver 與 production 證據；未執行者標示 `NOT VERIFIED`，不把引擎自動化視為真機驗證。
 
-現有可重現案例見 `scripts/exercise-video-dialog-browser-qa.mjs`、`scripts/session-exit-dialog-browser-qa.mjs`；在獨立測試 profile 執行，避免影響使用者本機紀錄。
+現有可重現案例見 `scripts/exercise-video-inline-browser-qa.mjs`、`scripts/session-exit-dialog-browser-qa.mjs`；在獨立測試 profile 執行，避免影響使用者本機紀錄。
 
 ## LocalStorage Training Logs
 

@@ -824,7 +824,6 @@ export default {
     recordWithSettings: "Choose equipment / grip and record",
 
     backToLibrary: '← Back to library',
-    enlargeVideo: 'Enlarge video',
     alternateVideo: 'Alternate demo: {credit}',
     originalVideo: 'Original demo',
     ytwReferenceVideo: 'Supplementary reference: {credit}',

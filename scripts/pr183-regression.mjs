@@ -128,7 +128,7 @@ export function renderAssessment() {
     for (const [id, start, finish] of [
       ['shoulder-scapular-squeeze', '放鬆肩膀', '肩胛向後收'],
       ['hip-clamshell', '膝蓋合攏', '上側膝蓋打開'],
-      ['shoulder-neck-chin-tuck', '頭部放鬆', '下巴輕收向後'],
+      ['shoulder-neck-chin-tuck', '起始姿勢', '下巴輕收向後'],
       ['shoulder-neck-thoracic-extension-chair', '坐直', '上背輕伸展'],
       ['shoulder-neck-serratus-wall-push', '肩胛放鬆', '肩胛向前推開'],
       ['ankle-circles', '腳尖朝上', '腳掌轉向下方'],

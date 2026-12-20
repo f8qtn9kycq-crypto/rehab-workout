@@ -31,7 +31,7 @@ try {
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
   const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
-  const frozenDisplaySrc = id => id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  const frozenDisplaySrc = id => id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v1.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
   assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
@@ -115,6 +115,7 @@ try {
     ['/exercise-visuals/movements/shoulder-neck-thoracic-extension-chair.png', '32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1'],
     ['/exercise-visuals/detail/shoulder-neck-serratus-wall-push/legacy.webp', '32d04df3169a7b587c5928a6a9b24b6a6e595924bfec63e4583f49e857a16159'],
     ['/exercise-visuals/movements/shoulder-neck-serratus-wall-push.png', 'af3b49912495538098662a47dc1c4bc949fcb7f5c65c4de0a4777bda3ab753d7'],
+    ['/exercise-visuals/detail/catalog-side-squat/breathing-style-v1.webp', '58a6093762a26ece5c9870459270a06a2e22a46f7f3ebd2574d4af0a5697c934'],
     ['/exercise-visuals/detail/catalog-side-squat/legacy.webp', '7a07b0376d0dea5a060e21e09f2c99efda8298f27654c9150a6eca848874880f'],
     ['/exercise-visuals/movements/catalog-side-squat.png', '3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7'],
     ['/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp', '13c15087e71bfea3de1e7c1e4f8ec2932cf5fb798933e39bef17d854c8ea3970'],
@@ -191,7 +192,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-side-squat', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const approvedFrames = exercise.id === 'hip-sit-to-stand'
@@ -203,7 +204,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
-      const frozen = Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
+      const frozen = exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');
         assert(exercise.catalogOnly, 'pilot remains a reference/recording exercise');

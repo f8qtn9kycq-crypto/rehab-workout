@@ -364,6 +364,14 @@ export default {
     }
   },
   movementArt: {
+    benchAngle: {
+      side: 'Side view',
+      oblique: 'Oblique view',
+      loading: 'Loading the oblique view…',
+      showingOblique: 'Showing the oblique view.',
+      unavailable: 'The oblique view couldn’t load.',
+      alt: 'Dumbbell bench press, oblique view: left at the start, right with the dumbbells raised.',
+    },
     ytw: {
       group: 'Prone Y, T and W illustrations',
       y: 'Y: Left, arms rest diagonally toward the head; right, both arms lift slightly off the floor.',

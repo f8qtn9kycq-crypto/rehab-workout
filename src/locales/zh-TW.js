@@ -364,6 +364,14 @@ export default {
     }
   },
   movementArt: {
+    benchAngle: {
+      side: '側視圖',
+      oblique: '斜視圖',
+      loading: '正在載入斜視圖…',
+      showingOblique: '已顯示斜視圖。',
+      unavailable: '無法載入斜視圖。',
+      alt: '啞鈴胸推斜視圖：左圖為起始，右圖為啞鈴推起。',
+    },
     ytw: {
       group: '俯臥 Y、T、W 示意圖',
       y: 'Y：左圖雙臂朝頭側斜伸、輕貼地面；右圖雙臂小幅離地。',

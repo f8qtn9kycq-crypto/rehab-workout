@@ -30,8 +30,13 @@ try {
     'catalog-leg-extension': ['legExtension', '727b8283ca1af45c34cdfc76de5c71905c1ef4944ee8795b419d7d1d1e62c596', '0e6759a9db4d34b0036289399e1b035cdbef34b734722760fa56df84783e954b'],
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
+  // The retained side view is the earlier #438 presentation, not the frozen-equivalent asset on main.
+  const benchStyleSrc = '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp';
+  const benchAlternateSrc = '/exercise-visuals/detail/catalog-bench-press/alternate-angle.webp';
+  assert.equal(createHash('sha256').update(readFileSync('public' + benchAlternateSrc)).digest('hex'), '58f6c03f03a6c98fff0d22ea8c2b8338d5da2447d82d39f94152859305307ba3', 'optional bench angle remains the pixel-equivalent reviewed source');
+  assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
   const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
-  const frozenDisplaySrc = id => id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  const frozenDisplaySrc = id => id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
   assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
@@ -205,6 +210,24 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
+      const bench = exercise.id === 'catalog-bench-press';
+      assert.equal(detail.includes('data-bench-angle="default"'), bench, 'only bench detail has an alternate-angle control');
+      assert(![detail, browse, card].some(markup => markup.includes(benchAlternateSrc)), 'alternate angle is never requested by the initial markup');
+      assert(![browse, card].some(markup => markup.includes('data-bench-angle')), 'library and other cards are default-only');
+      if (bench) {
+        const figure = detail.match(/<figure[^>]*data-bench-angle="default"[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.equal((figure.match(/<button\b/g) ?? []).length, 1, 'one native toggle in bench detail');
+        assert(figure.includes(language === 'en' ? 'Oblique view' : '斜視圖'));
+        assert.match(figure, /aria-controls="[^"]+"/);
+        assert(figure.includes('role="status"'), 'angle failures have an announcement region');
+        const search = app.renderLibrarySearchCard(exercise);
+        for (const [surface, markup] of [['library', browse], ['search', search], ['detail', detail]]) {
+          assert(markup.includes('srcSet="' + benchStyleSrc + '"'), surface + ': earlier #438 side view remains the default');
+          assert(markup.includes('src="' + source + '"'), surface + ': canonical bench PNG remains the fallback');
+          assert(!markup.includes(pilotSrc(exercise.id)), surface + ': the historical frozen-equivalent remains preserved, not the selected view');
+          assert(!markup.includes(benchAlternateSrc), surface + ': oblique view cannot request before opt-in');
+        }
+      }
       const frozen = exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');

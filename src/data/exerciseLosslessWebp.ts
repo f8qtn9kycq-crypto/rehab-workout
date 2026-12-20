@@ -34,8 +34,6 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'hip-clamshell': '/exercise-visuals/detail/hip-clamshell/legacy.webp',
   'knee-rice-care': '/exercise-visuals/detail/knee-rice-care/legacy.webp',
   'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/legacy.webp',
-  'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/legacy.webp',
-  'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/legacy.webp',
   'neck-isometric': '/exercise-visuals/detail/neck-isometric/legacy.webp',
   'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp',
   'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/legacy.webp',

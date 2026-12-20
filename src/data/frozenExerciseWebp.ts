@@ -11,7 +11,7 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
 };
 
 export function getFrozenExerciseWebp(id: string): string | undefined {
-  if (id === 'catalog-side-squat') return '/exercise-visuals/detail/catalog-side-squat/breathing-style-v1.webp';
+  if (id === 'catalog-side-squat') return '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp';
   if (id === 'catalog-seated-row') return '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
 }

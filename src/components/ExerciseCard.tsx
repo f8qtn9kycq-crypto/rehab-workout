@@ -78,7 +78,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
   const detailSearch = location.pathname === '/shoulder-neck' ? '?from=shoulder-neck' : location.pathname === '/breathing-related' ? '?from=breathing-related' : location.pathname === '/exercises' ? location.search : '';
   const equipmentBadges = getExerciseEquipment(exercise);
   const losslessBridge = location.pathname === '/exercises' ? getExerciseLosslessWebp(exercise.id) : undefined;
-  const captionedWebp = location.pathname === '/exercises' ? getCaptionedExerciseWebp(exercise.id) : undefined;
+  const captionedWebp = location.pathname === '/exercises' ? getCaptionedExerciseWebp(exercise.id, 'catalog') : undefined;
   const frozenWebp = location.pathname === '/exercises' ? getFrozenExerciseWebp(exercise.id) : undefined;
   const isYtwCatalog = location.pathname === '/exercises' && exercise.id === PRONE_YTW_DETAIL_ART_ID;
   const framePair = location.pathname === '/exercises' ? getCatalogFramePair(exercise.id) : undefined;

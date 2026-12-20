@@ -39,7 +39,6 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'neck-isometric': '/exercise-visuals/detail/neck-isometric/legacy.webp',
   'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp',
   'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/legacy.webp',
-  'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp',
   'ankle-alphabet': '/exercise-visuals/detail/ankle-alphabet/legacy.webp',
   'ankle-circles': '/exercise-visuals/detail/ankle-circles/legacy.webp',
   'shoulder-scapular-squeeze': '/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp',

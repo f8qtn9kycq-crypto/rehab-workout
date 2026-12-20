@@ -6,6 +6,16 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 const temporary = mkdtempSync(join(process.cwd(), '.identity-art-regression-'));
 try {
+  const ytwFolder = '/exercise-visuals/detail/catalog-prone-ytw/';
+  for (const [file, hash] of [
+    ['y.webp', 'a845e91b6ca5bb488463b4c27733a7aab7e7800f8f2bbd34195efeb511c8ea1c'],
+    ['t.webp', '2721fcaadb4bb92b86c166b0810d1b6e85328661ea83f23feb3038586685d0ad'],
+    ['w.webp', '8832aa5a7941a802915ee3b4ee28988e7697d5da110d44f656acc14eb34b26de'],
+  ]) {
+    const bytes = readFileSync('public' + ytwFolder + file);
+    assert.equal(bytes.subarray(8, 12).toString(), 'WEBP', file);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash, file);
+  }
   const chinStart = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-start.webp';
   const chinFinish = '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp';
   const chinOriginal = '/exercise-visuals/movements/shoulder-neck-chin-tuck.png';
@@ -128,6 +138,7 @@ import ExerciseDetailArtFallback from '../src/components/ExerciseDetailArtFallba
 export { exercises } from '../src/data/exercises';
 export function renderDetailFallback(id) { return renderToStaticMarkup(<I18nProvider><ExerciseDetailArtFallback id={id} /></I18nProvider>); }
 export function renderCard(exercise) { return renderToStaticMarkup(<MemoryRouter><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
+export function renderLibrarySearchCard(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercises?mode=all&view=search&q=YTW']}><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
 export function renderLibraryCard(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercises?mode=all']}><I18nProvider><ExerciseCard exercise={exercise} /></I18nProvider></MemoryRouter>); }
 export function renderDetail(exercise) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+exercise.id+'?mode=all']}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage />} /></Routes></I18nProvider></MemoryRouter>); }
 export function renderIdentity(exercise, compact=false) { return renderToStaticMarkup(<I18nProvider><ExerciseIdentityVisual exercise={exercise} compact={compact} /></I18nProvider>); }
@@ -186,8 +197,9 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const approvedFrames = exercise.id === 'hip-sit-to-stand'
         ? ['sit.webp', 'stand.webp'].map(name => '/exercise-visuals/detail/hip-sit-to-stand/' + name)
         : exercise.id === 'shoulder-neck-chin-tuck' ? [chinStart, '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp'] : null;
-      assert.deepEqual(images, approvedFrames ?? (losslessBridge ? [losslessBridge] : captionedWebp ? [captionedWebp] : source ? [source] : []), `exact catalog art for ${exercise.id}, ${language}`);
-      assert.equal(browse.includes('data-catalog-webp'), approvedFrames !== null || losslessBridge !== null);
+      const ytwCatalog = exercise.id === 'catalog-prone-ytw' ? [ytwFolder + 'y.webp'] : null;
+      assert.deepEqual(images, ytwCatalog ?? approvedFrames ?? (losslessBridge ? [losslessBridge] : captionedWebp ? [captionedWebp] : source ? [source] : []), `exact catalog art for ${exercise.id}, ${language}`);
+      assert.equal(browse.includes('data-catalog-webp'), approvedFrames !== null || losslessBridge !== null || ytwCatalog !== null);
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
@@ -233,6 +245,19 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       }
       if (exercise.id === 'catalog-prone-ytw') {
         assert(!source, 'new reference does not borrow unrelated movement art');
+        const figure = detail.match(/<figure\b[^>]*data-ytw-art[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.deepEqual([...figure.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), [ytwFolder + 'y.webp']);
+        assert.equal((figure.match(/<button\b/g) ?? []).length, 3);
+        assert.equal((figure.match(/aria-pressed="true"/g) ?? []).length, 1);
+        assert.match(figure, language === 'en' ? /Left, arms rest.*right, both arms lift/ : /左圖雙臂.*右圖雙臂小幅離地/);
+        for (const letter of ['Y','T','W']) {
+          assert(figure.includes(language === 'en' ? `Show ${letter} illustration` : `顯示 ${letter} 示意圖`));
+        }
+        for (const artwork of [browse, app.renderLibrarySearchCard(exercise)]) {
+          assert.deepEqual([...artwork.matchAll(/<img[^>]*src="([^"]+)"/g)].map(m => m[1]), [ytwFolder + 'y.webp']);
+          assert(!artwork.includes('data-ytw-art'), 'card uses one static representative');
+        }
+        assert(!detail.includes('side-start.webp') && !detail.includes('side-lift.webp'), 'obsolete side comparison is not shipped');
         assert.equal(exercise.catalogOnly, true);
         assert.equal(exercise.dosageStatus, 'unspecified');
         for (const field of ['sets', 'reps', 'holdSeconds', 'restSeconds']) assert.equal(exercise[field], 0);
@@ -263,6 +288,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         comparisons++;
         continue;
       }
+      assert(!detail.includes('data-ytw-art') && !browse.includes(ytwFolder) && !card.includes(ytwFolder), 'Y/T/W art stays within its own exercise');
       assert(!detail.includes('data-ytw-video-reference'), 'other exercises do not use the W-specific video disclaimer');
       assert(source,`library art exists: ${exercise.id}`);
       for(const compact of [false,true]) {

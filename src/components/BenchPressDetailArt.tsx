@@ -18,7 +18,7 @@ export default function BenchPressDetailArt({ defaultWebp }: { defaultWebp: stri
     ? t('movementArt.benchAngle.unavailable')
     : angle === 'loading'
       ? t('movementArt.benchAngle.loading')
-      : showingAlternate ? t('movementArt.benchAngle.showingAlternate') : '';
+      : showingAlternate ? t('movementArt.benchAngle.showingOblique') : '';
 
   return (
     <figure className="space-y-1" data-bench-angle={angle === 'unavailable' ? 'default' : angle}>
@@ -52,7 +52,7 @@ export default function BenchPressDetailArt({ defaultWebp }: { defaultWebp: stri
         onClick={() => setAngle(requestAlternate ? 'default' : 'loading')}
         className="focus-ring inline-flex min-h-11 min-w-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
       >
-        {t(requestAlternate ? 'movementArt.benchAngle.original' : 'movementArt.benchAngle.alternate')}
+        {t(requestAlternate ? 'movementArt.benchAngle.side' : 'movementArt.benchAngle.oblique')}
       </button>
       <p role="status" className={angle === 'unavailable' ? 'text-sm text-slate-600' : 'sr-only'}>{status}</p>
     </figure>

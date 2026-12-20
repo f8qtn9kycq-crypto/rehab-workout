@@ -365,12 +365,12 @@ export default {
   },
   movementArt: {
     benchAngle: {
-      alternate: 'Alternate angle',
-      original: 'Original angle',
-      loading: 'Loading the alternate angle…',
-      showingAlternate: 'Showing the alternate angle.',
-      unavailable: 'The alternate angle couldn’t load.',
-      alt: 'Dumbbell bench press, alternate angle: left at the start, right with the dumbbells raised.',
+      side: 'Side view',
+      oblique: 'Oblique view',
+      loading: 'Loading the oblique view…',
+      showingOblique: 'Showing the oblique view.',
+      unavailable: 'The oblique view couldn’t load.',
+      alt: 'Dumbbell bench press, oblique view: left at the start, right with the dumbbells raised.',
     },
     ytw: {
       group: 'Prone Y, T and W illustrations',

@@ -30,6 +30,7 @@ try {
     'catalog-leg-extension': ['legExtension', '727b8283ca1af45c34cdfc76de5c71905c1ef4944ee8795b419d7d1d1e62c596', '0e6759a9db4d34b0036289399e1b035cdbef34b734722760fa56df84783e954b'],
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
+  // The retained side view is the earlier #438 presentation, not the frozen-equivalent asset on main.
   const benchStyleSrc = '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp';
   const frozenDisplaySrc = id => id === 'catalog-bench-press' ? benchStyleSrc : pilotSrc(id);
   const benchAlternateSrc = '/exercise-visuals/detail/catalog-bench-press/alternate-angle.webp';
@@ -212,10 +213,16 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       if (bench) {
         const figure = detail.match(/<figure[^>]*data-bench-angle="default"[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
         assert.equal((figure.match(/<button\b/g) ?? []).length, 1, 'one native toggle in bench detail');
-        assert(figure.includes(language === 'en' ? 'Alternate angle' : '另一個角度'));
+        assert(figure.includes(language === 'en' ? 'Oblique view' : '斜視圖'));
         assert.match(figure, /aria-controls="[^"]+"/);
         assert(figure.includes('role="status"'), 'angle failures have an announcement region');
-        assert(!app.renderLibrarySearchCard(exercise).includes(benchAlternateSrc), 'bench search has no optional request');
+        const search = app.renderLibrarySearchCard(exercise);
+        for (const [surface, markup] of [['library', browse], ['search', search], ['detail', detail]]) {
+          assert(markup.includes('srcSet="' + benchStyleSrc + '"'), surface + ': earlier #438 side view remains the default');
+          assert(markup.includes('src="' + source + '"'), surface + ': canonical bench PNG remains the fallback');
+          assert(!markup.includes(pilotSrc(exercise.id)), surface + ': the historical frozen-equivalent remains preserved, not the selected view');
+          assert(!markup.includes(benchAlternateSrc), surface + ': oblique view cannot request before opt-in');
+        }
       }
       const frozen = Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {

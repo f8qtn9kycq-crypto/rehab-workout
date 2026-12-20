@@ -36,7 +36,10 @@ try {
   assert.equal(createHash('sha256').update(readFileSync('public' + benchAlternateSrc)).digest('hex'), '58f6c03f03a6c98fff0d22ea8c2b8338d5da2447d82d39f94152859305307ba3', 'optional bench angle remains the pixel-equivalent reviewed source');
   assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
   const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
-  const frozenDisplaySrc = id => id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  const reviewedPhaseSrc = '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp';
+  assert.equal(createHash('sha256').update(readFileSync('public' + reviewedPhaseSrc)).digest('hex'), 'b28e02bee4bf8b8a63075747b4555c9d9b524d8f911f0a6d1b194769a4ac9fdc', 'human-reviewed reusable phase art');
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp')).digest('hex'), '1c3a3cc82df90dcc44b7ceeb20ebc6e9fdeb7d0a18dd70f273fe61315c7519c2', 'wall squat adjustment remains the exact shallow option');
+  const frozenDisplaySrc = id => id === 'knee-wall-squat' ? reviewedPhaseSrc : id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
   assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
@@ -198,7 +201,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const approvedFrames = exercise.id === 'hip-sit-to-stand'
@@ -228,10 +231,11 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
           assert(!markup.includes(benchAlternateSrc), surface + ': oblique view cannot request before opt-in');
         }
       }
-      const frozen = exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
+      const frozen = exercise.id === 'knee-wall-squat' ? ['knee-wall-squat'] : exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');
-        assert(exercise.catalogOnly, 'pilot remains a reference/recording exercise');
+        if (exercise.id === 'knee-wall-squat') assert(!exercise.catalogOnly, 'approved art must not switch the existing guided exercise to catalog-only');
+        else assert(exercise.catalogOnly, 'pilot remains a reference/recording exercise');
         for (const [html, surface] of [[browse, 'catalog'], [detail, 'detail']]) {
           assert.equal((html.match(/<picture /g) ?? []).length, 1);
           assert(html.includes('data-frozen-art-picture="' + surface + '"'));

@@ -857,6 +857,8 @@ export default {
     trainingSettings: 'Training settings',
     safetyCautions: 'Safety cautions',
     stopRules: 'Stop rules',
+    wallSquatIllustrationCue: 'The image shows a deeper bend for illustration. Follow the steps below: a shallow, controlled, pain-free bend is enough.',
+    wallSquatShallowArtAlt: 'Wall squat with a smaller bend: standing on the left, shallow squat on the right.',
     regressions: 'Easier option',
     progressions: 'Progressions',
     startSession: 'Start training',

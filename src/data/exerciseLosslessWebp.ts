@@ -3,7 +3,6 @@
 const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'catalog-worlds-greatest-stretch': '/exercise-visuals/detail/catalog-worlds-greatest-stretch/legacy.webp',
   'catalog-rear-foot-elevated-split-squat': '/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp',
-  'catalog-side-squat': '/exercise-visuals/detail/catalog-side-squat/legacy.webp',
   'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/legacy.webp',
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
   'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',

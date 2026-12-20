@@ -30,6 +30,14 @@ try {
     'catalog-leg-extension': ['legExtension', '727b8283ca1af45c34cdfc76de5c71905c1ef4944ee8795b419d7d1d1e62c596', '0e6759a9db4d34b0036289399e1b035cdbef34b734722760fa56df84783e954b'],
   };
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
+  // The retained side view is the earlier #438 presentation, not the frozen-equivalent asset on main.
+  const benchStyleSrc = '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp';
+  const benchAlternateSrc = '/exercise-visuals/detail/catalog-bench-press/alternate-angle.webp';
+  assert.equal(createHash('sha256').update(readFileSync('public' + benchAlternateSrc)).digest('hex'), '58f6c03f03a6c98fff0d22ea8c2b8338d5da2447d82d39f94152859305307ba3', 'optional bench angle remains the pixel-equivalent reviewed source');
+  assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
+  const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
+  const frozenDisplaySrc = id => id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
       assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'), hash, path);
@@ -114,6 +122,8 @@ try {
     ['/exercise-visuals/movements/shoulder-neck-thoracic-extension-chair.png', '32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1'],
     ['/exercise-visuals/detail/shoulder-neck-serratus-wall-push/legacy.webp', '32d04df3169a7b587c5928a6a9b24b6a6e595924bfec63e4583f49e857a16159'],
     ['/exercise-visuals/movements/shoulder-neck-serratus-wall-push.png', 'af3b49912495538098662a47dc1c4bc949fcb7f5c65c4de0a4777bda3ab753d7'],
+    ['/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp', 'a89e89204be881645aa21aae38db2d7d513fc58707ded54033aa5c13029051fc'],
+    ['/exercise-visuals/detail/catalog-side-squat/breathing-style-v1.webp', '58a6093762a26ece5c9870459270a06a2e22a46f7f3ebd2574d4af0a5697c934'],
     ['/exercise-visuals/detail/catalog-side-squat/legacy.webp', '7a07b0376d0dea5a060e21e09f2c99efda8298f27654c9150a6eca848874880f'],
     ['/exercise-visuals/movements/catalog-side-squat.png', '3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7'],
     ['/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp', '13c15087e71bfea3de1e7c1e4f8ec2932cf5fb798933e39bef17d854c8ea3970'],
@@ -190,7 +200,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const source=card.match(/<img[^>]*src="([^"]+)"/)?.[1];
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
-      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-side-squat', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+      const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + (exercise.id === 'hip-clamshell' ? '/breath-style.webp' : '/legacy.webp') : null;
       const approvedFrames = exercise.id === 'hip-sit-to-stand'
@@ -203,14 +213,32 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
-      const frozen = Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
+      const bench = exercise.id === 'catalog-bench-press';
+      assert.equal(detail.includes('data-bench-angle="default"'), bench, 'only bench detail has an alternate-angle control');
+      assert(![detail, browse, card].some(markup => markup.includes(benchAlternateSrc)), 'alternate angle is never requested by the initial markup');
+      assert(![browse, card].some(markup => markup.includes('data-bench-angle')), 'library and other cards are default-only');
+      if (bench) {
+        const figure = detail.match(/<figure[^>]*data-bench-angle="default"[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.equal((figure.match(/<button\b/g) ?? []).length, 1, 'one native toggle in bench detail');
+        assert(figure.includes(language === 'en' ? 'Oblique view' : '斜視圖'));
+        assert.match(figure, /aria-controls="[^"]+"/);
+        assert(figure.includes('role="status"'), 'angle failures have an announcement region');
+        const search = app.renderLibrarySearchCard(exercise);
+        for (const [surface, markup] of [['library', browse], ['search', search], ['detail', detail]]) {
+          assert(markup.includes('srcSet="' + benchStyleSrc + '"'), surface + ': earlier #438 side view remains the default');
+          assert(markup.includes('src="' + source + '"'), surface + ': canonical bench PNG remains the fallback');
+          assert(!markup.includes(pilotSrc(exercise.id)), surface + ': the historical frozen-equivalent remains preserved, not the selected view');
+          assert(!markup.includes(benchAlternateSrc), surface + ': oblique view cannot request before opt-in');
+        }
+      }
+      const frozen = exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');
         assert(exercise.catalogOnly, 'pilot remains a reference/recording exercise');
         for (const [html, surface] of [[browse, 'catalog'], [detail, 'detail']]) {
           assert.equal((html.match(/<picture /g) ?? []).length, 1);
           assert(html.includes('data-frozen-art-picture="' + surface + '"'));
-          assert(html.includes('<source type="image/webp" srcSet="' + pilotSrc(exercise.id) + '"'));
+          assert(html.includes('<source type="image/webp" srcSet="' + frozenDisplaySrc(exercise.id) + '"'));
           assert(html.includes('<img src="' + source + '"'));
         }
       } else {

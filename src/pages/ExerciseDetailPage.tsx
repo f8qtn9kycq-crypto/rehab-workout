@@ -1,6 +1,7 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
+import SideSquatQuickRecord from '../components/SideSquatQuickRecord';
 import { ChevronDown, Clock, MapPin, PlayCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -59,15 +60,17 @@ export default function ExerciseDetailPage() {
   // Keep the original Y/T/W demonstration and its enlarge control primary.
   const supplementaryVideos = exercise.id === 'catalog-prone-ytw' ? (exercise.alternateVideos ?? []) : [];
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
+  const hasQuickRecord = exercise.id === 'catalog-side-squat';
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
     ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
+    ...(hasQuickRecord ? [['record', t('detail.recordSectionTitle')] as const] : []),
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
     ['adjustments', t('detail.sectionAdjustments')],
-    ['record', t('detail.recordingSetup')],
+    ...(!hasQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
   const showOverviewDetail = exercise.id !== 'catalog-side-squat';
@@ -240,7 +243,7 @@ export default function ExerciseDetailPage() {
           {t('detail.startSession')}
         </Link>
       </section>}
-      <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />
+      {hasQuickRecord ? <SideSquatQuickRecord /> : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
       <ExerciseDetailModal exercise={exercise} isOpen={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );

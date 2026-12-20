@@ -9,6 +9,7 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import ExerciseDetailModal from '../components/ExerciseDetailModal';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
+import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
 import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
@@ -130,9 +131,11 @@ export default function ExerciseDetailPage() {
               ? <ChinTuckDetailArt />
               : exercise.id === 'hip-sit-to-stand'
                 ? <SitToStandDetailArt />
-                : losslessBridge
-                  ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
-                  : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
+                : exercise.id === BENCH_PRESS_DETAIL_ART_ID && frozenWebp
+                  ? <BenchPressDetailArt defaultWebp={frozenWebp} />
+                  : losslessBridge
+                    ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
+                    : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>

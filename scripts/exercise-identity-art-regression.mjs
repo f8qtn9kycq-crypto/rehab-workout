@@ -32,6 +32,8 @@ try {
   const pilotSrc = id => '/exercise-visuals/detail/' + id + '/frozen-equivalent.webp';
   const benchStyleSrc = '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp';
   const frozenDisplaySrc = id => id === 'catalog-bench-press' ? benchStyleSrc : pilotSrc(id);
+  const benchAlternateSrc = '/exercise-visuals/detail/catalog-bench-press/alternate-angle.webp';
+  assert.equal(createHash('sha256').update(readFileSync('public' + benchAlternateSrc)).digest('hex'), '58f6c03f03a6c98fff0d22ea8c2b8338d5da2447d82d39f94152859305307ba3', 'optional bench angle remains the pixel-equivalent reviewed source');
   assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
@@ -203,6 +205,18 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
+      const bench = exercise.id === 'catalog-bench-press';
+      assert.equal(detail.includes('data-bench-angle="default"'), bench, 'only bench detail has an alternate-angle control');
+      assert(![detail, browse, card].some(markup => markup.includes(benchAlternateSrc)), 'alternate angle is never requested by the initial markup');
+      assert(![browse, card].some(markup => markup.includes('data-bench-angle')), 'library and other cards are default-only');
+      if (bench) {
+        const figure = detail.match(/<figure[^>]*data-bench-angle="default"[^>]*>[\s\S]*?<\/figure>/)?.[0] ?? '';
+        assert.equal((figure.match(/<button\b/g) ?? []).length, 1, 'one native toggle in bench detail');
+        assert(figure.includes(language === 'en' ? 'Alternate angle' : '另一個角度'));
+        assert.match(figure, /aria-controls="[^"]+"/);
+        assert(figure.includes('role="status"'), 'angle failures have an announcement region');
+        assert(!app.renderLibrarySearchCard(exercise).includes(benchAlternateSrc), 'bench search has no optional request');
+      }
       const frozen = Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');

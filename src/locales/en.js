@@ -364,6 +364,14 @@ export default {
     }
   },
   movementArt: {
+    benchAngle: {
+      alternate: 'Alternate angle',
+      original: 'Original angle',
+      loading: 'Loading the alternate angle…',
+      showingAlternate: 'Showing the alternate angle.',
+      unavailable: 'The alternate angle couldn’t load.',
+      alt: 'Dumbbell bench press, alternate angle: left at the start, right with the dumbbells raised.',
+    },
     ytw: {
       group: 'Prone Y, T and W illustrations',
       y: 'Y: Left, arms rest diagonally toward the head; right, both arms lift slightly off the floor.',

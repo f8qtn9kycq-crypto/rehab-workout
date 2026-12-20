@@ -364,6 +364,14 @@ export default {
     }
   },
   movementArt: {
+    benchAngle: {
+      alternate: '另一個角度',
+      original: '原角度',
+      loading: '正在載入另一個角度…',
+      showingAlternate: '已顯示另一個角度。',
+      unavailable: '無法載入另一個角度。',
+      alt: '啞鈴胸推的另一個角度：左圖為起始，右圖為啞鈴推起。',
+    },
     ytw: {
       group: '俯臥 Y、T、W 示意圖',
       y: 'Y：左圖雙臂朝頭側斜伸、輕貼地面；右圖雙臂小幅離地。',

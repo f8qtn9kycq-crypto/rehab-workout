@@ -225,6 +225,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         if (exercise.id === 'hip-clamshell') {
           assert(!browse.includes(captionedWebp), 'clamshell catalog must not preload the detail master');
           assert(!detail.includes(captionedCatalogWebp), 'clamshell detail must not preload the card derivative');
+          assert(!browse.includes('/hip-clamshell/legacy.webp') && !detail.includes('/hip-clamshell/legacy.webp'), 'clamshell original image is error-only, not initial markup');
           const search = app.renderLibrarySearchCard(exercise);
           assert(search.includes(captionedCatalogWebp) && !search.includes(captionedWebp), 'clamshell search uses only its card derivative');
         }

@@ -227,6 +227,7 @@ export default function ExerciseDetailPage() {
                 className="block h-auto w-full rounded-lg"
                 onError={() => setWallSquatShallowFailed(true)}
               />
+              <figcaption className="mt-1 text-sm text-slate-700">{t('detail.wallSquatShallowArtCaption')}</figcaption>
             </figure>
           )}
         </div>

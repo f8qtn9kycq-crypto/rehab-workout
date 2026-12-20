@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { useI18n } from '../services/i18n';
 import { localDate } from '../services/activityStorage';
-import { persistManualDraft, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
+import { persistManualDraft, readManualDrafts, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
 import { manualWorkoutId } from '../services/manualWorkoutStorage';
 import { buildSideSquatQuickDraft } from '../utils/sideSquatQuickRecording';
 
 type Details = { reps?: string; weight?: string; equipment?: string; grip?: string };
+
+const enteredSetCount = (value: string) => Math.min(12, Math.max(0, Math.trunc(Number(value)) || 0));
 
 export default function SideSquatQuickRecord() {
   const { t } = useI18n();
@@ -16,12 +18,14 @@ export default function SideSquatQuickRecord() {
   const [reps, setReps] = useState('');
   const [details, setDetails] = useState<Record<number, Details>>({});
   const [saved, setSaved] = useState('');
+  const [recoverable, setRecoverable] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const draftRef = useRef<ManualWorkoutDraft | null>(null);
   const pending = useRef(false);
-  const count = Math.min(12, Math.max(0, Math.trunc(Number(sets)) || 0));
+  const advancedPanel = useRef<HTMLDetailsElement>(null);
+  const count = enteredSetCount(sets);
   const control = 'focus-ring w-full rounded-lg border border-slate-300 bg-white px-3 py-2 min-h-11';
   const update = (i: number, key: keyof Details, value: string) => {
     setError('');
@@ -38,8 +42,9 @@ export default function SideSquatQuickRecord() {
         const previous = draftRef.current;
         const current = new Date();
         const identity = previous ?? { id: manualWorkoutId(), date: localDate(current), createdAt: current.toISOString() };
+        const submittedDetails = advancedPanel.current?.open ? details : {};
         const draft = buildSideSquatQuickDraft(identity, copy('exerciseName'), Array.from({ length: count }, (_, i) => {
-          const row = details[i] ?? {};
+          const row = submittedDetails[i] ?? {};
           return { repsPerSide: Number(row.reps || reps), equipmentId: row.equipment || undefined,
             equipment: row.equipment ? t(`manualWorkout.equipmentChoices.${row.equipment}`) : undefined,
             grip: row.grip || undefined, weightKg: row.weight ? Number(row.weight) : undefined };
@@ -49,29 +54,45 @@ export default function SideSquatQuickRecord() {
         draftRef.current = draft;
         pending.current = true;
         setSaving(true);
+        const refreshRecovery = () => {
+          const persisted = readManualDrafts().drafts.find(existing =>
+            existing.id === draft.id && existing.date === draft.date && existing.createdAt === draft.createdAt &&
+            existing.exercises.some(exercise => exercise.exerciseId === 'catalog-side-squat'));
+          setRecoverable(persisted?.id ?? '');
+        };
         try {
           const result = await persistManualDraft(draft);
           if (result === 'ok') setSaved(draft.id);
-          else setError(result === 'conflict' ? copy('conflict') : result === 'invalid' ? copy('invalid') : copy('error'));
+          else {
+            refreshRecovery();
+            setError(result === 'conflict' ? copy('conflict') : result === 'invalid' ? copy('invalid') : copy('error'));
+          }
         } catch {
+          refreshRecovery();
           setError(copy('error'));
         } finally {
           pending.current = false;
           setSaving(false);
         }
       }} onReset={() => {
-        draftRef.current = null; setSets('1'); setReps(''); setDetails({}); setSaved(''); setError(''); setAdvanced(false);
+        draftRef.current = null; setSets('1'); setReps(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
       }}>
         <fieldset disabled={saving || Boolean(saved)} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <label className="min-w-0 space-y-1 text-sm font-semibold">{copy('sets')}
-            <input className={control} required type="number" inputMode="numeric" min="1" max="12" value={sets} onChange={e => { setSets(e.target.value); setError(''); }} />
+            <input className={control} required type="number" inputMode="numeric" min="1" max="12" value={sets} onChange={e => {
+              const value = e.target.value;
+              const nextCount = enteredSetCount(value);
+              setSets(value);
+              if (nextCount < count) setDetails(old => Object.fromEntries(Object.entries(old).filter(([i]) => Number(i) < nextCount)));
+              setError('');
+            }} />
           </label>
           <label className="min-w-0 space-y-1 text-sm font-semibold">{copy('reps')}
             <input className={control} required type="number" inputMode="numeric" min="1" max="1000" value={reps} onChange={e => { setReps(e.target.value); setError(''); }} />
           </label>
         </div>
-        <details open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
+        <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
           <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy('advanced')}</summary>
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} disabled={!advanced} className="my-3 grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3">
@@ -92,7 +113,7 @@ export default function SideSquatQuickRecord() {
         {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         {saved && <button type="reset" className="focus-ring min-h-11 rounded px-2 text-sm font-semibold text-calm-800">{copy('reset')}</button>}
       </form>
-      <Link to={saved ? `/logs/new?draft=${encodeURIComponent(saved)}` : '/logs/new?exercise=catalog-side-squat'}
+      <Link to={saved || recoverable ? `/logs/new?draft=${encodeURIComponent(saved || recoverable)}` : '/logs/new?exercise=catalog-side-squat'}
         className="focus-ring inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-calm-800 underline">{copy('full')}</Link>
     </section>
   );

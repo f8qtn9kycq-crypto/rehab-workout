@@ -967,7 +967,7 @@ export const exercises: Exercise[] = [
     joint: 'shoulder', bodyArea: 'shoulder', condition: '肩胛與上背控制（動作庫）',
     type: 'strength', level: 'intermediate',
     description: '俯臥，以徒手依序完成 Y、T、W 形的小幅抬臂與受控放下。',
-    detail: '依 The Active Life 示範整理，供查閱與補記，不提供引導訓練。影片沒有提供組次、停留或休息時間；請記錄實際完成量，勿將影片長度當成訓練劑量。',
+    detail: '依 The Active Life 示範整理，供查閱與補記，不提供引導訓練。原示範未提供組次、停留或休息時間；請記錄實際完成量，勿將影片長度當成訓練劑量。',
     steps: ['俯臥在穩固平面，額頭可墊折好的衣物，保持頸部自然與呼吸順暢', 'Y：雙臂向頭頂斜前方張開，拇指朝上，小幅抬離地面後受控放下', 'T：雙臂向身體兩側展開，拇指朝上，小幅抬起後慢慢放下', 'W：手肘彎曲並靠近身體兩側，小幅抬起手臂後受控放下；不要抬頭或拱腰代償'],
     // Zero sentinels represent an unspecified dose, never a training prescription.
     sets: 0, reps: 0, holdSeconds: 0, restSeconds: 0, dosageStatus: 'unspecified',
@@ -981,7 +981,8 @@ export const exercises: Exercise[] = [
     recommendationSafetyLevel: 'advanced_only', safetyTags: ['pain_sensitive'], avoidIfPainHigh: true,
     youtubeEmbedUrl: 'https://www.youtube.com/embed/QdGTI4Lshg4',
     youtubeSearchUrl: 'https://www.youtube.com/watch?v=QdGTI4Lshg4',
-    sourceRef: 'catalog-only: The Active Life, Prone Y T W, https://www.youtube.com/watch?v=QdGTI4Lshg4; 30-second demonstration and English auto-generated captions inspected 2026-10-21; movement reference only, no dosage specified; app safety notes are editorial additions; independent Tier 3 review pending',
+    alternateVideos: [{ url: 'https://www.youtube.com/watch?v=B-cl8xpt4U8', credit: 'Dimitro Flex' }],
+    sourceRef: 'catalog-only: The Active Life, Prone Y T W, https://www.youtube.com/watch?v=QdGTI4Lshg4; 30-second demonstration and English auto-generated captions inspected 2026-10-21; movement reference only, no dosage specified; app safety notes are editorial additions; supplement: Dimitro Flex, https://www.youtube.com/watch?v=B-cl8xpt4U8, playback, publisher description and YouTube transcript checked 2026-12-19; publisher dosage not adopted',
     catalogOnly: true,
   },
   {

@@ -972,11 +972,13 @@ export default {
     partialSet: 'partial',
     setSummary: 'Set {number}: {weight} × {reps} reps · {status}',
   },
-  sideSquatQuickRecord: {
+  exerciseQuickRecord: {
     title: "Record",
     hint: "Enter what you actually completed.",
+    sideSquatHint: "Enter what you actually completed.",
     sets: "Sets",
-    reps: "Reps per side",
+    reps: "Reps",
+    repsPerSide: "Reps per side",
     advanced: "Optional set details",
     weight: "Weight (kg)",
     equipment: "Equipment",
@@ -989,9 +991,10 @@ export default {
     saved: "Saved",
     working: "Saving",
     error: "This record is not in your history yet. Keep this page open and retry.",
-    invalid: "Check the number of sets, reps per side, and the other entries.",
+    invalid: "Check the number of sets, reps, and the other entries.",
+    invalidPerSide: "Check the number of sets, reps per side, and the other entries.",
     conflict: "This record changed in another tab. Open the full recording form to review it.",
-    exerciseName: "Side squat",
+    sideSquatName: "Side squat",
   },
   manualWorkout: {
     recordedEquipment: "Recorded equipment: {name}",

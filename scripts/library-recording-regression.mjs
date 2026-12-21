@@ -38,6 +38,17 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
+      const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
+      const pullUp = exercise.id === 'catalog-pull-up';
+      const sideSquat = exercise.id === 'catalog-side-squat';
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || sideSquat, 'only the two approved exercises have same-page save');
+      if (pullUp) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-pull-up&amp;equipment=bodyweight'), 'full-form link retains original default equipment');
+        assert(!recordMarkup.includes('value="3"'), 'reference reps are never prefilled');
+      }
+      if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
       for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
       assert.equal(detail.includes(`href="/session/${exercise.id}"`),!exercise.catalogOnly,'guided eligibility unchanged');
       assert(api.card(exercise).includes(`/exercise/${exercise.id}?mode=all#record`),'card keeps library context and points to setup');

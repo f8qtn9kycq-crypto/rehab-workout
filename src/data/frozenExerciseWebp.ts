@@ -7,7 +7,7 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'catalog-pull-up': '/exercise-visuals/detail/catalog-pull-up/frozen-equivalent.webp',
   'catalog-dip': '/exercise-visuals/detail/catalog-dip/frozen-equivalent.webp',
   'catalog-lat-pulldown': '/exercise-visuals/detail/catalog-lat-pulldown/frozen-equivalent.webp',
-  'catalog-leg-extension': '/exercise-visuals/detail/catalog-leg-extension/frozen-equivalent.webp',
+  'catalog-leg-extension': '/exercise-visuals/detail/catalog-leg-extension/breathing-style-v2.webp',
 };
 
 export function getFrozenExerciseWebp(id: string): string | undefined {

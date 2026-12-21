@@ -18,7 +18,7 @@ globalThis.window = {
     removeItem: (key) => { storage.delete(key) },
   },
 };
-const { FUNCTIONAL_TEST_KEY, parseAnkleDistance, getAnkleMobilityEntries, getAnkleDistanceTrend, getAnkleSideDifference, saveAnkleMobilityEntry } =
+const { ANKLE_MOBILITY_METHOD, FUNCTIONAL_TEST_KEY, getPreviousStandingEntries, parseAnkleDistance, getAnkleMobilityEntries, getAnkleDistanceTrend, getAnkleSideDifference, saveAnkleMobilityEntry } =
   await load('src/services/functionalTestStorage.ts');
 const { clearRehabLocalData, getAppStorageKeys } = await load('src/services/localStorageService.ts');
 
@@ -49,6 +49,17 @@ assert.equal(saved[0].left.symptom, 'present');
 assert.equal(getAnkleDistanceTrend(saved, 'right'), null);
 assert.deepEqual(getAnkleDistanceTrend(saved, 'left'), { previous: 4.2, latest: 4.6, change: 0.4 });
 assert.equal(storage.get('rehab.functionalOutcomes.v2'), 'unchanged');
+assert.ok(saved.every((entry) => entry.method === ANKLE_MOBILITY_METHOD), 'all new rows identify their protocol');
+const oldStanding = { measuredAt: '2026-09-22T00:00:00.000Z', left: measured(99), right: measured(99) };
+storage.set(FUNCTIONAL_TEST_KEY, JSON.stringify([oldStanding]));
+const resultMixed = saveAnkleMobilityEntry({ left: measured(7), right: measured(8) });
+assert.equal(resultMixed.length, 2);
+assert.deepEqual(getPreviousStandingEntries(getAnkleMobilityEntries()), [oldStanding]);
+assert.equal(getAnkleDistanceTrend(getAnkleMobilityEntries(), 'left'), null, 'standing and half-kneeling are not mixed');
+assert.ok(saveAnkleMobilityEntry({ left: measured(7.5), right: blank }));
+assert.deepEqual(getAnkleDistanceTrend(getAnkleMobilityEntries(), 'left'), { previous: 7, latest: 7.5, change: 0.5 });
+storage.set(FUNCTIONAL_TEST_KEY, JSON.stringify(saved));
+
 const write = window.localStorage.setItem;
 window.localStorage.setItem = () => { throw Error('quota'); };
 assert.equal(saveAnkleMobilityEntry({ left: { cm: 5, symptom: null }, right: blank }), null);

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useLocation } from 'react-router-dom';
+import { AnkleMobilityMethod, AnkleMobilityReferences } from './AnkleMobilityEducation';
 import AnkleMobilityIllustration from './AnkleMobilityIllustration';
+import { useLocation } from 'react-router-dom';
 import { ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
 import { useI18n } from '../services/i18n';
 import {
-  ANKLE_SIDES, FUNCTIONAL_TEST_KEY, getAnkleDistanceTrend, getAnkleMobilityEntries, getAnkleSideDifference,
+  ANKLE_SIDES, FUNCTIONAL_TEST_KEY, getAnkleDistanceTrend, getAnkleMobilityEntries, getAnkleSideDifference, getHalfKneelingEntries, getPreviousStandingEntries,
   parseAnkleDistance, saveAnkleMobilityEntry, type AnkleSymptom,
 } from '../services/functionalTestStorage';
 
@@ -94,6 +95,8 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
 
   const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
   const signedFormat = new Intl.NumberFormat(language, { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const currentEntries = getHalfKneelingEntries(entries);
+  const priorStanding = getPreviousStandingEntries(entries);
   const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' });
 
   function comparisonLabel(entry: (typeof entries)[number]) {
@@ -109,12 +112,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
         <h3 id="ankle-how" className="font-bold text-slate-800">{t('ankleMobility.howHeading')}</h3>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.why')}</p>
         <AnkleMobilityIllustration />
-        <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
-          {(['setup', 'touch', 'adjust', 'read'] as const).map((step) => (
-            <li key={step}>{t(`ankleMobility.guide.${step}`)}</li>
-          ))}
-        </ol>
-        <p className="text-sm font-semibold leading-6 text-slate-800">{t('ankleMobility.stop')}</p>
+        <AnkleMobilityMethod />
       </section>
       <section aria-labelledby="ankle-record" className="space-y-2">
         <h3 id="ankle-record" className="font-bold text-slate-800">{t('ankleMobility.recordHeading')}</h3>
@@ -147,15 +145,15 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
           <button type="submit" className="focus-ring min-h-11 w-full rounded-md border border-calm-700 bg-white px-3 font-bold text-calm-800">{t('ankleMobility.save')}</button>
           {feedback ? <p role={feedback === 'saved' ? 'status' : 'alert'} className="text-sm font-semibold text-slate-800">{t(`ankleMobility.${feedback}`)}</p> : null}
         </form>
-        {entries[0] ? <p id="ankle-side-comparison" className="text-sm text-slate-800">
-          <strong>{t('ankleMobility.sideHeading')} </strong>{comparisonLabel(entries[0])}
+        {currentEntries[0] ? <p id="ankle-side-comparison" className="text-sm text-slate-800">
+          <strong>{t('ankleMobility.sideHeading')} </strong>{comparisonLabel(currentEntries[0])}
         </p> : null}
       </section>
       <section aria-labelledby="ankle-trends" className="space-y-2">
         <h3 id="ankle-trends" className="font-bold text-slate-800">{t('ankleMobility.trendHeading')}</h3>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.trendHelp')}</p>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.next')}</p>
-        {entries.length > 0 ? (
+        {currentEntries.length > 0 ? (
           <div className="space-y-2 text-sm text-slate-800">
             <h4 className="font-bold">{t('ankleMobility.trends')}</h4>
             {ANKLE_SIDES.map((side) => {
@@ -167,7 +165,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
             <details className="ankle-history">
               <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 font-semibold">{t('ankleMobility.history')}</summary>
               <ol className="space-y-2">
-                {entries.slice(0, 5).map((entry, index) => (
+                {currentEntries.slice(0, 5).map((entry, index) => (
                   <li className="rounded-md bg-white p-2" key={`${entry.measuredAt}-${index}`}>
                     <time dateTime={entry.measuredAt} className="font-semibold">{dateFormat.format(new Date(entry.measuredAt))}</time>
                     {ANKLE_SIDES.map((side) => <p key={side}>
@@ -182,31 +180,24 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
           </div>
         ) : null}
       </section>
-      <details className="border-t border-calm-200">
-        <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.sources')}</summary>
-        <div className="flex flex-wrap gap-x-3">
-          {[
-            ['https://pubmed.ncbi.nlm.nih.gov/11676731/', 'source'],
-            ['https://pubmed.ncbi.nlm.nih.gov/25704110/', 'reliabilitySource'],
-            ['https://sportsmedicine.tw/content/rehab/knee-osteoarthritis/', 'taiwanCueSource'],
-            ['https://wwwq.moex.gov.tw/exam/wHandExamQandA_File.ashx?c=311&code=111020&q=1&s=22&t=Q', 'examSource'],
-            ['https://www.bodytalkether.com/posts/ankle-mobility-squat-back-pain', 'kneelingSource'],
-            ['https://www.tpta.org.tw/images/news/202603110509069EBFB2/%E7%89%A9%E7%90%86%E6%B2%BB%E7%99%8291-51%282%29-00%20%E8%AB%96%E6%96%87%E6%91%98%E8%A6%81%201.pdf#page=41', 'sprainResearchSource'],
-            ['https://www.instagram.com/p/Dg9CIFhAvaA/', 'originalCoachSource'],
-          ].map(([href, key]) => (
-            <a key={href} href={href} target="_blank" rel="noreferrer"
-              className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
-              {t(`ankleMobility.${key}`)}
-            </a>
-          ))}
-        </div>
-        <a href="https://www.youtube.com/watch?v=-pwlbTaqawA" target="_blank" rel="noopener noreferrer"
-          aria-describedby="ankle-mobility-video-note"
-          className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
-          {t('ankleMobility.videoSource')}
-        </a>
-        <p id="ankle-mobility-video-note" className="pb-2 text-sm leading-6 text-slate-700">{t('ankleMobility.videoSourceNote')}</p>
-      </details>
+      {priorStanding.length > 0 ? (
+        <details className="border-t border-calm-200">
+          <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.legacyHeading')}</summary>
+          <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.legacyNote')}</p>
+          <ol className="space-y-2">
+            {priorStanding.map((entry, index) => (
+              <li className="rounded-md bg-white p-2 text-sm text-slate-800" key={`${entry.measuredAt}-standing-${index}`}>
+                <time dateTime={entry.measuredAt} className="font-semibold">{dateFormat.format(new Date(entry.measuredAt))}</time>
+                {ANKLE_SIDES.map((side) => <p key={side}>
+                  {t(`ankleMobility.${side}`)}：{entry[side].cm === null ? t('ankleMobility.notRecorded') : `${format.format(entry[side].cm)} cm`}
+                  {entry[side].symptom ? ` · ${t('ankleMobility.symptom')}：${t(`ankleMobility.${entry[side].symptom}`)}` : ''}
+                </p>)}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      <AnkleMobilityReferences />
       <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.localOnly')}</p>
       <button type="button" onClick={() => void copyLink()} className="focus-ring min-h-11 rounded-md px-2 font-semibold text-calm-800 underline underline-offset-4">
         {t('ankleMobility.share')}

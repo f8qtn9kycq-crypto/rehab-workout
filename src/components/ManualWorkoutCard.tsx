@@ -41,8 +41,8 @@ export default function ManualWorkoutCard({ workout, discoveryEntries, matchingI
           const setEquipmentId = equipmentChoiceIds.find(id => id === set.equipmentId);
           const actualEquipment = setEquipmentId ? t(`manualWorkout.equipmentChoices.${setEquipmentId}`) : set.equipment ?? equipment;
           const prefix = [set.warmup ? t('manualWorkout.warmup') : '', actualEquipment, set.grip].filter(Boolean).join(' · ') + ' · ';
-          if (set.durationSeconds !== undefined || set.holdSeconds !== undefined) {
-            const dose = [set.reps !== undefined ? t('manualWorkout.repsValue', { value: set.reps }) : null,
+          if (exercise.repBasis === 'per-side' || set.durationSeconds !== undefined || set.holdSeconds !== undefined) {
+            const dose = [set.reps !== undefined ? t(exercise.repBasis === 'per-side' ? 'manualWorkout.repsPerSideValue' : 'manualWorkout.repsValue', { value: set.reps }) : null,
               set.durationSeconds !== undefined ? t('manualWorkout.durationValue', { value: set.durationSeconds }) : null,
               set.holdSeconds !== undefined ? t('manualWorkout.holdValue', { value: set.holdSeconds }) : null].filter(Boolean).join(' · ');
             return `${prefix}${t('manualWorkout.setNumber', { number: setIndex + 1 })} · ${dose}${set.weightKg !== undefined ? ` · ${t('manualWorkout.weightValue', { value: set.weightKg })}` : ''}`;

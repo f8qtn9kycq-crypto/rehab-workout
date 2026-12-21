@@ -1,6 +1,7 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
+import SideSquatQuickRecord from '../components/SideSquatQuickRecord';
 import { ChevronDown, Clock, MapPin } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -8,6 +9,7 @@ import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
+import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
 import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
@@ -56,15 +58,17 @@ export default function ExerciseDetailPage() {
   // Keep the original Y/T/W demonstration first.
   const supplementaryVideos = exercise.id === 'catalog-prone-ytw' ? (exercise.alternateVideos ?? []) : [];
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
+  const hasQuickRecord = exercise.id === 'catalog-side-squat';
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
     ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
+    ...(hasQuickRecord ? [['record', t('detail.recordSectionTitle')] as const] : []),
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
     ['adjustments', t('detail.sectionAdjustments')],
-    ['record', t('detail.recordingSetup')],
+    ...(!hasQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
   const showOverviewDetail = exercise.id !== 'catalog-side-squat';
@@ -128,9 +132,11 @@ export default function ExerciseDetailPage() {
               ? <ChinTuckDetailArt />
               : exercise.id === 'hip-sit-to-stand'
                 ? <SitToStandDetailArt />
-                : losslessBridge
-                  ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
-                  : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
+                : exercise.id === BENCH_PRESS_DETAIL_ART_ID && frozenWebp
+                  ? <BenchPressDetailArt defaultWebp={frozenWebp} />
+                  : losslessBridge
+                    ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
+                    : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
@@ -231,7 +237,7 @@ export default function ExerciseDetailPage() {
           {t('detail.startSession')}
         </Link>
       </section>}
-      <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />
+      {hasQuickRecord ? <SideSquatQuickRecord /> : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
     </div>
   );
 }

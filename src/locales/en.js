@@ -54,7 +54,12 @@ export default {
     "sprainResearchSource": "Fooyin University: balance after ankle sprain (research abstract)",
     "videoSource": "Physical therapist Juice: ankle mobility exercises (video)",
     "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose.",
-    "originalCoachSource": "Jimmy Yang · Original Instagram post"
+    "originalCoachSource": "Jimmy Yang · Original Instagram post",
+    "standaloneTitle": "Ankle mobility check",
+    "standaloneIntro": "Use a standing knee-to-wall test to record each ankle’s distance and symptoms. Repeat it the same way to compare over time.",
+    "startMeasuring": "Start measuring",
+    "backToRehab": "Back to Rehab",
+    "backToStart": "Back to the measurement start page"
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

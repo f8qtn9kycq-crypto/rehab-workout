@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSafetyGate } from '../hooks/useSafetyGate';
 import { useI18n } from '../services/i18n';
+import { ANKLE_MOBILITY_MEASURE_PATH } from '../utils/ankleMobilityRoutes';
 import RedFlagChecklist from './RedFlagChecklist';
 
-export default function SafetyGate() {
+export default function SafetyGate({ returnTo }: { returnTo?: typeof ANKLE_MOBILITY_MEASURE_PATH } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -19,9 +20,9 @@ export default function SafetyGate() {
     if (!hasSafetyChoice) return;
 
     const nextStatus = completeSafetyGate(selected);
-    const from = location.state && typeof location.state === 'object' && 'from' in location.state
+    const from = returnTo ?? (location.state && typeof location.state === 'object' && 'from' in location.state
       ? String(location.state.from)
-      : '/assessment';
+      : '/assessment');
     if (!nextStatus.blocked) navigate(from);
   }
 

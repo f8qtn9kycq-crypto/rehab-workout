@@ -54,7 +54,12 @@ export default {
     "sprainResearchSource": "輔英科大：腳踝扭傷後的平衡研究摘要",
     "videoSource": "啾C物理治療師：腳踝活動度（延伸影片）",
     "videoSourceNote": "影片介紹活動度練習，不是本頁量測示範，也不是本 App 的訓練劑量建議。",
-    "originalCoachSource": "楊浚泯教練｜Instagram 原貼文"
+    "originalCoachSource": "楊浚泯教練｜Instagram 原貼文",
+    "standaloneTitle": "踝關節活動度測量",
+    "standaloneIntro": "用站姿膝碰牆量左右腳踝，記下距離與症狀，下次用同一方法比較。",
+    "startMeasuring": "開始量測",
+    "backToRehab": "返回 Rehab",
+    "backToStart": "返回量測首頁"
   },
   taxonomy: {
   "strengthTitle": "肌力：依動作模式找",

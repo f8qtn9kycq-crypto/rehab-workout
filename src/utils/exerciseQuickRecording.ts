@@ -2,13 +2,15 @@ import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { draftExercise, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
 import { validManualWorkout, type ManualSet } from '../services/manualWorkoutStorage';
 
-export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press';
+export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press' | 'neck-wall-posture';
 export function isExerciseQuickRecordId(id: string): id is ExerciseQuickRecordId {
-  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press';
+  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press' || id === 'neck-wall-posture';
 }
 
 interface ExerciseQuickSet {
-  reps: number;
+  reps?: number;
+  holdSeconds?: number;
+  durationSeconds?: never;
   equipmentId?: string;
   equipment?: string;
   grip?: string;
@@ -24,8 +26,15 @@ export function buildExerciseQuickDraft(
 ): ManualWorkoutDraft | null {
   if (!isExerciseQuickRecordId(exerciseId)) return null;
   const sets: ManualSet[] = [];
-  for (const { reps, equipmentId, equipment, grip, weightKg } of rows) {
-    if (!Number.isInteger(reps) || reps < 1 || reps > 1000) return null;
+  for (const { reps, holdSeconds, durationSeconds, equipmentId, equipment, grip, weightKg } of rows) {
+    if (durationSeconds !== undefined) return null;
+    if (exerciseId === 'neck-wall-posture') {
+      if (holdSeconds === undefined || reps !== undefined || equipmentId !== undefined ||
+        equipment !== undefined || grip !== undefined || weightKg !== undefined) return null;
+      sets.push({ holdSeconds });
+      continue;
+    }
+    if (holdSeconds !== undefined || reps === undefined || !Number.isInteger(reps) || reps < 1 || reps > 1000) return null;
     if (equipmentId !== undefined && !equipmentChoiceIds.some(id => id === equipmentId)) return null;
     sets.push({ reps, equipmentId, equipment: equipment?.trim(), grip: grip?.trim(), weightKg });
   }

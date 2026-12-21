@@ -992,6 +992,7 @@ export default {
     working: "儲存中",
     error: "這筆尚未寫入歷史。請保留這頁並重試。",
     invalid: "請確認組數、次數與其他輸入。",
+    invalidHold: "請確認組數與停留時間。",
     invalidPerSide: "請確認組數、每側次數與其他輸入。",
     conflict: "這筆紀錄已在其他分頁修改，請從完整紀錄查閱。",
     sideSquatName: "側蹲",

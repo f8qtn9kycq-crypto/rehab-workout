@@ -992,6 +992,7 @@ export default {
     working: "Saving",
     error: "This record is not in your history yet. Keep this page open and retry.",
     invalid: "Check the number of sets, reps, and the other entries.",
+    invalidHold: "Check the number of sets and hold time.",
     invalidPerSide: "Check the number of sets, reps per side, and the other entries.",
     conflict: "This record changed in another tab. Open the full recording form to review it.",
     sideSquatName: "Side squat",

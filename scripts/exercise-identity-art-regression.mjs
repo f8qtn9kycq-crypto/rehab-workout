@@ -114,6 +114,8 @@ try {
     ['/exercise-visuals/movements/pec-doorway-stretch.png', '10afb0ef9064956f40bfaad292a15e6d26d1dee7468512a805684ab6521a50fb'],
     ['/exercise-visuals/detail/knee-rice-care/legacy.webp', '116056abfbc1f7a235db11d59acac6e524694c25609c935a40302cb76d35a4f8'],
     ['/exercise-visuals/movements/knee-rice-care.png', '5fe78372f0749422be8b858f9f9f42e0f9e3fd25507e745c9111e1c115cd3011'],
+    ['/exercise-visuals/detail/hip-clamshell/card-648.webp', 'd719b4dff5995d24acd431da5cec363534aca2c6699415c6148157656bc92a55'],
+    ['/exercise-visuals/detail/hip-clamshell/breath-style.webp', '17a0360f4e5c3b722c098e19dfad06276a64a42dd5f75511fca7e62c2bbaea16'],
     ['/exercise-visuals/detail/hip-clamshell/legacy.webp', 'bfbf05c7f26dc61c53698325ff664dae0cc41cf7dd494f0c082c46c65f516bee'],
     ['/exercise-visuals/movements/hip-clamshell.png', 'c968a6dc781f2374cfb39dcf3236441c8a022db0182e1a512b730525588b1884'],
     ['/exercise-visuals/detail/shoulder-neck-thoracic-extension-chair/legacy.webp', '22a5df34566ac004218e680f0224259aa44d56a18c7423bbe5e21c9858732a7d'],
@@ -200,12 +202,13 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
       const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-wall-squat', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'knee-calf-raise', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
-        ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
+        ? '/exercise-visuals/detail/' + exercise.id + (exercise.id === 'hip-clamshell' ? '/breath-style.webp' : '/legacy.webp') : null;
       const approvedFrames = exercise.id === 'hip-sit-to-stand'
         ? ['sit.webp', 'stand.webp'].map(name => '/exercise-visuals/detail/hip-sit-to-stand/' + name)
         : exercise.id === 'shoulder-neck-chin-tuck' ? [chinStart, '/exercise-visuals/detail/shoulder-neck-chin-tuck/chin-retract.webp'] : null;
+      const captionedCatalogWebp = exercise.id === 'hip-clamshell' ? '/exercise-visuals/detail/hip-clamshell/card-648.webp' : captionedWebp;
       const ytwCatalog = exercise.id === 'catalog-prone-ytw' ? [ytwFolder + 'y.webp'] : null;
-      assert.deepEqual(images, ytwCatalog ?? approvedFrames ?? (losslessBridge ? [losslessBridge] : captionedWebp ? [captionedWebp] : source ? [source] : []), `exact catalog art for ${exercise.id}, ${language}`);
+      assert.deepEqual(images, ytwCatalog ?? approvedFrames ?? (losslessBridge ? [losslessBridge] : captionedCatalogWebp ? [captionedCatalogWebp] : source ? [source] : []), `exact catalog art for ${exercise.id}, ${language}`);
       assert.equal(browse.includes('data-catalog-webp'), approvedFrames !== null || losslessBridge !== null || ytwCatalog !== null);
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
@@ -247,6 +250,13 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(detail.includes('data-caption-webp="detail"'), captionedWebp !== null);
       assert(!card.includes('data-caption-webp'), 'other card routes never opt into captioned WebP');
       if (captionedWebp) {
+        if (exercise.id === 'hip-clamshell') {
+          assert(!browse.includes(captionedWebp), 'clamshell catalog must not preload the detail master');
+          assert(!detail.includes(captionedCatalogWebp), 'clamshell detail must not preload the card derivative');
+          assert(!browse.includes('/hip-clamshell/legacy.webp') && !detail.includes('/hip-clamshell/legacy.webp'), 'clamshell original image is error-only, not initial markup');
+          const search = app.renderLibrarySearchCard(exercise);
+          assert(search.includes(captionedCatalogWebp) && !search.includes(captionedWebp), 'clamshell search uses only its card derivative');
+        }
         const labels = captionLabels[exercise.id][language];
         for (const markup of [card, browse, detail]) {
           let previous = -1;

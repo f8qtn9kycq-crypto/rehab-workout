@@ -25,11 +25,11 @@ export function hasWorkoutMovementArt(id: string | undefined): id is string {
 
 type WebpArt = { src: string; surface: 'catalog' | 'detail' };
 
-function WebpMovementImage({ src, surface, loading }: WebpArt & { loading: 'eager' | 'lazy' }) {
-  const [failed, setFailed] = useState(false);
+function WebpMovementImage({ src, fallbackSrc, surface, loading }: WebpArt & { fallbackSrc?: string; loading: 'eager' | 'lazy' }) {
+  const [attempt, setAttempt] = useState<'primary' | 'original' | 'unavailable'>('primary');
   const { t } = useI18n();
 
-  if (failed) {
+  if (attempt === 'unavailable') {
     return (
       <span data-caption-webp-fallback={surface} className="flex aspect-[40/23] w-full flex-col items-center justify-center bg-white px-2 text-center text-sm text-slate-600">
         <span role="status">{t(surface === 'detail' ? 'movementArt.detailImageUnavailable' : 'movementArt.catalogImageUnavailable')}</span>
@@ -38,10 +38,13 @@ function WebpMovementImage({ src, surface, loading }: WebpArt & { loading: 'eage
     );
   }
 
+  const showingOriginal = attempt === 'original';
+  const imageSrc = showingOriginal ? fallbackSrc : src;
   return (
     <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
-      <img src={src} alt="" width={320} height={184} loading={loading} decoding="async"
-        className="h-full w-full object-contain" onError={() => setFailed(true)} />
+      <img key={imageSrc} src={imageSrc} alt="" width={320} height={184} loading={loading} decoding="async"
+        className="h-full w-full object-contain"
+        onError={() => setAttempt(!showingOriginal && fallbackSrc && fallbackSrc !== src ? 'original' : 'unavailable')} />
     </span>
   );
 }
@@ -88,8 +91,11 @@ export default function WorkoutMovementArt({ id, loading = 'lazy', webp, frozenW
   const art = getMovementArt(id);
   if (!art) return null;
 
+  // Clamshell's previous library/search/detail image is the first error fallback.
+  const clamshellFallback = id === 'hip-clamshell' ? '/exercise-visuals/detail/hip-clamshell/legacy.webp' : undefined;
+
   return <span className="block w-full" data-caption-webp={webp?.surface}>
-    {frozenWebp ? <FrozenMovementPicture key={id} art={art} {...frozenWebp} loading={loading} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    {frozenWebp ? <FrozenMovementPicture key={id} art={art} {...frozenWebp} loading={loading} /> : webp ? <WebpMovementImage key={webp.src} {...webp} fallbackSrc={clamshellFallback} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <img
         src={art.src}
         alt=""

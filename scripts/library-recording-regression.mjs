@@ -40,13 +40,22 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';
+      const shoulderPress = exercise.id === 'catalog-shoulder-press';
       const sideSquat = exercise.id === 'catalog-side-squat';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || sideSquat, 'only the two approved exercises have same-page save');
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat, 'only the three scoped exercises have same-page save');
       if (pullUp) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
         assert(recordMarkup.includes('/logs/new?exercise=catalog-pull-up&amp;equipment=bodyweight'), 'full-form link retains original default equipment');
         assert(!recordMarkup.includes('value="3"'), 'reference reps are never prefilled');
+      }
+      if (shoulderPress) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-shoulder-press&amp;equipment=barbell'), 'original barbell default stays on full-form link');
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
+        assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
+        if (language === 'zh-TW') assert(recordMarkup.includes('填寫這次實際完成的槓鈴肩推。'), 'accurate same-page context');
       }
       if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
       for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);

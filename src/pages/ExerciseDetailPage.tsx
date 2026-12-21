@@ -61,7 +61,7 @@ export default function ExerciseDetailPage() {
   const supplementaryVideos = exercise.id === 'catalog-prone-ytw' ? (exercise.alternateVideos ?? []) : [];
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const quickRecordId = isExerciseQuickRecordId(exercise.id) ? exercise.id : null;
-  const requiredRecordingEquipment = quickRecordId === 'catalog-pull-up' ? getRequiredEquipment(exercise) : [];
+  const requiredRecordingEquipment = quickRecordId && quickRecordId !== 'catalog-side-squat' ? getRequiredEquipment(exercise) : [];
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],

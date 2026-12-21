@@ -17,7 +17,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
   const { t } = useI18n();
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
-  const headingId = perSide ? 'side-squat-record-heading' : 'pull-up-record-heading';
+  const headingId = `${exerciseId.slice('catalog-'.length)}-record-heading`;
   const repsLabel = copy(perSide ? 'repsPerSide' : 'reps');
   const invalid = copy(perSide ? 'invalidPerSide' : 'invalid');
   const [sets, setSets] = useState('1');
@@ -40,7 +40,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
   return (
     <section id="record" aria-labelledby={headingId} className="card scroll-mt-60 space-y-3 p-4">
       <h2 id={headingId} className="text-xl font-bold text-ink">{copy('title')}</h2>
-      <p className="text-sm text-slate-600">{copy(perSide ? 'sideSquatHint' : 'hint')}</p>
+      <p className="text-sm text-slate-600">{perSide ? copy('sideSquatHint') : copy('hint', { exercise: title })}</p>
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault();
         if (pending.current || saved) return;

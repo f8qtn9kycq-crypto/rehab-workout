@@ -974,7 +974,7 @@ export default {
   },
   exerciseQuickRecord: {
     title: "紀錄",
-    hint: "填寫這次實際完成的引體向上。",
+    hint: "填寫這次實際完成的{exercise}。",
     sideSquatHint: "填寫這次實際完成的側蹲。",
     sets: "組數",
     reps: "次數",

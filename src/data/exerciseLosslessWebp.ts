@@ -1,8 +1,6 @@
 // Exact-pixel format bridges, not new phase artwork. Use only in the library
 // and detail surfaces; the shared movement-art registry keeps the original PNGs.
 const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
-  'catalog-worlds-greatest-stretch': '/exercise-visuals/detail/catalog-worlds-greatest-stretch/legacy.webp',
-  'catalog-rear-foot-elevated-split-squat': '/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp',
   'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/legacy.webp',
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
   'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',
@@ -12,7 +10,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/legacy.webp',
   'ankle-single-leg-stand': '/exercise-visuals/detail/ankle-single-leg-stand/legacy.webp',
   'glute-bridge': '/exercise-visuals/detail/glute-bridge/legacy.webp',
-  'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/legacy.webp',
   'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/legacy.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/legacy.webp',
   'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp',

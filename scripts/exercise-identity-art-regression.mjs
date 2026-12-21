@@ -37,9 +37,9 @@ try {
   assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
   const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   const approvedAnkleArt = {"ankle-circles":"/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp","ankle-alphabet":"/exercise-visuals/detail/ankle-alphabet/breathing-style-v2.webp","ankle-calf-raise":"/exercise-visuals/detail/ankle-calf-raise/breathing-style-v2.webp"};
-  assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-circles'])).digest('hex'), '311f47f2797e973c6715e4296899f5bbf3872209b0f61f095d3c7f65491a5f6a');
-  assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-alphabet'])).digest('hex'), '33ce4e8dc5fad9a0d10bdf117c1dfadec2406b7f76e79cd21fa8aa5a49994e3e');
-  assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-calf-raise'])).digest('hex'), '8322ea1061fcaab890438f4b0def58b4b05c6ee5075619feb1cfd364bb0740a4');
+  assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-circles'])).digest('hex'), '029c0fef1a2f014a70098481ab6d62429aafcc45345276bd772d80d1b5176146');
+  assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-alphabet'])).digest('hex'), 'a7a27421aa9efe3fd91f51903a6bbe68704c651a0eca5534444b0231f0d231b1');
+  assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-calf-raise'])).digest('hex'), '69d61dc68e43d315e5828a9714b383256ae64698fde7185890dee4d54ec43bf9');
   const frozenDisplaySrc = id => Object.hasOwn(approvedAnkleArt, id) ? approvedAnkleArt[id] : id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
   assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {

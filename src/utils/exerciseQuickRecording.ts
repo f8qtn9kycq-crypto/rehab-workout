@@ -1,0 +1,37 @@
+import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
+import { draftExercise, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
+import { validManualWorkout, type ManualSet } from '../services/manualWorkoutStorage';
+
+export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up';
+export function isExerciseQuickRecordId(id: string): id is ExerciseQuickRecordId {
+  return id === 'catalog-side-squat' || id === 'catalog-pull-up';
+}
+
+interface ExerciseQuickSet {
+  reps: number;
+  equipmentId?: string;
+  equipment?: string;
+  grip?: string;
+  weightKg?: number;
+}
+
+/** Prepare one explicitly completed record; no storage access or implied dose. */
+export function buildExerciseQuickDraft(
+  identity: Pick<ManualWorkoutDraft, 'id' | 'date' | 'createdAt'>,
+  exerciseId: ExerciseQuickRecordId,
+  title: string,
+  rows: readonly ExerciseQuickSet[],
+): ManualWorkoutDraft | null {
+  if (!isExerciseQuickRecordId(exerciseId)) return null;
+  const sets: ManualSet[] = [];
+  for (const { reps, equipmentId, equipment, grip, weightKg } of rows) {
+    if (!Number.isInteger(reps) || reps < 1 || reps > 1000) return null;
+    if (equipmentId !== undefined && !equipmentChoiceIds.some(id => id === equipmentId)) return null;
+    sets.push({ reps, equipmentId, equipment: equipment?.trim(), grip: grip?.trim(), weightKg });
+  }
+  const exercise = { exerciseId, name: title.trim(), equipment: '', sets,
+    ...(exerciseId === 'catalog-side-squat' ? { repBasis: 'per-side' as const } : {}) };
+  if (!validManualWorkout({ ...identity, exercises: [exercise] })) return null;
+  const draft = draftExercise(exercise);
+  return { ...identity, revision: 0, cyclingConfirmed: false, exercises: [{ ...draft, sets: draft.sets.map(set => ({ ...set, completed: true })) }] };
+}

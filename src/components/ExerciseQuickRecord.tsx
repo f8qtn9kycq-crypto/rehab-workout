@@ -17,11 +17,13 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
   const { t } = useI18n();
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
-  const headingId = `${exerciseId.slice('catalog-'.length)}-record-heading`;
+  const isHold = exerciseId === 'neck-wall-posture';
+  const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;
   const repsLabel = copy(perSide ? 'repsPerSide' : 'reps');
-  const invalid = copy(perSide ? 'invalidPerSide' : 'invalid');
+  const doseLabel = isHold ? t('manualWorkout.holdSeconds') : repsLabel;
+  const invalid = copy(isHold ? 'invalidHold' : perSide ? 'invalidPerSide' : 'invalid');
   const [sets, setSets] = useState('1');
-  const [reps, setReps] = useState('');
+  const [dose, setDose] = useState('');
   const [details, setDetails] = useState<Record<number, Details>>({});
   const [saved, setSaved] = useState('');
   const [recoverable, setRecoverable] = useState('');
@@ -51,7 +53,8 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
         const submittedDetails = advancedPanel.current?.open ? details : {};
         const draft = buildExerciseQuickDraft(identity, exerciseId, perSide ? copy('sideSquatName') : title, Array.from({ length: count }, (_, i) => {
           const row = submittedDetails[i] ?? {};
-          return { reps: Number(row.reps || reps), equipmentId: row.equipment || undefined,
+          if (isHold) return { holdSeconds: Number(dose) };
+          return { reps: Number(row.reps || dose), equipmentId: row.equipment || undefined,
             equipment: row.equipment ? t(`manualWorkout.equipmentChoices.${row.equipment}`) : undefined,
             grip: row.grip || undefined, weightKg: row.weight ? Number(row.weight) : undefined };
         }));
@@ -81,7 +84,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
           setSaving(false);
         }
       }} onReset={() => {
-        draftRef.current = null; setSets('1'); setReps(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
+        draftRef.current = null; setSets('1'); setDose(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
       }}>
         <fieldset disabled={saving || Boolean(saved)} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
@@ -94,16 +97,16 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
               setError('');
             }} />
           </label>
-          <label className="min-w-0 space-y-1 text-sm font-semibold">{repsLabel}
-            <input className={control} required type="number" inputMode="numeric" min="1" max="1000" value={reps} onChange={e => { setReps(e.target.value); setError(''); }} />
+          <label className="min-w-0 space-y-1 text-sm font-semibold">{doseLabel}
+            <input className={control} required type="number" inputMode="numeric" min="1" max={isHold ? 86400 : 1000} step="1" value={dose} onChange={e => { setDose(e.target.value); setError(''); }} />
           </label>
         </div>
-        <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
+        {!isHold && <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
           <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy('advanced')}</summary>
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} disabled={!advanced} className="my-3 grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3">
               <legend className="px-1 text-sm font-semibold">{copy('eachSet', { n: String(i + 1) })}</legend>
-              <label className="min-w-0 space-y-1 text-sm">{repsLabel}<input className={control} type="number" inputMode="numeric" min="1" max="1000" value={details[i]?.reps ?? ''} placeholder={reps} onChange={e => update(i, 'reps', e.target.value)} /></label>
+              <label className="min-w-0 space-y-1 text-sm">{repsLabel}<input className={control} type="number" inputMode="numeric" min="1" max="1000" value={details[i]?.reps ?? ''} placeholder={dose} onChange={e => update(i, 'reps', e.target.value)} /></label>
               <label className="min-w-0 space-y-1 text-sm">{copy('weight')}<input className={control} type="number" inputMode="decimal" min="0" max="1000" step="any" value={details[i]?.weight ?? ''} onChange={e => update(i, 'weight', e.target.value)} /></label>
               <label className="min-w-0 space-y-1 text-sm">{copy('equipment')}<select className={control} value={details[i]?.equipment ?? ''} onChange={e => update(i, 'equipment', e.target.value)}>
                 <option value="">{copy('unspecified')}</option>
@@ -112,7 +115,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
               <label className="min-w-0 space-y-1 text-sm">{copy('grip')}<input className={control} maxLength={40} value={details[i]?.grip ?? ''} onChange={e => update(i, 'grip', e.target.value)} /></label>
             </fieldset>
           ))}
-        </details>
+        </details>}
         </fieldset>
         {!saved && <button type="submit" disabled={saving} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg bg-calm-700 px-4 font-bold text-white">{saving ? copy('working') : copy('save')}</button>}
         <div role="status" className="text-sm font-semibold text-calm-800">{saved && copy('saved')}</div>

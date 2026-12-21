@@ -62,16 +62,17 @@ export default function ExerciseDetailPage() {
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
   const quickRecordId = isExerciseQuickRecordId(exercise.id) ? exercise.id : null;
   const requiredRecordingEquipment = quickRecordId && quickRecordId !== 'catalog-side-squat' ? getRequiredEquipment(exercise) : [];
+  const primaryQuickRecord = quickRecordId !== null && quickRecordId !== 'neck-wall-posture';
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
     ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
-    ...(quickRecordId ? [['record', t('detail.recordSectionTitle')] as const] : []),
+    ...(primaryQuickRecord ? [['record', t('detail.recordSectionTitle')] as const] : []),
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
     ['adjustments', t('detail.sectionAdjustments')],
-    ...(!quickRecordId ? [['record', t('detail.recordingSetup')] as const] : []),
+    ...(!primaryQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
   const showOverviewDetail = exercise.id !== 'catalog-side-squat';

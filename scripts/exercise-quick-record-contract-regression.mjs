@@ -103,11 +103,39 @@ try {
   assert.equal(weightedExercise.sets[2].weightKg, 12.5);
   assert.equal(weightedExercise.sets[2].equipmentId, 'barbell');
   assert.equal(weightedExercise.sets[2].grip, 'overhand');
+  const holdIdentity = { id: 'synthetic-static-hold', date, createdAt };
+  const hold = rows => buildExerciseQuickDraft(holdIdentity, 'neck-wall-posture', '貼牆站立姿勢矯正', rows);
+  for (const rows of [[], [{}], [{ reps: 4 }], [{ durationSeconds: 4 }], [{ holdSeconds: 4, reps: 1 }],
+    [{ holdSeconds: 4, weightKg: 2.5 }, { holdSeconds: 4, durationSeconds: 4 }], ...[0, -1, 1.5, 86401, NaN, Infinity].map(holdSeconds => [{ holdSeconds }])]) {
+    assert.equal(hold(rows), null, 'missing, out-of-range, fractional and alternate dose modes are rejected');
+  }
+  assert.equal(pullUp([{ holdSeconds: 4 }]), null);
+  assert(hold([{ holdSeconds: 1 }, { holdSeconds: 86400 }]), 'existing inclusive integer limits');
+  const beforeHold = store.get(key);
+  const heldDraft = hold([{ holdSeconds: 13 }, { holdSeconds: 13 }]);
+  assert(heldDraft);
+  assert.equal(store.get(key), beforeHold);
+  assert.equal(heldDraft.exercises[0].doseMode, 'holdSeconds');
+  fail = key;
+  assert.equal(await api.persistManualDraft(heldDraft), 'write-failed');
+  assert.equal(store.get(key), beforeHold, 'quota failure never changes existing record bytes');
+  const recoveredHold = api.readManualDrafts().drafts.find(d => d.id === holdIdentity.id);
+  assert.equal(recoveredHold.exercises[0].doseMode, 'holdSeconds');
+  assert.deepEqual(recoveredHold.exercises[0].sets.map(set => set.holdSeconds), [13, 13]);
+  fail = undefined;
+  assert.deepEqual(await Promise.all([api.persistManualDraft(heldDraft), api.persistManualDraft(heldDraft)]), ['ok', 'ok']);
+  const [holdRecord, ...unchangedOnHoldSave] = JSON.parse(store.get(key));
+  assert.equal(holdRecord.id, holdIdentity.id);
+  assert.deepEqual(unchangedOnHoldSave, JSON.parse(beforeHold));
+  const heldExercise = holdRecord.exercises[0];
+  assert.equal(heldExercise.exerciseId, 'neck-wall-posture');
+  assert.equal(Object.hasOwn(heldExercise, 'repBasis'), false);
+  assert.deepEqual(heldExercise.sets, [{ holdSeconds: 13, equipment: '' }, { holdSeconds: 13, equipment: '' }]);
   const stableDrafts = store.get(api.MANUAL_DRAFT_KEY);
   store.set(key, '{unknown:broken');
   assert.equal(await api.persistManualDraft(pullUpDraft), 'corrupt');
   assert.equal(store.get(key), '{unknown:broken');
   assert.equal(store.get(api.MANUAL_DRAFT_KEY), stableDrafts);
   assert(calls.every(lockName => lockName === 'rehab.manualWorkout.write'));
-  console.log('Quick record contract passed: pull-up and shoulder press total reps, weighted blank/zero/decimal, side squat per-side unchanged, shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
+  console.log('Quick record contract passed: pull-up and shoulder press total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
 } finally { rmSync(temp, { recursive: true, force: true }); }

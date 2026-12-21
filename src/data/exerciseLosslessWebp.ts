@@ -11,7 +11,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/legacy.webp',
   'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/legacy.webp',
   'ankle-single-leg-stand': '/exercise-visuals/detail/ankle-single-leg-stand/legacy.webp',
-  'glute-bridge': '/exercise-visuals/detail/glute-bridge/legacy.webp',
   'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/legacy.webp',
   'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/legacy.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/legacy.webp',

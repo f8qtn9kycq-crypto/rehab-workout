@@ -59,7 +59,22 @@ export default {
     "originalCoachSource": "Jimmy Yang · Original Instagram post",
     "legacyHeading": "Earlier standing measurements",
     "legacyNote": "These measurements used the previous standing test and are kept for reference. They are not compared with the new half-kneeling results.",
-    "validity": "Record a distance only if your front knee touches, your front foot is flat, and your rear knee stays down. Leave an incomplete measurement blank, not zero."
+    "validity": "Record a distance only if your front knee touches, your front foot is flat, and your rear knee stays down. Leave an incomplete measurement blank, not zero.",
+    "standaloneTitle": "Ankle mobility check",
+    "standaloneIntro": "Use a half-kneeling knee-to-wall test to record each ankle’s distance and symptoms. Repeat it the same way to see what changes.",
+    "startMeasuring": "Start the check",
+    "backToRehab": "Back to Rehab",
+    "backToStart": "Back to the measurement start page",
+    "landingKicker": "Functional self-check",
+    "whyMeasuring": "Why check?",
+    "landingMethod": "How to test and record",
+    "landingWhy": "How does this relate to squatting?",
+    "landingNext": "What to do next",
+    "landingReferences": "Video and references",
+    "validTitle": "Valid: record the distance",
+    "adjustTitle": "Adjust or skip",
+    "adjustOutcome": "Move closer if your knee misses the wall or your heel lifts. Stop if pain increases or you cannot keep your balance.",
+    "squatMechanism": "As you lower into a squat, your shin moves forward over a planted foot. Ankle mobility is one factor; this check helps you track your own changes, not identify why your squat is limited."
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

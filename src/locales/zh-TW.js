@@ -59,7 +59,22 @@ export default {
     "originalCoachSource": "楊浚泯教練｜Instagram 原貼文",
     "legacyHeading": "先前站姿紀錄",
     "legacyNote": "這些紀錄來自先前的站姿量測，只供回看，不與新的半跪結果比較。",
-    "validity": "只有前膝碰牆、前腳全掌貼地、後膝著地才記距離。未完成可跳過，不要記 0。"
+    "validity": "只有前膝碰牆、前腳全掌貼地、後膝著地才記距離。未完成可跳過，不要記 0。",
+    "standaloneTitle": "踝關節活動度測量",
+    "standaloneIntro": "用半跪膝碰牆，記下左右腳踝距離與症狀。下次用同一方法量，就能看自己的變化。",
+    "startMeasuring": "開始檢測",
+    "backToRehab": "返回 Rehab",
+    "backToStart": "返回量測首頁",
+    "landingKicker": "功能性自我評估",
+    "whyMeasuring": "為什麼要測？",
+    "landingMethod": "怎麼檢測與記錄",
+    "landingWhy": "為什麼與深蹲相關？",
+    "landingNext": "測完下一步",
+    "landingReferences": "延伸影片與來源",
+    "validTitle": "有效，可記距離",
+    "adjustTitle": "調整，或跳過",
+    "adjustOutcome": "膝蓋碰不到牆或腳跟抬起，就移近再試；疼痛加劇或無法維持平衡就停止。",
+    "squatMechanism": "深蹲下降時，腳掌踩穩，小腿會向前移動。踝關節活動度是影響深蹲的因素之一；這項測量用來追蹤自己的變化，不能判定深蹲受限的原因。"
   },
   taxonomy: {
   "strengthTitle": "肌力：依動作模式找",

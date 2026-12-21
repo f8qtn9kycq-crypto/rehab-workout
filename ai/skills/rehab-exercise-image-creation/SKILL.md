@@ -23,6 +23,8 @@ Before editing an asset, inspect:
 
 Read [references/visual-contract.md](references/visual-contract.md) before generating, editing, reviewing, or accepting an illustration.
 
+Select the approved style profile before opening an image editor. The legacy frozen-sheet defaults below are for legacy registry artwork. For a new exercise explicitly assigned the muted Breathing style, follow [the Breathing paired-art protocol](references/breathing-paired-art.md) for source assets, frame geometry and evidence. Do not silently migrate existing registry art or apply the two profiles at once.
+
 Use `docs/visual-qa/approved-style-baseline.json` as the frozen visual reference: the original eight quick images, their catalog mappings, source sheet and SHA-256 values. Preserve these images and mappings. Treat the user's approval as style approval only; review movement semantics separately. Never remove a mapping or use a text-only fallback to resolve a content discrepancy. Record that discrepancy for content review while preserving the requested images.
 
 ## Choose the lowest-drift source

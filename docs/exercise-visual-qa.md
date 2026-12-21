@@ -2,6 +2,10 @@
 
 Apply this contract to added or edited movement illustrations and to changes in their exercise-ID mappings. It supplements `REVIEW.md`; it does not replace the repo risk tiers, required AI reviews, or safety rules.
 
+## Choose the documented style profile
+
+Apply the four evidence gates below to every changed asset. For the legacy frozen-sheet profile, use the eight unchanged controls and the 320×184 monochrome framing below. For art explicitly assigned the [Breathing paired-art profile](../ai/skills/rehab-exercise-image-creation/references/breathing-paired-art.md), substitute the approved Breathing style anchors and documented runtime framing **for the visual comparison only**; keep the legacy frozen-source integrity check, and keep source-based motion, safety depiction, measured mobile rendering and required independent review unchanged. If a comparable approved control is unavailable, say so rather than claiming a blind trial or changing the existing baseline.
+
 ## Reference and scope
 
 Before reviewing, read the root workflow contract, `docs/safety-rules.md`, the relevant exercise entry, and `ai/skills/rehab-exercise-image-creation/references/visual-contract.md`.

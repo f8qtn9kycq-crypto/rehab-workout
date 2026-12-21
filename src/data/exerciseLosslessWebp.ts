@@ -19,7 +19,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-flexion': '/exercise-visuals/detail/shoulder-flexion/legacy.webp',
   'hip-abduction': '/exercise-visuals/detail/hip-abduction/legacy.webp',
   'shoulder-external-rotation-band': '/exercise-visuals/detail/shoulder-external-rotation-band/legacy.webp',
-  'shoulder-standing-arm-swings': '/exercise-visuals/detail/shoulder-standing-arm-swings/legacy.webp',
   'shoulder-internal-rotation-band': '/exercise-visuals/detail/shoulder-internal-rotation-band/legacy.webp',
 };
 

@@ -1,10 +1,12 @@
 export default {
   "ankleMobility": {
-    "illustrationAlt": "Side view of the same person facing a wall. On the left, the starting pose. On the right, the front knee touches the wall, with the front heel on the floor.",
-    "illustrationCaption": "Left: setup. Right: touch the wall with your knee and measure from your front big toe to the wall along the floor.",
+    "illustrationAlt": "Side view of the same person half-kneeling toward a wall. In both panels, the rear knee is down and the entire front foot is flat. The front knee is away from the wall on the left and touching it gently on the right.",
+    "illustrationCaption": "Left: half-kneeling setup. Right: gently touch the front knee to the wall. Measure from the tip of the front big toe to the wall along the floor.",
+    "backKneeLabel": "Back knee down",
+    "frontHeelLabel": "Front heel flat",
     "source": "Weight-bearing lunge measurement method",
     "title": "Ankle mobility (optional)",
-    "stop": "Stop if pain increases or you feel unsteady. Do not push into pinching at the front of your ankle.",
+    "stop": "Stop if pain increases, you feel pinching at the front of your ankle, or you feel unsteady. Skip it if kneeling is uncomfortable; do not switch positions for a comparison.",
     "left": "Left foot",
     "right": "Right foot",
     "distance": "Distance (cm)",
@@ -28,12 +30,12 @@ export default {
     "howHeading": "1. How to measure",
     "recordHeading": "2. Record your results",
     "trendHeading": "3. Read the change",
-    "why": "Ankle mobility can affect squatting, but this standing wall test cannot tell you why your squat is limited.",
+    "why": "Ankle mobility may affect squatting, but this half-kneeling test cannot tell you why your squat is limited.",
     "guide": {
-      "setup": "Place a ruler or tape measure flat on the floor at a right angle to the wall. Face the wall with your front big toe pointing toward it and your other foot behind you. Use the wall for balance if needed.",
-      "touch": "Keep your front heel down. Gently touch your knee to the wall, in line with your second toe.",
-      "adjust": "If your knee cannot reach or your heel lifts, move your foot closer and try again. If you can touch the wall steadily, move back a little and retest. Do not force it.",
-      "read": "Record the farthest comfortable distance that lets your knee touch and your heel stay down. Measure along the floor from the tip of your front big toe to the wall, in centimeters."
+      "setup": "Lay a ruler or tape measure on the floor at a right angle to the wall. Half-kneel facing the wall with your rear knee on the floor and your front foot flat, big toe pointing toward the wall. Use the wall for balance if needed.",
+      "touch": "Keep your rear knee down and your front heel flat. Gently touch your front knee to the wall, in line with your second toe.",
+      "adjust": "If your knee cannot reach or your front heel lifts, move your front foot closer and try again. If you can touch steadily, move back a little and retest without forcing it.",
+      "read": "Record the farthest comfortable distance at which your knee touches, your front foot stays flat, and your rear knee stays down. Measure along the floor from the tip of your front big toe to the wall, in centimeters."
     },
     "skipHelp": "Use the same setup on both sides. You can record just one side. Leave unmeasured values blank instead of entering 0.",
     "symptomHelp": "Stop measuring if pain increases or you feel unsteady. You can record symptoms without a distance.",
@@ -44,7 +46,7 @@ export default {
       "left": "Left foot: {amount} cm farther.",
       "right": "Right foot: {amount} cm farther."
     },
-    "trendHelp": "Use the same footwear, floor, and method when you retest. Compare each side only with its own prior measurements. Small changes may reflect measurement variation, not what is normal or abnormal.",
+    "trendHelp": "Retest with the same half-kneeling position, footwear, floor, and method. Compare each side with its own prior measurements. Small changes may be measurement variation; they do not define what is normal.",
     "next": "If you could not complete a measurement, you can try again another time. If pain persists or keeps returning, consider an assessment by a doctor or physical therapist.",
     "sources": "References",
     "reliabilitySource": "Review of measurement reliability",
@@ -54,7 +56,10 @@ export default {
     "sprainResearchSource": "Fooyin University: balance after ankle sprain (research abstract)",
     "videoSource": "Physical therapist Juice: ankle mobility exercises (video)",
     "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose.",
-    "originalCoachSource": "Jimmy Yang · Original Instagram post"
+    "originalCoachSource": "Jimmy Yang · Original Instagram post",
+    "legacyHeading": "Earlier standing measurements",
+    "legacyNote": "These measurements used the previous standing test and are kept for reference. They are not compared with the new half-kneeling results.",
+    "validity": "Record a distance only if your front knee touches, your front foot is flat, and your rear knee stays down. Leave an incomplete measurement blank, not zero."
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

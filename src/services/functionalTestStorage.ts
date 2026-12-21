@@ -1,13 +1,14 @@
 import { safeSetItem } from './localStorageService';
 
 export const FUNCTIONAL_TEST_KEY = 'rehab.functionalTests.v1';
+export const ANKLE_MOBILITY_METHOD = 'half-kneeling';
 export const ANKLE_SIDES = ['left', 'right'] as const;
 
 type Side = typeof ANKLE_SIDES[number];
 export type AnkleSymptom = 'none' | 'present';
 type SideResult = { cm: number | null; symptom: AnkleSymptom | null };
 export type AnkleMobilityResult = Record<Side, SideResult>;
-export type AnkleMobilityEntry = AnkleMobilityResult & { measuredAt: string };
+export type AnkleMobilityEntry = AnkleMobilityResult & { measuredAt: string; method?: typeof ANKLE_MOBILITY_METHOD };
 
 export function parseAnkleDistance(raw: string): number | null {
   const token = raw.trim().replace(',', '.');
@@ -33,6 +34,7 @@ function hasResult(result: AnkleMobilityResult): boolean {
 function isEntry(value: unknown): value is AnkleMobilityEntry {
   return !!value && typeof value === 'object' && 'measuredAt' in value
     && typeof value.measuredAt === 'string' && Number.isFinite(Date.parse(value.measuredAt))
+    && (!('method' in value) || value.method === ANKLE_MOBILITY_METHOD)
     && 'left' in value && isSide(value.left) && 'right' in value && isSide(value.right)
     && hasResult({ left: value.left, right: value.right });
 }
@@ -56,12 +58,21 @@ export function saveAnkleMobilityEntry(result: AnkleMobilityResult): AnkleMobili
   if (!isSide(result.left) || !isSide(result.right) || !hasResult(result)) return null;
   const entries = readEntries();
   if (entries === null) return null;
-  const next = [{ ...result, measuredAt: new Date().toISOString() }, ...entries];
+  const next: AnkleMobilityEntry[] = [{ ...result, method: ANKLE_MOBILITY_METHOD, measuredAt: new Date().toISOString() }, ...entries];
   return safeSetItem(FUNCTIONAL_TEST_KEY, JSON.stringify(next)) ? next : null;
 }
 
+export function getHalfKneelingEntries(entries: AnkleMobilityEntry[]): AnkleMobilityEntry[] {
+  return entries.filter((entry) => entry.method === ANKLE_MOBILITY_METHOD);
+}
+
+export function getPreviousStandingEntries(entries: AnkleMobilityEntry[]): AnkleMobilityEntry[] {
+  // The retired preview recorded standing measurements without a method field.
+  return entries.filter((entry) => entry.method === undefined);
+}
+
 export function getAnkleDistanceTrend(entries: AnkleMobilityEntry[], side: Side) {
-  const [latest, previous] = [...entries]
+  const [latest, previous] = getHalfKneelingEntries(entries)
     .sort((a, b) => Date.parse(b.measuredAt) - Date.parse(a.measuredAt))
     .map((entry) => entry[side].cm)
     .filter((cm): cm is number => cm !== null);

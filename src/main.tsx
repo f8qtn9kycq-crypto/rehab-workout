@@ -6,7 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './components/AppShell';
 import SafetyRouteGuard from './components/SafetyRouteGuard';
 import AssessmentPage from './pages/AssessmentPage';
-import { AnkleMobilityLanding, AnkleMobilityMeasure, AnkleMobilitySafety, AnkleMobilityShell } from './pages/AnkleMobilityPage';
+import { AnkleMobilityLanding, AnkleMobilityLegacyEntry, AnkleMobilityShell } from './pages/AnkleMobilityPage';
 import { ANKLE_MOBILITY_MEASURE_PATH, ANKLE_MOBILITY_PATH, ANKLE_MOBILITY_SAFETY_PATH } from './utils/ankleMobilityRoutes';
 import EducationPage from './pages/EducationPage';
 import ExerciseDetailPage from './pages/ExerciseDetailPage';
@@ -31,10 +31,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Routes>
           <Route element={<AnkleMobilityShell />}>
             <Route path={ANKLE_MOBILITY_PATH} element={<AnkleMobilityLanding />} />
-            <Route path={ANKLE_MOBILITY_SAFETY_PATH} element={<AnkleMobilitySafety />} />
-            <Route element={<SafetyRouteGuard standaloneAnkle />}>
-              <Route path={ANKLE_MOBILITY_MEASURE_PATH} element={<AnkleMobilityMeasure />} />
-            </Route>
+            <Route path={ANKLE_MOBILITY_SAFETY_PATH} element={<AnkleMobilityLegacyEntry />} />
+            <Route path={ANKLE_MOBILITY_MEASURE_PATH} element={<AnkleMobilityLegacyEntry />} />
           </Route>
           <Route element={<AppShell />}>
             {__ENTRY_DEMO__ && <Route path="/demo-entry" element={<EntryDemoPage />} />}

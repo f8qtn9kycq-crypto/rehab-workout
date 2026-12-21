@@ -108,14 +108,16 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
 
   const content = (
     <div className="space-y-4">
-      <section aria-labelledby="ankle-how" className="space-y-2">
+      {!standalone ? <section aria-labelledby="ankle-how" className="space-y-2">
         <h3 id="ankle-how" className="font-bold text-slate-800">{t('ankleMobility.howHeading')}</h3>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.why')}</p>
         <AnkleMobilityIllustration />
         <AnkleMobilityMethod />
-      </section>
+      </section> : null}
       <section aria-labelledby="ankle-record" className="space-y-2">
-        <h3 id="ankle-record" className="font-bold text-slate-800">{t('ankleMobility.recordHeading')}</h3>
+        <h3 id="ankle-record" tabIndex={standalone ? -1 : undefined} className="focus-ring font-bold text-slate-800">
+          {t(standalone ? 'ankleMobility.inlineRecordHeading' : 'ankleMobility.recordHeading')}
+        </h3>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.skipHelp')}</p>
         <form onSubmit={save} className="space-y-3">
           <div className={standalone ? "grid gap-3 sm:grid-cols-2" : "grid grid-cols-2 gap-2"}>
@@ -149,10 +151,12 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
           <strong>{t('ankleMobility.sideHeading')} </strong>{comparisonLabel(currentEntries[0])}
         </p> : null}
       </section>
-      <section aria-labelledby="ankle-trends" className="space-y-2">
-        <h3 id="ankle-trends" className="font-bold text-slate-800">{t('ankleMobility.trendHeading')}</h3>
-        <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.trendHelp')}</p>
-        <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.next')}</p>
+      {!standalone || currentEntries.length > 0 ? <section aria-labelledby="ankle-trends" className="space-y-2">
+        <h3 id="ankle-trends" className="font-bold text-slate-800">{t(standalone ? 'ankleMobility.inlineTrendHeading' : 'ankleMobility.trendHeading')}</h3>
+        {!standalone ? <>
+          <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.trendHelp')}</p>
+          <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.next')}</p>
+        </> : null}
         {currentEntries.length > 0 ? (
           <div className="space-y-2 text-sm text-slate-800">
             <h4 className="font-bold">{t('ankleMobility.trends')}</h4>
@@ -179,7 +183,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
             </details>
           </div>
         ) : null}
-      </section>
+      </section> : null}
       {priorStanding.length > 0 ? (
         <details className="border-t border-calm-200">
           <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.legacyHeading')}</summary>
@@ -197,7 +201,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
           </ol>
         </details>
       ) : null}
-      <AnkleMobilityReferences />
+      {!standalone ? <AnkleMobilityReferences /> : null}
       <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.localOnly')}</p>
       <button type="button" onClick={() => void copyLink()} className="focus-ring min-h-11 rounded-md px-2 font-semibold text-calm-800 underline underline-offset-4">
         {t('ankleMobility.share')}

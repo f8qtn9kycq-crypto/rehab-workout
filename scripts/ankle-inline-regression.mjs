@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { build } from 'vite';
+
+const temporary = mkdtempSync(join(process.cwd(), '.ankle-inline-regression-'));
+const originalWindow = globalThis.window;
+try {
+  const entry = join(temporary, 'entry.tsx');
+  writeFileSync(entry, `
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { I18nProvider } from '../src/services/i18n';
+import { AnkleMobilityLanding } from '../src/pages/AnkleMobilityPage';
+export function render(to) {
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[to]}><I18nProvider><AnkleMobilityLanding /></I18nProvider></MemoryRouter>);
+}
+`);
+  const result = await build({ configFile: false, logLevel: 'silent', build: { ssr: entry, write: false } });
+  const file = join(temporary, 'entry.mjs');
+  writeFileSync(file, result.output.find(item => item.type === 'chunk').code);
+  const { render } = await import(pathToFileURL(file));
+  const today = new Date().toLocaleDateString('en-CA');
+  const allowed = { completed: true, blocked: false, redFlags: [], safetyDate: today };
+  const old = { ...allowed, safetyDate: '1900-01-01' };
+  const blocked = { ...allowed, blocked: true, redFlags: ['acute-severe-pain'] };
+  const inconsistent = { ...blocked, blocked: false };
+  const route = '/ankle-mobility';
+  const anchor = route + '#ankle-check';
+  for (const language of ['zh-TW', 'en']) {
+    function as(status, url) {
+      globalThis.window = { localStorage: {
+        getItem(key) {
+          if (key === 'rehab.language.v1') return language;
+          if (key === 'rehab.safetyGate.v1' && status) return JSON.stringify(status);
+          return null;
+        },
+        setItem() { assert.fail('Render must not write storage'); },
+      } };
+      return render(url);
+    }
+    for (const fixture of [null, old, blocked, inconsistent]) {
+      const page = as(fixture, anchor);
+      assert.match(page, /id="ankle-check"/);
+      assert.match(page, /id="none-of-above-label"/);
+      assert.doesNotMatch(page, /id="ankle-cm-left"|<form/);
+    }
+    const beforeStart = as(allowed, route);
+    assert.doesNotMatch(beforeStart, /id="ankle-check"|id="ankle-cm-left"/);
+    const started = as(allowed, anchor);
+    assert.match(started, /id="ankle-cm-left"/);
+    assert.match(started, /id="ankle-cm-right"/);
+    assert.doesNotMatch(started, /id="none-of-above-label"/);
+    assert.equal((started.match(/<form\b/g) ?? []).length, 1);
+    assert.equal((started.match(/<img\b[^>]*src="\/assessment-visuals\/ankle-mobility-half-kneeling\.webp"/g) ?? []).length, 1);
+    assert.equal((started.match(/https:\/\/www.youtube.com\/watch\?v=-pwlbTaqawA/g) ?? []).length, 1);
+    assert.match(started, /href="\/ankle-mobility#ankle-check"/);
+  }
+  console.log('Standalone ankle regression passed: gated initial states in both languages, one form/figure/source, read-only rendering.');
+} finally {
+  globalThis.window = originalWindow;
+  rmSync(temporary, { recursive: true, force: true });
+}

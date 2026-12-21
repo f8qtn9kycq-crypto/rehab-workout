@@ -1,11 +1,13 @@
-import { useEffect, type ReactNode } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
 import AnkleMobilityIllustration from '../components/AnkleMobilityIllustration';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from '../components/AnkleMobilityEducation';
 import SafetyGate from '../components/SafetyGate';
 import { useI18n } from '../services/i18n';
-import { ANKLE_MOBILITY_MEASURE_PATH, ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
+import { ANKLE_MOBILITY_CHECK_HASH, ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
+import { safetyStorageKey } from '../data/safety';
+import { canEnterSession, getSafetyStatus, type SafetyStatus } from '../utils/safety';
 
 export function AnkleMobilityShell() {
   const { language, setLanguage, t } = useI18n();
@@ -43,29 +45,98 @@ function LandingSection({ id, number, title, children }: { id: string; number: s
   );
 }
 
-const landingAnchors = new Set(['#ankle-method', '#ankle-why', '#ankle-next', '#ankle-references']);
+const landingAnchors = new Set(['#ankle-title', '#ankle-method', '#ankle-why', '#ankle-next', '#ankle-references', ANKLE_MOBILITY_CHECK_HASH]);
+
+function focusGuideAnchor(id: string) {
+  const target = document.getElementById(id);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'start' });
+}
+
+function canMeasureAfterSafety(status: SafetyStatus) {
+  // canEnterSession includes the local-calendar date check and the blocked flag.
+  return canEnterSession(status) && status.redFlags.length === 0;
+}
 
 export function AnkleMobilityLanding() {
   const { t } = useI18n();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
+  const [started, setStarted] = useState(hash === ANKLE_MOBILITY_CHECK_HASH);
+  const [safety, setSafety] = useState(getSafetyStatus);
+  const [safetyWriteFailed, setSafetyWriteFailed] = useState(false);
+  const [focusRecord, setFocusRecord] = useState(false);
+  const showCheck = started || hash === ANKLE_MOBILITY_CHECK_HASH;
+  const canMeasure = canMeasureAfterSafety(safety) && canMeasureAfterSafety(getSafetyStatus());
+
   useEffect(() => {
-    if (!landingAnchors.has(hash)) return;
-    const section = document.getElementById(hash.slice(1));
-    section?.focus({ preventScroll: true });
-    section?.scrollIntoView({ block: 'start' });
-  }, [hash]);
+    if (hash === ANKLE_MOBILITY_CHECK_HASH) setStarted(true);
+    if (landingAnchors.has(hash)) focusGuideAnchor(hash.slice(1));
+  }, [hash, key]);
+
+  useEffect(() => {
+    let midnightTimer: number;
+    function refresh() {
+      setSafety(getSafetyStatus());
+    }
+    function syncStorage(event: StorageEvent) {
+      if (event.key === safetyStorageKey || event.key === null) refresh();
+    }
+    function refreshAtNextLocalMidnight() {
+      const now = new Date();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      midnightTimer = window.setTimeout(() => {
+        refresh();
+        refreshAtNextLocalMidnight();
+      }, midnight.getTime() - now.getTime());
+    }
+    refreshAtNextLocalMidnight();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('storage', syncStorage);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(midnightTimer);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('storage', syncStorage);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!focusRecord || !canMeasure) return;
+    focusGuideAnchor('ankle-record');
+    setFocusRecord(false);
+  }, [focusRecord, canMeasure]);
+
+  function finishInlineSafety(submitted: SafetyStatus) {
+    const persisted = getSafetyStatus();
+    setSafety(submitted.blocked ? submitted : persisted);
+    const permitted = !submitted.blocked && canMeasureAfterSafety(persisted);
+    setSafetyWriteFailed(!submitted.blocked && !permitted);
+    if (permitted) setFocusRecord(true);
+  }
+
+  function requireCurrentSafety(event: FormEvent<HTMLDivElement>) {
+    const persisted = getSafetyStatus();
+    if (canMeasureAfterSafety(persisted)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setSafety(persisted);
+    focusGuideAnchor('ankle-check');
+  }
 
   return (
     <>
       <section className="card space-y-4 p-4" aria-labelledby="ankle-title">
         <div className="space-y-2">
           <p className="text-sm font-bold text-calm-800">{t('ankleMobility.landingKicker')}</p>
-          <h1 id="ankle-title" className="text-3xl font-bold leading-tight text-ink">{t('ankleMobility.standaloneTitle')}</h1>
+          <h1 id="ankle-title" tabIndex={-1} className="focus-ring scroll-mt-4 text-3xl font-bold leading-tight text-ink">{t('ankleMobility.standaloneTitle')}</h1>
           <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.standaloneIntro')}</p>
         </div>
         <AnkleMobilityIllustration landing />
         <div className="grid gap-2 min-[340px]:grid-cols-2">
-          <Link to={ANKLE_MOBILITY_MEASURE_PATH}
+          <Link to={ANKLE_MOBILITY_CHECK_HASH}
             className="focus-ring flex min-h-12 items-center justify-center rounded-md bg-calm-700 px-3 text-center font-bold text-white">
             {t('ankleMobility.startMeasuring')}
           </Link>
@@ -86,11 +157,30 @@ export function AnkleMobilityLanding() {
             <dd>{t('ankleMobility.adjustOutcome')}</dd>
           </div>
         </dl>
+        {showCheck ? (
+          <section id="ankle-check" tabIndex={-1} aria-labelledby="ankle-check-title" className="focus-ring scroll-mt-4 space-y-3 border-t border-calm-200 pt-4">
+            <h3 id="ankle-check-title" className="font-bold text-ink">{t('ankleMobility.inlineCheckHeading')}</h3>
+            {canMeasure ? (
+              <div onSubmitCapture={requireCurrentSafety}>
+                <AnkleMobilityCheckIn standalone />
+              </div>
+            ) : <SafetyGate onInlineCheck={finishInlineSafety} />}
+            {!canMeasure && safetyWriteFailed ? <p role="alert" className="text-sm font-bold text-red-800">{t('ankleMobility.inlineSafetyWriteFailed')}</p> : null}
+            <div className="flex flex-wrap gap-x-4">
+              <Link to="#ankle-title" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
+                {t('ankleMobility.backToStart')}
+              </Link>
+              <Link to="#ankle-why" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
+                {t('ankleMobility.whyMeasuring')}
+              </Link>
+            </div>
+          </section>
+        ) : null}
       </LandingSection>
       <LandingSection id="ankle-why" number="02" title={t('ankleMobility.landingWhy')}>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.squatMechanism')}</p>
-        <Link to="#ankle-method" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-800 underline underline-offset-4">
-          {t('ankleMobility.landingMethod')}
+        <Link to={showCheck ? ANKLE_MOBILITY_CHECK_HASH : "#ankle-method"} className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-800 underline underline-offset-4">
+          {t(showCheck ? 'ankleMobility.backToCheck' : 'ankleMobility.landingMethod')}
         </Link>
       </LandingSection>
       <LandingSection id="ankle-next" number="03" title={t('ankleMobility.landingNext')}>
@@ -104,25 +194,6 @@ export function AnkleMobilityLanding() {
   );
 }
 
-export function AnkleMobilityMeasure() {
-  const { t } = useI18n();
-  return (
-    <>
-      <h1 className="text-2xl font-bold text-ink">{t('ankleMobility.standaloneTitle')}</h1>
-      <AnkleMobilityCheckIn standalone />
-    </>
-  );
-}
-
-export function AnkleMobilitySafety() {
-  const { t } = useI18n();
-  return (
-    <>
-      <Link to={ANKLE_MOBILITY_PATH}
-        className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4">
-        {t('ankleMobility.backToStart')}
-      </Link>
-      <SafetyGate returnTo={ANKLE_MOBILITY_MEASURE_PATH} />
-    </>
-  );
+export function AnkleMobilityLegacyEntry() {
+  return <Navigate to={`${ANKLE_MOBILITY_PATH}${ANKLE_MOBILITY_CHECK_HASH}`} replace />;
 }

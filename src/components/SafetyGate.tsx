@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSafetyGate } from '../hooks/useSafetyGate';
 import { useI18n } from '../services/i18n';
-import { ANKLE_MOBILITY_MEASURE_PATH } from '../utils/ankleMobilityRoutes';
+import type { SafetyStatus } from '../utils/safety';
 import RedFlagChecklist from './RedFlagChecklist';
 
-export default function SafetyGate({ returnTo }: { returnTo?: typeof ANKLE_MOBILITY_MEASURE_PATH } = {}) {
+export default function SafetyGate({ onInlineCheck }: { onInlineCheck?: (status: SafetyStatus) => void } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useI18n();
@@ -20,15 +20,21 @@ export default function SafetyGate({ returnTo }: { returnTo?: typeof ANKLE_MOBIL
     if (!hasSafetyChoice) return;
 
     const nextStatus = completeSafetyGate(selected);
-    const from = returnTo ?? (location.state && typeof location.state === 'object' && 'from' in location.state
+    if (onInlineCheck) {
+      onInlineCheck(nextStatus);
+      return;
+    }
+    const from = location.state && typeof location.state === 'object' && 'from' in location.state
       ? String(location.state.from)
-      : '/assessment');
+      : '/assessment';
     if (!nextStatus.blocked) navigate(from);
   }
 
+  const Heading = onInlineCheck ? 'h3' : 'h1';
+
   return (
     <section className="card mx-auto max-w-2xl space-y-0.5 p-2 min-[360px]:space-y-1 min-[360px]:p-2.5 sm:p-4">
-      <h1 className="pr-[5.75rem] text-xl font-bold leading-tight text-ink sm:pr-0">{t('safety.compactTitle')}</h1>
+      <Heading className={onInlineCheck ? "text-lg font-bold text-ink" : "pr-[5.75rem] text-xl font-bold leading-tight text-ink sm:pr-0"}>{t('safety.compactTitle')}</Heading>
       <RedFlagChecklist
         selected={selected}
         noneSelected={noneSelected}

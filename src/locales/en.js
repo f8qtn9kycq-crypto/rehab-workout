@@ -64,7 +64,7 @@ export default {
     "standaloneIntro": "Use a half-kneeling knee-to-wall test to record each ankle’s distance and symptoms. Repeat it the same way to see what changes.",
     "startMeasuring": "Start the check",
     "backToRehab": "Back to Rehab",
-    "backToStart": "Back to the measurement start page",
+    "backToStart": "Back to the start of this guide",
     "landingKicker": "Functional self-check",
     "whyMeasuring": "Why check?",
     "landingMethod": "How to test and record",
@@ -74,7 +74,12 @@ export default {
     "validTitle": "Valid: record the distance",
     "adjustTitle": "Adjust or skip",
     "adjustOutcome": "Move closer if your knee misses the wall or your heel lifts. Stop if pain increases or you cannot keep your balance.",
-    "squatMechanism": "As you lower into a squat, your shin moves forward over a planted foot. Ankle mobility is one factor; this check helps you track your own changes, not identify why your squat is limited."
+    "squatMechanism": "As you lower into a squat, your shin moves forward over a planted foot. Ankle mobility is one factor; this check helps you track your own changes, not identify why your squat is limited.",
+    "inlineCheckHeading": "Complete the check here",
+    "inlineRecordHeading": "Record your results",
+    "inlineTrendHeading": "Current and past results",
+    "inlineSafetyWriteFailed": "The safety check could not be saved, so you can’t continue yet. Allow local storage in your browser and try again.",
+    "backToCheck": "Return to step 01"
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

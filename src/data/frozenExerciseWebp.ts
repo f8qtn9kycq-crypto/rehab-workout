@@ -1,6 +1,6 @@
-// Optional encoding only. Canonical PNG aliases remain owned by movementArtRegistry.
+// Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
-  'catalog-bench-press': '/exercise-visuals/detail/catalog-bench-press/frozen-equivalent.webp',
+  'catalog-bench-press': '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp',
   'catalog-seated-row': '/exercise-visuals/detail/catalog-seated-row/frozen-equivalent.webp',
   'catalog-shoulder-press': '/exercise-visuals/detail/catalog-shoulder-press/frozen-equivalent.webp',
   'catalog-squat': '/exercise-visuals/detail/catalog-squat/frozen-equivalent.webp',
@@ -11,5 +11,7 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
 };
 
 export function getFrozenExerciseWebp(id: string): string | undefined {
+  if (id === 'catalog-side-squat') return '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp';
+  if (id === 'catalog-seated-row') return '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
 }

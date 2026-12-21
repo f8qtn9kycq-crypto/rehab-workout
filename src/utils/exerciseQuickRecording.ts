@@ -2,9 +2,9 @@ import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { draftExercise, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
 import { validManualWorkout, type ManualSet } from '../services/manualWorkoutStorage';
 
-export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up';
+export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press';
 export function isExerciseQuickRecordId(id: string): id is ExerciseQuickRecordId {
-  return id === 'catalog-side-squat' || id === 'catalog-pull-up';
+  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press';
 }
 
 interface ExerciseQuickSet {

@@ -50,7 +50,19 @@ const subscribeToImageMount = () => () => {};
 const getMountedImageSnapshot = () => false;
 const getServerImageSnapshot = () => true;
 
-function FrozenMovementPicture({ art, src, surface, loading }: WebpArt & { art: MovementArt; loading: 'eager' | 'lazy' }) {
+// Geometry measured on the original, approved two-panel WebPs. Keep these
+// cues dormant when an exercise is displaying different or fallback artwork.
+const heelLiftCues = {
+  'ankle-calf-raise': { width: 1654, height: 951, x: 1397, y: 785 },
+  'ankle-seated-soleus-raise': { width: 1654, height: 951, x: 1184, y: 809 },
+  'knee-calf-raise': { width: 1655, height: 950, x: 967, y: 773 },
+} as const;
+type HeelLiftCue = typeof heelLiftCues[keyof typeof heelLiftCues];
+
+function FrozenMovementPicture({ art, src, surface, loading, heelLiftCue }: WebpArt & {
+  art: MovementArt; loading: 'eager' | 'lazy'; heelLiftCue?: HeelLiftCue;
+}) {
+  const [cueImageLoaded, setCueImageLoaded] = useState(false);
   const [failed, setFailed] = useState<'webp' | 'png'>();
   const [mounted, setMounted] = useState(false);
   const isStaticRender = useSyncExternalStore(subscribeToImageMount, getMountedImageSnapshot, getServerImageSnapshot);
@@ -69,16 +81,31 @@ function FrozenMovementPicture({ art, src, surface, loading }: WebpArt & { art: 
   }
 
   return (
-    <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    <span aria-hidden="true" className={`block aspect-[40/23] w-full overflow-hidden bg-white${heelLiftCue ? ' relative' : ''}`}>
       <picture data-frozen-art-picture={surface}>
         {failed !== 'webp' && <source type="image/webp" srcSet={src} />}
         <img src={mounted || isStaticRender ? art.src : undefined} alt="" width={art.width} height={art.height} loading={loading} decoding="async"
           className="h-full w-full object-contain"
+          onLoad={heelLiftCue ? ({ currentTarget: img }) => {
+            if (!img.currentSrc) return;
+            const selected = new URL(img.currentSrc);
+            setCueImageLoaded(selected.origin === img.ownerDocument.location.origin &&
+              selected.pathname === src && img.naturalWidth === heelLiftCue.width &&
+              img.naturalHeight === heelLiftCue.height);
+          } : undefined}
           onError={event => {
             const { currentSrc, src: originalSrc } = event.currentTarget;
             setFailed(failed === 'webp' || currentSrc === originalSrc ? 'png' : 'webp');
           }} />
       </picture>
+      {heelLiftCue && cueImageLoaded && !failed && (
+        <svg aria-hidden="true" focusable="false" data-heel-lift-cue=""
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox={`0 0 ${heelLiftCue.width} ${heelLiftCue.height}`} preserveAspectRatio="xMidYMid meet">
+          <path d={`M${heelLiftCue.x} ${heelLiftCue.y + 49}V${heelLiftCue.y}m-13 14 13 -14 13 14`}
+            fill="none" stroke="#40766b" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
     </span>
   );
 }
@@ -87,9 +114,14 @@ export default function WorkoutMovementArt({ id, loading = 'lazy', webp, frozenW
   const { t } = useI18n();
   const art = getMovementArt(id);
   if (!art) return null;
+  const isHeelLift = Object.hasOwn(heelLiftCues, id);
+  const heelLiftCue = isHeelLift && frozenWebp?.src === `/exercise-visuals/detail/${id}/breathing-style-v2.webp`
+    ? heelLiftCues[id as keyof typeof heelLiftCues]
+    : undefined;
 
   return <span className="block w-full" data-caption-webp={webp?.surface}>
-    {frozenWebp ? <FrozenMovementPicture key={id} art={art} {...frozenWebp} loading={loading} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    {frozenWebp ? <FrozenMovementPicture key={isHeelLift ? `${id}:${frozenWebp.src}` : id} art={art} {...frozenWebp}
+      loading={loading} heelLiftCue={heelLiftCue} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <img
         src={art.src}
         alt=""

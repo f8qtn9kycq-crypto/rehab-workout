@@ -5,17 +5,25 @@ import { useI18n } from '../services/i18n';
 import { localDate } from '../services/activityStorage';
 import { persistManualDraft, readManualDrafts, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
 import { manualWorkoutId } from '../services/manualWorkoutStorage';
-import { buildSideSquatQuickDraft } from '../utils/sideSquatQuickRecording';
+import { buildExerciseQuickDraft, type ExerciseQuickRecordId } from '../utils/exerciseQuickRecording';
 
 type Details = { reps?: string; weight?: string; equipment?: string; grip?: string };
 
 const enteredSetCount = (value: string) => Math.min(12, Math.max(0, Math.trunc(Number(value)) || 0));
 
-export default function SideSquatQuickRecord() {
+export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
+  exerciseId: ExerciseQuickRecordId; title: string; fullRecordingUrl: string;
+}) {
   const { t } = useI18n();
-  const copy = (key: string, params?: Record<string, string>) => t(`sideSquatQuickRecord.${key}`, params);
+  const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
+  const perSide = exerciseId === 'catalog-side-squat';
+  const isHold = exerciseId === 'neck-wall-posture';
+  const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;
+  const repsLabel = copy(perSide ? 'repsPerSide' : 'reps');
+  const doseLabel = isHold ? t('manualWorkout.holdSeconds') : repsLabel;
+  const invalid = copy(isHold ? 'invalidHold' : perSide ? 'invalidPerSide' : 'invalid');
   const [sets, setSets] = useState('1');
-  const [reps, setReps] = useState('');
+  const [dose, setDose] = useState('');
   const [details, setDetails] = useState<Record<number, Details>>({});
   const [saved, setSaved] = useState('');
   const [recoverable, setRecoverable] = useState('');
@@ -32,9 +40,9 @@ export default function SideSquatQuickRecord() {
     setDetails(old => ({ ...old, [i]: { ...old[i], [key]: value } }));
   };
   return (
-    <section id="record" aria-labelledby="side-squat-record-heading" className="card scroll-mt-60 space-y-3 p-4">
-      <h2 id="side-squat-record-heading" className="text-xl font-bold text-ink">{copy('title')}</h2>
-      <p className="text-sm text-slate-600">{copy('hint')}</p>
+    <section id="record" aria-labelledby={headingId} className="card scroll-mt-60 space-y-3 p-4">
+      <h2 id={headingId} className="text-xl font-bold text-ink">{copy('title')}</h2>
+      <p className="text-sm text-slate-600">{perSide ? copy('sideSquatHint') : copy('hint', { exercise: title })}</p>
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault();
         if (pending.current || saved) return;
@@ -43,13 +51,14 @@ export default function SideSquatQuickRecord() {
         const current = new Date();
         const identity = previous ?? { id: manualWorkoutId(), date: localDate(current), createdAt: current.toISOString() };
         const submittedDetails = advancedPanel.current?.open ? details : {};
-        const draft = buildSideSquatQuickDraft(identity, copy('exerciseName'), Array.from({ length: count }, (_, i) => {
+        const draft = buildExerciseQuickDraft(identity, exerciseId, perSide ? copy('sideSquatName') : title, Array.from({ length: count }, (_, i) => {
           const row = submittedDetails[i] ?? {};
-          return { repsPerSide: Number(row.reps || reps), equipmentId: row.equipment || undefined,
+          if (isHold) return { holdSeconds: Number(dose) };
+          return { reps: Number(row.reps || dose), equipmentId: row.equipment || undefined,
             equipment: row.equipment ? t(`manualWorkout.equipmentChoices.${row.equipment}`) : undefined,
             grip: row.grip || undefined, weightKg: row.weight ? Number(row.weight) : undefined };
         }));
-        if (!draft) { setError(copy('invalid')); setAdvanced(true); return; }
+        if (!draft) { setError(invalid); setAdvanced(true); return; }
         if (previous) draft.revision = previous.revision;
         draftRef.current = draft;
         pending.current = true;
@@ -57,7 +66,7 @@ export default function SideSquatQuickRecord() {
         const refreshRecovery = () => {
           const persisted = readManualDrafts().drafts.find(existing =>
             existing.id === draft.id && existing.date === draft.date && existing.createdAt === draft.createdAt &&
-            existing.exercises.some(exercise => exercise.exerciseId === 'catalog-side-squat'));
+            existing.exercises.some(exercise => exercise.exerciseId === exerciseId));
           setRecoverable(persisted?.id ?? '');
         };
         try {
@@ -65,7 +74,7 @@ export default function SideSquatQuickRecord() {
           if (result === 'ok') setSaved(draft.id);
           else {
             refreshRecovery();
-            setError(result === 'conflict' ? copy('conflict') : result === 'invalid' ? copy('invalid') : copy('error'));
+            setError(result === 'conflict' ? copy('conflict') : result === 'invalid' ? invalid : copy('error'));
           }
         } catch {
           refreshRecovery();
@@ -75,7 +84,7 @@ export default function SideSquatQuickRecord() {
           setSaving(false);
         }
       }} onReset={() => {
-        draftRef.current = null; setSets('1'); setReps(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
+        draftRef.current = null; setSets('1'); setDose(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
       }}>
         <fieldset disabled={saving || Boolean(saved)} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
@@ -88,16 +97,16 @@ export default function SideSquatQuickRecord() {
               setError('');
             }} />
           </label>
-          <label className="min-w-0 space-y-1 text-sm font-semibold">{copy('reps')}
-            <input className={control} required type="number" inputMode="numeric" min="1" max="1000" value={reps} onChange={e => { setReps(e.target.value); setError(''); }} />
+          <label className="min-w-0 space-y-1 text-sm font-semibold">{doseLabel}
+            <input className={control} required type="number" inputMode="numeric" min="1" max={isHold ? 86400 : 1000} step="1" value={dose} onChange={e => { setDose(e.target.value); setError(''); }} />
           </label>
         </div>
-        <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
+        {!isHold && <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
           <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy('advanced')}</summary>
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} disabled={!advanced} className="my-3 grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3">
               <legend className="px-1 text-sm font-semibold">{copy('eachSet', { n: String(i + 1) })}</legend>
-              <label className="min-w-0 space-y-1 text-sm">{copy('reps')}<input className={control} type="number" inputMode="numeric" min="1" max="1000" value={details[i]?.reps ?? ''} placeholder={reps} onChange={e => update(i, 'reps', e.target.value)} /></label>
+              <label className="min-w-0 space-y-1 text-sm">{repsLabel}<input className={control} type="number" inputMode="numeric" min="1" max="1000" value={details[i]?.reps ?? ''} placeholder={dose} onChange={e => update(i, 'reps', e.target.value)} /></label>
               <label className="min-w-0 space-y-1 text-sm">{copy('weight')}<input className={control} type="number" inputMode="decimal" min="0" max="1000" step="any" value={details[i]?.weight ?? ''} onChange={e => update(i, 'weight', e.target.value)} /></label>
               <label className="min-w-0 space-y-1 text-sm">{copy('equipment')}<select className={control} value={details[i]?.equipment ?? ''} onChange={e => update(i, 'equipment', e.target.value)}>
                 <option value="">{copy('unspecified')}</option>
@@ -106,14 +115,14 @@ export default function SideSquatQuickRecord() {
               <label className="min-w-0 space-y-1 text-sm">{copy('grip')}<input className={control} maxLength={40} value={details[i]?.grip ?? ''} onChange={e => update(i, 'grip', e.target.value)} /></label>
             </fieldset>
           ))}
-        </details>
+        </details>}
         </fieldset>
         {!saved && <button type="submit" disabled={saving} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg bg-calm-700 px-4 font-bold text-white">{saving ? copy('working') : copy('save')}</button>}
         <div role="status" className="text-sm font-semibold text-calm-800">{saved && copy('saved')}</div>
         {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         {saved && <button type="reset" className="focus-ring min-h-11 rounded px-2 text-sm font-semibold text-calm-800">{copy('reset')}</button>}
       </form>
-      <Link to={saved || recoverable ? `/logs/new?draft=${encodeURIComponent(saved || recoverable)}` : '/logs/new?exercise=catalog-side-squat'}
+      <Link to={saved || recoverable ? `/logs/new?draft=${encodeURIComponent(saved || recoverable)}` : fullRecordingUrl}
         className="focus-ring inline-flex min-h-11 items-center rounded px-2 text-sm font-semibold text-calm-800 underline">{copy('full')}</Link>
     </section>
   );

@@ -48,7 +48,12 @@ export default {
     "next": "If you could not complete a measurement, you can try again another time. If pain persists or keeps returning, consider an assessment by a doctor or physical therapist.",
     "sources": "References",
     "reliabilitySource": "Review of measurement reliability",
-    "taiwanCueSource": "Taiwan Sports Medicine: knee-to-wall cues"
+    "taiwanCueSource": "Taiwan Sports Medicine: knee-to-wall cues",
+    "examSource": "Taiwan physical therapy exam, Q62: toe-to-wall distance",
+    "kneelingSource": "Physical therapist Ou Jun-yi: kneeling screen (a different method)",
+    "sprainResearchSource": "Fooyin University: balance after ankle sprain (research abstract)",
+    "videoSource": "Physical therapist Juice: ankle mobility exercises (video)",
+    "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose."
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

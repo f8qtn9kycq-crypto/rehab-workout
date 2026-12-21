@@ -48,7 +48,12 @@ export default {
     "next": "還沒量完可下次再測。疼痛持續或反覆出現，建議由醫師或物理治療師評估。",
     "sources": "參考資料",
     "reliabilitySource": "量測再現性回顧",
-    "taiwanCueSource": "台灣運動醫學：膝碰牆動作提示"
+    "taiwanCueSource": "台灣運動醫學：膝碰牆動作提示",
+    "examSource": "考選部物理治療師考題第 62 題：量腳趾到牆",
+    "kneelingSource": "歐峻邑物理治療師：跪姿快篩（和本工具不同）",
+    "sprainResearchSource": "輔英科大：腳踝扭傷後的平衡研究摘要",
+    "videoSource": "啾C物理治療師：腳踝活動度（延伸影片）",
+    "videoSourceNote": "影片介紹活動度練習，不是本頁量測示範，也不是本 App 的訓練劑量建議。"
   },
   taxonomy: {
   "strengthTitle": "肌力：依動作模式找",

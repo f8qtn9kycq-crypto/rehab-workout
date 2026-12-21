@@ -4,7 +4,7 @@ export default {
     "illustrationCaption": "Left: setup. Right: touch the wall with your knee and measure from your front big toe to the wall along the floor.",
     "source": "Weight-bearing lunge measurement method",
     "title": "Ankle mobility (optional)",
-    "stop": "Stop if pain increases or you feel unsteady.",
+    "stop": "Stop if pain increases or you feel unsteady. Do not push into pinching at the front of your ankle.",
     "left": "Left foot",
     "right": "Right foot",
     "distance": "Distance (cm)",
@@ -31,7 +31,7 @@ export default {
     "why": "Ankle mobility can affect squatting, but this standing wall test cannot tell you why your squat is limited.",
     "guide": {
       "setup": "Place a ruler or tape measure flat on the floor at a right angle to the wall. Face the wall with your front big toe pointing toward it and your other foot behind you. Use the wall for balance if needed.",
-      "touch": "Keep your front heel down. Gently touch your knee to the wall, in line with your toes.",
+      "touch": "Keep your front heel down. Gently touch your knee to the wall, in line with your second toe.",
       "adjust": "If your knee cannot reach or your heel lifts, move your foot closer and try again. If you can touch the wall steadily, move back a little and retest. Do not force it.",
       "read": "Record the farthest comfortable distance that lets your knee touch and your heel stay down. Measure along the floor from the tip of your front big toe to the wall, in centimeters."
     },
@@ -47,7 +47,8 @@ export default {
     "trendHelp": "Use the same footwear, floor, and method when you retest. Compare each side only with its own prior measurements. Small changes may reflect measurement variation, not what is normal or abnormal.",
     "next": "If you could not complete a measurement, you can try again another time. If pain persists or keeps returning, consider an assessment by a doctor or physical therapist.",
     "sources": "References",
-    "reliabilitySource": "Review of measurement reliability"
+    "reliabilitySource": "Review of measurement reliability",
+    "taiwanCueSource": "Taiwan Sports Medicine: knee-to-wall cues"
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

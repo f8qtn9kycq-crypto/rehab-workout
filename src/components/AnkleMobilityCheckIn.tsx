@@ -192,10 +192,11 @@ export default function AnkleMobilityCheckIn() {
           <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.sources')}</summary>
           <div className="flex flex-wrap gap-x-3">
             {[
-              ['11676731', 'source'],
-              ['25704110', 'reliabilitySource'],
-            ].map(([id, key]) => (
-              <a key={id} href={`https://pubmed.ncbi.nlm.nih.gov/${id}/`} target="_blank" rel="noreferrer"
+              ['https://pubmed.ncbi.nlm.nih.gov/11676731/', 'source'],
+              ['https://pubmed.ncbi.nlm.nih.gov/25704110/', 'reliabilitySource'],
+              ['https://sportsmedicine.tw/content/rehab/knee-osteoarthritis/', 'taiwanCueSource'],
+            ].map(([href, key]) => (
+              <a key={href} href={href} target="_blank" rel="noreferrer"
                 className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
                 {t(`ankleMobility.${key}`)}
               </a>

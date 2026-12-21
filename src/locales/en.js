@@ -1,5 +1,8 @@
 export default {
   "ankleMobility": {
+    "illustrationAlt": "Side view of the same person facing a wall. On the left, the starting pose. On the right, the front knee touches the wall, with the front heel on the floor.",
+    "illustrationCaption": "Left: setup. Right: touch the wall with your knee and measure from your front big toe to the wall along the floor.",
+    "source": "Measurement method source",
     "title": "Ankle mobility (optional)",
     "method": "Face a wall with one foot forward. Keep the front heel down and gently touch the wall with your knee. Record the distance from your big toe to the wall. Measure each side separately and use the same setup next time.",
     "stop": "Do not force the movement. Stop if pain increases or you feel unsteady. You can skip the measurement.",

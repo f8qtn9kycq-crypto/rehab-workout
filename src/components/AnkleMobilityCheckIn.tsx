@@ -100,8 +100,17 @@ export default function AnkleMobilityCheckIn() {
         {t('ankleMobility.title')}
       </summary>
       <div className="space-y-4">
+        <figure className="space-y-1">
+          <img src="/assessment-visuals/ankle-mobility-breathing.webp" alt={t('ankleMobility.illustrationAlt')}
+            width={1774} height={887} loading="lazy" decoding="async" className="h-auto w-full rounded-md" />
+          <figcaption className="text-sm leading-5 text-slate-700">{t('ankleMobility.illustrationCaption')}</figcaption>
+        </figure>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.method')}</p>
         <p className="text-sm font-semibold leading-6 text-slate-800">{t('ankleMobility.stop')}</p>
+        <a href="https://pubmed.ncbi.nlm.nih.gov/11676731/" target="_blank" rel="noreferrer"
+          className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4">
+          {t('ankleMobility.source')}
+        </a>
         <form onSubmit={save} className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {ANKLE_SIDES.map((side) => (

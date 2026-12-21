@@ -53,7 +53,8 @@ export default {
     "kneelingSource": "Physical therapist Ou Jun-yi: kneeling screen (a different method)",
     "sprainResearchSource": "Fooyin University: balance after ankle sprain (research abstract)",
     "videoSource": "Physical therapist Juice: ankle mobility exercises (video)",
-    "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose."
+    "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose.",
+    "originalCoachSource": "Jimmy Yang · Original Instagram post"
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

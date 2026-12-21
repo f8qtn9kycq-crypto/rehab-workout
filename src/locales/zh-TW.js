@@ -53,7 +53,8 @@ export default {
     "kneelingSource": "歐峻邑物理治療師：跪姿快篩（和本工具不同）",
     "sprainResearchSource": "輔英科大：腳踝扭傷後的平衡研究摘要",
     "videoSource": "啾C物理治療師：腳踝活動度（延伸影片）",
-    "videoSourceNote": "影片介紹活動度練習，不是本頁量測示範，也不是本 App 的訓練劑量建議。"
+    "videoSourceNote": "影片介紹活動度練習，不是本頁量測示範，也不是本 App 的訓練劑量建議。",
+    "originalCoachSource": "楊浚泯教練｜Instagram 原貼文"
   },
   taxonomy: {
   "strengthTitle": "肌力：依動作模式找",

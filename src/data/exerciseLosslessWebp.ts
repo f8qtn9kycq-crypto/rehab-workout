@@ -32,7 +32,6 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-neck-serratus-wall-push': '/exercise-visuals/detail/shoulder-neck-serratus-wall-push/legacy.webp',
   'shoulder-neck-thoracic-extension-chair': '/exercise-visuals/detail/shoulder-neck-thoracic-extension-chair/legacy.webp',
   'hip-clamshell': '/exercise-visuals/detail/hip-clamshell/legacy.webp',
-  'knee-rice-care': '/exercise-visuals/detail/knee-rice-care/legacy.webp',
   'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/legacy.webp',
   'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/legacy.webp',
   'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/legacy.webp',

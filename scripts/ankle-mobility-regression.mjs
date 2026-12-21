@@ -18,7 +18,7 @@ globalThis.window = {
     removeItem: (key) => { storage.delete(key) },
   },
 };
-const { FUNCTIONAL_TEST_KEY, parseAnkleDistance, getAnkleMobilityEntries, getAnkleDistanceTrend, saveAnkleMobilityEntry } =
+const { FUNCTIONAL_TEST_KEY, parseAnkleDistance, getAnkleMobilityEntries, getAnkleDistanceTrend, getAnkleSideDifference, saveAnkleMobilityEntry } =
   await load('src/services/functionalTestStorage.ts');
 const { clearRehabLocalData, getAppStorageKeys } = await load('src/services/localStorageService.ts');
 
@@ -30,6 +30,12 @@ for (const input of ['', ' ', '-1', '1e2', '1.23', 'Infinity', '3 cm', '5..']) {
 }
 
 const blank = { cm: null, symptom: null };
+const measured = (cm) => ({ cm, symptom: null });
+assert.deepEqual(getAnkleSideDifference({ left: measured(7), right: measured(8.5) }), { side: 'right', amount: 1.5 });
+assert.deepEqual(getAnkleSideDifference({ left: measured(8.5), right: measured(7) }), { side: 'left', amount: 1.5 });
+assert.deepEqual(getAnkleSideDifference({ left: measured(0), right: measured(0) }), { side: 'equal', amount: 0 });
+assert.equal(getAnkleSideDifference({ left: blank, right: measured(0) }), null);
+assert.equal(getAnkleSideDifference({ left: measured(7), right: blank }), null);
 assert.deepEqual(getAnkleMobilityEntries(), []);
 assert.equal(saveAnkleMobilityEntry({ left: blank, right: blank }), null);
 assert.ok(saveAnkleMobilityEntry({ left: { cm: 4.2, symptom: 'none' }, right: blank }));

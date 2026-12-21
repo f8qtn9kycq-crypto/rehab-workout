@@ -2,10 +2,9 @@ export default {
   "ankleMobility": {
     "illustrationAlt": "Side view of the same person facing a wall. On the left, the starting pose. On the right, the front knee touches the wall, with the front heel on the floor.",
     "illustrationCaption": "Left: setup. Right: touch the wall with your knee and measure from your front big toe to the wall along the floor.",
-    "source": "Measurement method source",
+    "source": "Weight-bearing lunge measurement method",
     "title": "Ankle mobility (optional)",
-    "method": "Face a wall with one foot forward. Keep the front heel down and gently touch the wall with your knee. Record the distance from your big toe to the wall. Measure each side separately and use the same setup next time.",
-    "stop": "Do not force the movement. Stop if pain increases or you feel unsteady. You can skip the measurement.",
+    "stop": "Stop if pain increases or you feel unsteady.",
     "left": "Left foot",
     "right": "Right foot",
     "distance": "Distance (cm)",
@@ -25,7 +24,30 @@ export default {
     "localOnly": "Records stay in this browser. The share link opens the tool without sharing any records.",
     "share": "Copy tool link",
     "copied": "Tool link copied.",
-    "copyManually": "Copy this link manually."
+    "copyManually": "Copy this link manually.",
+    "howHeading": "1. How to measure",
+    "recordHeading": "2. Record your results",
+    "trendHeading": "3. Read the change",
+    "why": "Ankle mobility can affect squatting, but this standing wall test cannot tell you why your squat is limited.",
+    "guide": {
+      "setup": "Place a ruler or tape measure flat on the floor at a right angle to the wall. Face the wall with your front big toe pointing toward it and your other foot behind you. Use the wall for balance if needed.",
+      "touch": "Keep your front heel down. Gently touch your knee to the wall, in line with your toes.",
+      "adjust": "If your knee cannot reach or your heel lifts, move your foot closer and try again. If you can touch the wall steadily, move back a little and retest. Do not force it.",
+      "read": "Record the farthest comfortable distance that lets your knee touch and your heel stay down. Measure along the floor from the tip of your front big toe to the wall, in centimeters."
+    },
+    "skipHelp": "Use the same setup on both sides. You can record just one side. Leave unmeasured values blank instead of entering 0.",
+    "symptomHelp": "Stop measuring if pain increases or you feel unsteady. You can record symptoms without a distance.",
+    "sideHeading": "This record:",
+    "singleSide": "Record both distances together to compare sides.",
+    "equalSides": "Both sides are equal.",
+    "more": {
+      "left": "Left foot: {amount} cm farther.",
+      "right": "Right foot: {amount} cm farther."
+    },
+    "trendHelp": "Use the same footwear, floor, and method when you retest. Compare each side only with its own prior measurements. Small changes may reflect measurement variation, not what is normal or abnormal.",
+    "next": "If you could not complete a measurement, you can try again another time. If pain persists or keeps returning, consider an assessment by a doctor or physical therapist.",
+    "sources": "References",
+    "reliabilitySource": "Review of measurement reliability"
   },
   taxonomy: {
   "strengthTitle": "Strength: movement pattern",

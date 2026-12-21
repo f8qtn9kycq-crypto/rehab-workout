@@ -69,3 +69,11 @@ export function getAnkleDistanceTrend(entries: AnkleMobilityEntry[], side: Side)
     ? null
     : { previous, latest, change: Math.round((latest - previous) * 10) / 10 };
 }
+
+// Compare sides only when both distances are in the same record.
+export function getAnkleSideDifference(entry: AnkleMobilityResult) {
+  if (entry.left.cm === null || entry.right.cm === null) return null;
+  const difference = Math.round(entry.right.cm * 10) - Math.round(entry.left.cm * 10);
+  const side = difference === 0 ? 'equal' : difference < 0 ? 'left' : 'right';
+  return { side, amount: Math.abs(difference) / 10 };
+}

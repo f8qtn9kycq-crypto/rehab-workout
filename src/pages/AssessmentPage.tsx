@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
+import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
 import BodyMapSelector from '../components/BodyMapSelector';
 import PainScale from '../components/PainScale';
 import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
@@ -86,6 +87,8 @@ export default function AssessmentPage() {
                 </button>
               </div>
             )}
+
+            {bodyArea === 'ankle' ? <AnkleMobilityCheckIn /> : null}
 
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
               <h2 ref={stepHeading} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>

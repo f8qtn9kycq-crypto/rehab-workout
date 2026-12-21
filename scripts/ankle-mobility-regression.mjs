@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { build } from 'vite';
+
+async function load(entry) {
+  const result = await build({
+    configFile: false, logLevel: 'silent',
+    build: { lib: { entry, formats: ['es'] }, write: false, minify: false },
+  });
+  const code = result[0].output.find((item) => item.type === 'chunk').code;
+  return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+}
+
+const storage = new Map([['rehab.functionalOutcomes.v2', 'unchanged']]);
+globalThis.window = {
+  localStorage: {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => { storage.set(key, value) },
+    removeItem: (key) => { storage.delete(key) },
+  },
+};
+const { FUNCTIONAL_TEST_KEY, parseAnkleDistance, getAnkleMobilityEntries, getAnkleDistanceTrend, saveAnkleMobilityEntry } =
+  await load('src/services/functionalTestStorage.ts');
+const { clearRehabLocalData, getAppStorageKeys } = await load('src/services/localStorageService.ts');
+
+assert.equal(parseAnkleDistance('0'), 0);
+assert.equal(parseAnkleDistance('6,5'), 6.5);
+assert.equal(parseAnkleDistance(' .5 '), 0.5);
+for (const input of ['', ' ', '-1', '1e2', '1.23', 'Infinity', '3 cm', '5..']) {
+  assert.equal(parseAnkleDistance(input), null, input);
+}
+
+const blank = { cm: null, symptom: null };
+assert.deepEqual(getAnkleMobilityEntries(), []);
+assert.equal(saveAnkleMobilityEntry({ left: blank, right: blank }), null);
+assert.ok(saveAnkleMobilityEntry({ left: { cm: 4.2, symptom: 'none' }, right: blank }));
+assert.ok(saveAnkleMobilityEntry({ left: blank, right: { cm: 0, symptom: 'none' } }));
+assert.ok(saveAnkleMobilityEntry({ left: { cm: 4.6, symptom: 'present' }, right: blank }));
+assert.ok(saveAnkleMobilityEntry({ left: { cm: null, symptom: 'present' }, right: blank }));
+const saved = getAnkleMobilityEntries();
+assert.equal(saved.length, 4);
+assert.equal(saved[0].left.cm, null);
+assert.equal(saved[0].left.symptom, 'present');
+assert.equal(getAnkleDistanceTrend(saved, 'right'), null);
+assert.deepEqual(getAnkleDistanceTrend(saved, 'left'), { previous: 4.2, latest: 4.6, change: 0.4 });
+assert.equal(storage.get('rehab.functionalOutcomes.v2'), 'unchanged');
+const write = window.localStorage.setItem;
+window.localStorage.setItem = () => { throw Error('quota'); };
+assert.equal(saveAnkleMobilityEntry({ left: { cm: 5, symptom: null }, right: blank }), null);
+assert.deepEqual(getAnkleMobilityEntries(), saved);
+window.localStorage.setItem = write;
+storage.set(FUNCTIONAL_TEST_KEY, 'broken');
+assert.deepEqual(getAnkleMobilityEntries(), []);
+assert.equal(saveAnkleMobilityEntry({ left: { cm: 5, symptom: null }, right: blank }), null);
+assert.equal(storage.get(FUNCTIONAL_TEST_KEY), 'broken');
+assert.ok(getAppStorageKeys().includes(FUNCTIONAL_TEST_KEY));
+assert.ok(clearRehabLocalData().clearedKeys.includes(FUNCTIONAL_TEST_KEY));
+assert.equal(storage.has(FUNCTIONAL_TEST_KEY), false);
+console.log('Ankle mobility regression passed (partial input, per-side trends, disabled storage, reset, and subjective preservation).');

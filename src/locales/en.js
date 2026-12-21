@@ -402,7 +402,7 @@ export default {
     },
     thoracic: { start: 'Sit upright', finish: 'Gently extend upper back' },
     serratus: { start: 'Relax shoulder blades', finish: 'Push shoulder blades apart' },
-    circle: { start: 'Toes up', finish: 'Rotate foot down' },
+    circle: { start: 'Toes up', finish: 'Rotate foot down', directions: 'Circle inward and outward' },
     alphabet: { start: 'Toes up', finish: 'Move foot diagonally' },
     band: { start: 'Turn sole inward', finish: 'Turn sole outward' },
     heel: { start: 'Heels down', finish: 'Raise heels' },

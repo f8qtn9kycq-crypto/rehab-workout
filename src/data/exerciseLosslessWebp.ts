@@ -42,7 +42,6 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp',
   'ankle-alphabet': '/exercise-visuals/detail/ankle-alphabet/legacy.webp',
   'ankle-circles': '/exercise-visuals/detail/ankle-circles/legacy.webp',
-  'shoulder-scapular-squeeze': '/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp',
   'ankle-gastrocnemius-stretch': '/exercise-visuals/detail/ankle-gastrocnemius-stretch/legacy.webp',
 };
 

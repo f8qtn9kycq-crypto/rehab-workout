@@ -7,7 +7,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
   'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',
   'neck-rotation-stretch': '/exercise-visuals/detail/neck-rotation-stretch/legacy.webp',
-  'upper-trap-stretch': '/exercise-visuals/detail/upper-trap-stretch/legacy.webp',
   'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/legacy.webp',
   'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/legacy.webp',
   'ankle-single-leg-stand': '/exercise-visuals/detail/ankle-single-leg-stand/legacy.webp',
@@ -16,7 +15,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/legacy.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/legacy.webp',
   'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp',
-  'shoulder-flexion': '/exercise-visuals/detail/shoulder-flexion/legacy.webp',
   'hip-abduction': '/exercise-visuals/detail/hip-abduction/legacy.webp',
   'shoulder-external-rotation-band': '/exercise-visuals/detail/shoulder-external-rotation-band/legacy.webp',
   'shoulder-standing-arm-swings': '/exercise-visuals/detail/shoulder-standing-arm-swings/legacy.webp',
@@ -30,7 +28,6 @@ export function getExerciseLosslessWebp(id: string): string | undefined {
 // Opt in separately so both surfaces retain WorkoutMovementArt's captions.
 const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-neck-serratus-wall-push': '/exercise-visuals/detail/shoulder-neck-serratus-wall-push/legacy.webp',
-  'shoulder-neck-thoracic-extension-chair': '/exercise-visuals/detail/shoulder-neck-thoracic-extension-chair/legacy.webp',
   'hip-clamshell': '/exercise-visuals/detail/hip-clamshell/legacy.webp',
   'knee-rice-care': '/exercise-visuals/detail/knee-rice-care/legacy.webp',
   'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/legacy.webp',

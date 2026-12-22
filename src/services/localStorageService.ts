@@ -1,3 +1,5 @@
+import { clearManualWorkoutData, MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY } from './manualWorkoutPersistence';
+
 const APP_STORAGE_KEYS = [
   'rehab.sorenessEntries.v1',
   'rehab.sorenessEntries.v2',
@@ -5,8 +7,8 @@ const APP_STORAGE_KEYS = [
   'rehab.favoriteExercises.v1',
   'rehab.trainingGoals.v1',
   'rehab.customExercises.v1',
-  'rehab.manualWorkouts.v1',
-  'rehab.manualWorkoutDrafts.v1',
+  MANUAL_HISTORY_KEY,
+  MANUAL_DRAFTS_KEY,
   'rehab.activities.v1',
   'rehab.weeklyActivityPlan.v1',
   'rehab.trainingLogs.v1',
@@ -69,8 +71,8 @@ export function safeReadJson<T>(key: string, fallback: T): T {
   }
 }
 
-export function clearRehabLocalData(): ClearLocalDataResult {
-  return getAppStorageKeys().reduce<ClearLocalDataResult>(
+export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
+  const result = getAppStorageKeys().filter(key => key !== MANUAL_HISTORY_KEY && key !== MANUAL_DRAFTS_KEY).reduce<ClearLocalDataResult>(
     (result, key) => {
       if (safeRemoveItem(key)) {
         result.clearedKeys.push(key);
@@ -82,4 +84,8 @@ export function clearRehabLocalData(): ClearLocalDataResult {
     },
     { clearedKeys: [], failedKeys: [] },
   );
+  const manual = await clearManualWorkoutData();
+  (manual.history ? result.clearedKeys : result.failedKeys).push(MANUAL_HISTORY_KEY);
+  (manual.drafts ? result.clearedKeys : result.failedKeys).push(MANUAL_DRAFTS_KEY);
+  return result;
 }

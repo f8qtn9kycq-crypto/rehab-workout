@@ -1,5 +1,6 @@
+import { ClipboardCheck, BookOpen, ArrowRightCircle } from 'lucide-react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
 import AnkleMobilityIllustration from '../components/AnkleMobilityIllustration';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from '../components/AnkleMobilityEducation';
@@ -46,7 +47,8 @@ function LandingSection({ id, number, title, children }: { id: string; number: s
 }
 
 const recordEntryHash = '#ankle-record-entry';
-const isCheckHash = (hash: string) => hash === ANKLE_MOBILITY_CHECK_HASH || hash === recordEntryHash;
+const resultHash = '#ankle-result';
+const isCheckHash = (hash: string) => hash === ANKLE_MOBILITY_CHECK_HASH || hash === recordEntryHash || hash === resultHash;
 
 function isEditingField(target: EventTarget | null) {
   return target instanceof HTMLElement && target.matches('form input:not([type=checkbox]):not([type=radio]), form textarea');
@@ -68,6 +70,8 @@ function canMeasureAfterSafety(status: SafetyStatus) {
 export function AnkleMobilityLanding() {
   const { t } = useI18n();
   const { hash, key } = useLocation();
+  const navigate = useNavigate();
+  const stage = hash === resultHash ? 'results' : hash === recordEntryHash ? 'measure' : hash === ANKLE_MOBILITY_CHECK_HASH || hash === '#ankle-method' ? 'prepare' : 'home';
   const tab = hash === '#ankle-why' || hash === '#ankle-references' ? 'why' : hash === '#ankle-next' ? 'next' : 'method';
   const [editing, setEditing] = useState(false);
   const [started, setStarted] = useState(isCheckHash(hash));
@@ -81,9 +85,10 @@ export function AnkleMobilityLanding() {
     if (isCheckHash(hash)) {
       if (!started) setStarted(true);
       // Wait for the guide and route scroll restoration before positioning Step 01.
-      const frame = window.requestAnimationFrame(() => focusGuideAnchor(hash === recordEntryHash ? 'ankle-check' : 'ankle-method-title'));
+      const frame = window.requestAnimationFrame(() => focusGuideAnchor(hash === resultHash ? 'ankle-check' : hash === recordEntryHash ? 'ankle-check' : 'ankle-method-title'));
       return () => window.cancelAnimationFrame(frame);
     }
+    if (hash === '#ankle-references') document.getElementById('ankle-source-details')?.setAttribute('open', '');
     if (landingAnchors.has(hash)) {
       const frame = window.requestAnimationFrame(() => focusGuideAnchor(hash.slice(1)));
       return () => window.cancelAnimationFrame(frame);
@@ -122,9 +127,9 @@ export function AnkleMobilityLanding() {
 
   useEffect(() => {
     if (!focusRecord || !canMeasure || tab !== 'method') return;
-    focusGuideAnchor('ankle-record');
+    focusGuideAnchor(stage === 'results' ? 'ankle-check' : 'ankle-record');
     setFocusRecord(false);
-  }, [focusRecord, canMeasure, tab]);
+  }, [focusRecord, canMeasure, tab, stage]);
 
   function finishInlineSafety(submitted: SafetyStatus) {
     const persisted = getSafetyStatus();
@@ -146,22 +151,22 @@ export function AnkleMobilityLanding() {
   return (
     <>
       <div className="ankle-guide-tabs mx-auto max-w-6xl space-y-4 px-4 md:space-y-6 md:px-6"
-        data-editing={editing && canMeasure && tab === "method" ? 'true' : undefined}
+        data-editing={editing && canMeasure && tab === "method" && stage === 'measure' ? 'true' : undefined}
         onFocusCapture={(event) => setEditing(isEditingField(event.target))}
         onBlurCapture={(event) => setEditing(isEditingField(event.relatedTarget))}>
         <nav aria-label={t('ankleMobility.sectionNavigation')} className="ankle-guide-nav grid grid-cols-3 gap-1.5 rounded-2xl border border-calm-200 bg-white p-1.5 shadow-soft">
           {([
-            ['#ankle-title', 'method', 'ankle-panel-method'], ['#ankle-why', 'why', 'ankle-panel-why'],
-            ['#ankle-next', 'next', 'ankle-panel-next'],
-          ] as const).map(([destination, label, controls]) => (
+            ['#ankle-title', 'method', 'ankle-panel-method', ClipboardCheck], ['#ankle-why', 'why', 'ankle-panel-why', BookOpen],
+            ['#ankle-next', 'next', 'ankle-panel-next', ArrowRightCircle],
+          ] as const).map(([destination, label, controls, Icon]) => (
             <Link key={destination} to={destination} aria-controls={controls} aria-current={tab === label ? 'page' : undefined}
-              className="focus-ring inline-flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold text-calm-700 aria-[current=page]:bg-calm-700 aria-[current=page]:text-white">
-              {t(`ankleMobility.sections.${label}`)}
+              className="focus-ring inline-flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-center text-xs font-semibold text-calm-700 aria-[current=page]:bg-calm-700 aria-[current=page]:text-white">
+              <Icon size={19} aria-hidden="true" />{t(`ankleMobility.sections.${label}`)}
             </Link>
           ))}
         </nav>
         <div id="ankle-panel-method" hidden={tab !== 'method'} className="space-y-4 md:space-y-6">
-          <section className="overflow-hidden rounded-3xl bg-calm-700 text-white" aria-labelledby="ankle-title">
+          <section hidden={stage !== 'home'} className="overflow-hidden rounded-3xl bg-calm-700 text-white" aria-labelledby="ankle-title">
             <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 md:grid-cols-[1.15fr_.85fr] md:px-6 md:py-12">
               <div className="space-y-4">
                 <p className="text-sm font-bold tracking-wide text-calm-100">{t('ankleMobility.standaloneTitle')}</p>
@@ -177,20 +182,20 @@ export function AnkleMobilityLanding() {
                     {t('ankleMobility.whyMeasuring')}
                   </Link>
                 </div>
+                <Link to={resultHash} className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-white underline underline-offset-4">{t('ankleMobility.viewResults')}</Link>
               </div>
               <div id="ankle-diagram" tabIndex={-1} className="focus-ring scroll-mt-4 rounded-xl bg-white p-3 text-ink">
                 <AnkleMobilityIllustration landing standalone />
               </div>
             </div>
           </section>
+          <div hidden={stage !== 'prepare'}>
           <LandingSection id="ankle-method" number="01" title={t('ankleMobility.landingMethod')}>
             <div className="flex flex-wrap gap-x-5">
               <Link to="#ankle-diagram" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
                 {t('ankleMobility.backToDiagram')}
               </Link>
-              {showCheck && <Link to={recordEntryHash} className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
-                {t('ankleMobility.jumpToRecord')}
-              </Link>}
+
             </div>
             <div data-ankle-test-steps className="space-y-3"><AnkleMobilityMethod standalone /></div>
             <dl className="grid gap-2 min-[480px]:grid-cols-2">
@@ -203,18 +208,25 @@ export function AnkleMobilityLanding() {
                 <dd>{t('ankleMobility.adjustOutcome')}</dd>
               </div>
             </dl>
+            <Link to={recordEntryHash} className="focus-ring flex min-h-12 items-center justify-center rounded-xl bg-calm-700 font-bold text-white">
+              {t('ankleMobility.goToMeasure')}
+            </Link>
+          </LandingSection>
+          </div>
             {showCheck ? (
-              <section id="ankle-check" tabIndex={-1} aria-labelledby="ankle-check-title" className="focus-ring scroll-mt-4 space-y-3 border-t border-calm-200 pt-4">
-                <h3 id="ankle-check-title" className="font-bold text-ink">{t('ankleMobility.inlineCheckHeading')}</h3>
+              <section hidden={stage !== 'measure' && stage !== 'results'} id="ankle-check" tabIndex={-1} aria-labelledby="ankle-check-title" className="card focus-ring scroll-mt-4 space-y-3 p-4 sm:p-6">
+                <h2 id="ankle-check-title" className="text-lg font-bold text-ink">{stage === 'results' && canMeasure ? '03 · ' + t('ankleMobility.inlineTrendHeading') : '02 · ' + t('ankleMobility.inlineCheckHeading')}</h2>
                 {canMeasure ? (
                   <div onSubmitCapture={requireCurrentSafety}>
-                    <AnkleMobilityCheckIn standalone />
+                    <AnkleMobilityCheckIn standalone stage={stage === 'results' ? 'results' : 'measure'} onSaved={() => navigate(resultHash)} />
                   </div>
                 ) : <SafetyGate onInlineCheck={finishInlineSafety} />}
                 {!canMeasure && safetyWriteFailed ? <p role="alert" className="text-sm font-bold text-red-800">{t('ankleMobility.inlineSafetyWriteFailed')}</p> : null}
+                {stage === 'results' && canMeasure && <Link to={recordEntryHash} className="focus-ring flex min-h-12 items-center justify-center rounded-xl bg-calm-700 font-bold text-white">{t('ankleMobility.retestAction')}</Link>}
                 <div className="flex flex-wrap gap-x-4">
-                  <Link to="#ankle-title" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
-                    {t('ankleMobility.backToStart')}
+                  {stage === 'measure' && canMeasure && <Link to={resultHash} className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">{t('ankleMobility.viewResults')}</Link>}
+                  <Link to={ANKLE_MOBILITY_CHECK_HASH} className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
+                    {t('ankleMobility.backToPrepare')}
                   </Link>
                   <Link to="#ankle-why" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
                     {t('ankleMobility.whyMeasuring')}
@@ -222,7 +234,6 @@ export function AnkleMobilityLanding() {
                 </div>
               </section>
             ) : null}
-          </LandingSection>
         </div>
         <div id="ankle-panel-why" hidden={tab !== 'why'} className="space-y-4 md:space-y-6">
           <LandingSection id="ankle-why" number="02" title={t('ankleMobility.landingWhy')}>
@@ -239,7 +250,7 @@ export function AnkleMobilityLanding() {
             </Link>
           </LandingSection>
           <LandingSection id="ankle-references" number="04" title={t('ankleMobility.landingReferences')}>
-            <AnkleMobilityReferences standalone />
+            <details id="ankle-source-details" className="space-y-3"><summary className="focus-ring cursor-pointer py-2 font-semibold text-calm-700">{t('ankleMobility.sources')}</summary><AnkleMobilityReferences standalone /></details>
           </LandingSection>
         </div>
         <div id="ankle-panel-next" hidden={tab !== 'next'}>
@@ -261,5 +272,5 @@ export function AnkleMobilityLanding() {
 }
 
 export function AnkleMobilityLegacyEntry() {
-  return <Navigate to={`${ANKLE_MOBILITY_PATH}${ANKLE_MOBILITY_CHECK_HASH}`} replace />;
+  return <Navigate to={`${ANKLE_MOBILITY_PATH}${recordEntryHash}`} replace />;
 }

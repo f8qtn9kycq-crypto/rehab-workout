@@ -69,6 +69,11 @@ export function render(to) {
     assert.equal((started.slice(heading, check).match(/<ol\b/g) ?? []).length, 1);
     assert.match(started.slice(heading, check), /href="\/ankle-mobility#ankle-record-entry"/);
     assert.doesNotMatch(as(blocked, route + '#ankle-record-entry'), /id="ankle-cm-left"|<form/);
+    assert.match(started, /<section hidden="" id="ankle-check"/);
+    const measuring = as(allowed, route + '#ankle-record-entry');
+    assert.doesNotMatch(measuring, /<section hidden="" id="ankle-check"/);
+    const result = as(allowed, route + '#ankle-result');
+    assert.match(result, /<section hidden="" aria-labelledby="ankle-record"/);
     assert.match(started, /id="ankle-cm-left"/);
     assert.match(started, /id="ankle-cm-right"/);
     assert.doesNotMatch(started, /id="none-of-above-label"/);

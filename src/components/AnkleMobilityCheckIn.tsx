@@ -16,7 +16,7 @@ export const ANKLE_TEST_PATH = `/assessment?bodyArea=ankle&tool=${ANKLE_TEST_ANC
 const emptyDistances = { left: '', right: '' };
 const emptySymptoms = { left: '', right: '' } as Record<typeof ANKLE_SIDES[number], '' | AnkleSymptom>;
 
-export default function AnkleMobilityCheckIn({ standalone = false }: { standalone?: boolean }) {
+export default function AnkleMobilityCheckIn({ standalone = false, stage = 'measure', onSaved }: { standalone?: boolean; stage?: 'measure' | 'results'; onSaved?: () => void }) {
   const { language, t } = useI18n();
   const { hash, key, search } = useLocation();
   const isDeepLink = !standalone && (hash === `#${ANKLE_TEST_ANCHOR}` || new URLSearchParams(search).get('tool') === ANKLE_TEST_ANCHOR);
@@ -69,6 +69,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (standalone && stage !== 'measure') return;
     const left = parseAnkleDistance(distances.left);
     const right = parseAnkleDistance(distances.right);
     if ((distances.left.trim() && left === null) || (distances.right.trim() && right === null)) {
@@ -91,6 +92,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
     setDistances(emptyDistances);
     setSymptoms(emptySymptoms);
     setFeedback('saved');
+    if (standalone) onSaved?.();
   }
 
   const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
@@ -114,11 +116,14 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
         <AnkleMobilityIllustration />
         <AnkleMobilityMethod />
       </section> : null}
-      <section aria-labelledby="ankle-record" className="space-y-2">
+      <section hidden={standalone && stage === 'results'} aria-labelledby="ankle-record" className="space-y-2">
         <h3 id="ankle-record" tabIndex={standalone ? -1 : undefined} className="focus-ring font-bold text-slate-800">
           {t(standalone ? 'ankleMobility.inlineRecordHeading' : 'ankleMobility.recordHeading')}
         </h3>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.skipHelp')}</p>
+        {standalone && <div aria-live="polite" className="flex flex-wrap gap-2 text-sm font-semibold text-calm-700">
+          {ANKLE_SIDES.map(side => <span key={side} className="rounded-full bg-calm-100 px-3 py-1">{t(`ankleMobility.${side}`)}：{parseAnkleDistance(distances[side]) !== null ? t('ankleMobility.distanceEntered') : symptoms[side] ? t('ankleMobility.symptomEntered') : t('ankleMobility.notRecorded')}</span>)}
+        </div>}
         <form onSubmit={save} className="space-y-3">
           <div className={standalone ? "grid gap-3 sm:grid-cols-2" : "grid grid-cols-2 gap-2"}>
             {ANKLE_SIDES.map((side) => (
@@ -147,11 +152,23 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
           <button type="submit" className="focus-ring min-h-11 w-full rounded-md border border-calm-700 bg-white px-3 font-bold text-calm-800">{t('ankleMobility.save')}</button>
           {feedback ? <p role={feedback === 'saved' ? 'status' : 'alert'} className="text-sm font-semibold text-slate-800">{t(`ankleMobility.${feedback}`)}</p> : null}
         </form>
-        {currentEntries[0] ? <p id="ankle-side-comparison" className="text-sm text-slate-800">
+        {!standalone && currentEntries[0] ? <p id="ankle-side-comparison" className="text-sm text-slate-800">
           <strong>{t('ankleMobility.sideHeading')} </strong>{comparisonLabel(currentEntries[0])}
         </p> : null}
       </section>
-      {!standalone || currentEntries.length > 0 ? <section aria-labelledby="ankle-trends" className="space-y-2">
+      {standalone && stage === 'results' && <section aria-label={t('ankleMobility.inlineTrendHeading')} className="space-y-3">
+        {feedback === 'saved' && <p role="status" className="font-semibold text-calm-700">{t('ankleMobility.saved')}</p>}
+        {currentEntries[0] ? <>
+          <div className="grid grid-cols-2 gap-2">
+            {ANKLE_SIDES.map(side => <div key={side} className="rounded-lg bg-calm-100 p-3 text-calm-700">
+              <p className="text-sm font-semibold">{t(`ankleMobility.${side}`)}</p>
+              <p className="text-xl font-bold">{currentEntries[0][side].cm === null ? t('ankleMobility.notRecorded') : format.format(currentEntries[0][side].cm) + ' cm'}</p>
+            </div>)}
+          </div>
+          <p id="ankle-side-comparison" className="font-semibold text-slate-800">{comparisonLabel(currentEntries[0])}</p>
+        </> : <p className="text-sm text-slate-700">{t('ankleMobility.noResults')}</p>}
+      </section>}
+      {!standalone || currentEntries.length > 0 ? <section hidden={standalone && stage !== 'results'} aria-labelledby="ankle-trends" className="space-y-2">
         <h3 id="ankle-trends" className="font-bold text-slate-800">{t(standalone ? 'ankleMobility.inlineTrendHeading' : 'ankleMobility.trendHeading')}</h3>
         {!standalone ? <>
           <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.trendHelp')}</p>
@@ -185,7 +202,7 @@ export default function AnkleMobilityCheckIn({ standalone = false }: { standalon
         ) : null}
       </section> : null}
       {priorStanding.length > 0 ? (
-        <details className="border-t border-calm-200">
+        <details hidden={standalone && stage !== 'results'} className="border-t border-calm-200">
           <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.legacyHeading')}</summary>
           <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.legacyNote')}</p>
           <ol className="space-y-2">

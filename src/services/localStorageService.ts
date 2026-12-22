@@ -1,3 +1,5 @@
+import { clearFunctionalTestData, FUNCTIONAL_TEST_KEY } from './functionalTestPersistence';
+
 const APP_STORAGE_KEYS = [
   'rehab.sorenessEntries.v1',
   'rehab.sorenessEntries.v2',
@@ -13,7 +15,7 @@ const APP_STORAGE_KEYS = [
   'rehab.trainingLogs.v2',
   'rehab.functionalOutcomes.v1',
   'rehab.functionalOutcomes.v2',
-  'rehab.functionalTests.v1',
+  FUNCTIONAL_TEST_KEY,
   'rehab.safetyGate.v1',
   'rehab.onboardingSeen.v1',
   'rehab.assessment.v1',
@@ -70,8 +72,8 @@ export function safeReadJson<T>(key: string, fallback: T): T {
   }
 }
 
-export function clearRehabLocalData(): ClearLocalDataResult {
-  return getAppStorageKeys().reduce<ClearLocalDataResult>(
+export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
+  const result = getAppStorageKeys().filter(key => key !== FUNCTIONAL_TEST_KEY).reduce<ClearLocalDataResult>(
     (result, key) => {
       if (safeRemoveItem(key)) {
         result.clearedKeys.push(key);
@@ -83,4 +85,7 @@ export function clearRehabLocalData(): ClearLocalDataResult {
     },
     { clearedKeys: [], failedKeys: [] },
   );
+  if (await clearFunctionalTestData()) result.clearedKeys.push(FUNCTIONAL_TEST_KEY);
+  else result.failedKeys.push(FUNCTIONAL_TEST_KEY);
+  return result;
 }

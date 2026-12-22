@@ -66,5 +66,40 @@ const refresh=async(p,url)=>{await p.goto(url);await p.reload();await record(p).
  // Scope boundary: adjacent pull-up retains its preexisting collapse behavior.
  await refresh(p,pull);await setup(p,1,5);await expand(p);await setRow(rows(p).first(),'bodyweight','adjacent-fixture',7,2);await collapse(p);await submit(p,5);
  const adjacent=await result(p);assert.equal(adjacent.exerciseId,'catalog-pull-up');assert.equal(adjacent.repBasis,undefined);assert.deepEqual(adjacent.sets.map(setValues),[[5,null,null,null]]);
- assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));console.log('PASS',engine.name(),width,lang,'basic, collapsed, explicit clear, invalid, full form, retry/dedup, adjacent');profiles++;
+ // Native keyboard malformed numerics are not the same as an intentionally empty override.
+ // WebKit retains badInput even when the details fieldset is disabled. Chromium may
+ // sanitize an incomplete token entirely; don't claim it delivered an invalid state then.
+ let n=5,badInputRejected=0,sanitizedEmpty=0;
+ for(const position of [0,1])for(const token of ['-','1e']){
+  await refresh(p,side);await setup(p,1,5);await expand(p);
+  const field=rows(p).first().locator('input[type=number]').nth(position);
+  await field.pressSequentially(token);
+  const before=await field.evaluate(e=>({value:e.value,bad:e.validity.badInput}));
+  await collapse(p);
+  const after=await field.evaluate(e=>({value:e.value,bad:e.validity.badInput}));
+  assert.equal(after.value,'');
+  if(engine.name()==='webkit')assert.equal(after.bad,true,'native WebKit malformed state reached submit');
+  if(after.bad){
+   const unchanged=await state(p);await record(p).locator('button[type=submit]').click();
+   await record(p).locator('[role=alert]').waitFor();
+   assert.deepEqual(await state(p),unchanged,'no draft or history created for malformed hidden input');
+   assert.equal(await field.isVisible(),true,'advanced details reopened to repair numeric text');
+   await field.fill('');assert.deepEqual(await field.evaluate(e=>({value:e.value,bad:e.validity.badInput})),{value:'',bad:false});
+   await collapse(p);badInputRejected++;
+  }else{
+   assert.equal(before.bad,false,'sanitized empty was not an observed native invalid state');
+   sanitizedEmpty++;
+  }
+  await submit(p,++n);assert.deepEqual((await result(p)).sets.map(setValues),[[5,null,null,null]]);
+ }
+ // A fractional reps override remains invalid when hidden; a removed row cannot block submit.
+ await refresh(p,side);await setup(p,1,5);await expand(p);
+ const fraction=rows(p).first().locator('input[type=number]').first();await fraction.fill('1.5');await collapse(p);
+ const priorFraction=await state(p);await record(p).locator('button[type=submit]').click();await record(p).locator('[role=alert]').waitFor();
+ assert.deepEqual(await state(p),priorFraction);await fraction.fill('');await collapse(p);await submit(p,++n);
+ await refresh(p,side);await setup(p,2,5);await expand(p);
+ await rows(p).nth(1).locator('input[type=number]').first().pressSequentially('-');await basic(p).nth(0).fill('1');
+ assert.equal(await rows(p).count(),1);await collapse(p);await submit(p,++n);
+ assert.deepEqual((await result(p)).sets.map(setValues),[[5,null,null,null]]);
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));console.log('PASS',engine.name(),width,lang,'basic, collapsed, explicit clear, invalid, full form, retry/dedup, adjacent, native badInput rejected',badInputRejected,'sanitized empty',sanitizedEmpty);profiles++;
  }finally{await c.close();}}}finally{await browser.close();}}assert.equal(profiles,12);console.log('PASS',profiles,'profiles, synthetic only');}finally{app.close();}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -180,6 +180,12 @@ button,
     padding-bottom: 0;
   }
 
+  /* Alert text must remain scrollable above the fixed phone navigation. */
+  .page.exercise-topic-page-with-alert {
+    margin-bottom: 0;
+    padding-bottom: calc(var(--exercise-topic-nav-offset, var(--mobile-bottom-nav-offset)) + 16px);
+  }
+
   .exercise-topic-layout {
     flex: 1 0 auto;
     justify-content: space-evenly;

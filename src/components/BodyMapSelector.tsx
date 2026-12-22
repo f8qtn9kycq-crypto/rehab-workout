@@ -1,10 +1,12 @@
 import { useId } from 'react';
+import AssessmentBodyMapArt from './AssessmentBodyMapArt';
+import type { AssessmentArea } from '../services/extendedAssessmentStorage';
 import geometry from '../data/bodyMapGeometry.json';
 import { useI18n } from '../services/i18n';
 import { BODY_AREAS, type BodyArea } from '../types/rehab';
 
 
-export default function BodyMapSelector({ selected, onChange, ariaLabel, availability, labels }: {
+function LegacyBodyMapSelector({ selected, onChange, ariaLabel, availability, labels }: {
   selected: BodyArea | 'all';
   onChange: (area: BodyArea) => void;
   ariaLabel?: string;
@@ -73,4 +75,20 @@ export default function BodyMapSelector({ selected, onChange, ariaLabel, availab
     </div>
     <p role="status" className="text-sm font-semibold text-calm-800">{selected === 'all' ? t('bodyEntry.choose') : t('bodyEntry.selected', { area: areaMeta(selected).label })}</p>
   </div>;
+}
+
+type AssessmentSelectorProps = {
+  variant: 'assessment-preview';
+  selected: AssessmentArea;
+  onChange: (area: AssessmentArea) => void;
+  ariaLabel: string;
+};
+
+export default function BodyMapSelector(props: (Parameters<typeof LegacyBodyMapSelector>[0] & {
+  variant?: never;
+}) | AssessmentSelectorProps) {
+  if (props.variant === 'assessment-preview') {
+    return <AssessmentBodyMapArt selected={props.selected} onChange={props.onChange} ariaLabel={props.ariaLabel} />;
+  }
+  return <LegacyBodyMapSelector {...props} />;
 }

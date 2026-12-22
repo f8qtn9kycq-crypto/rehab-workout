@@ -1,3 +1,4 @@
+import { useManualRuntime } from '../services/useManualRuntime';
 import { readManualDrafts } from '../services/manualWorkoutDraftStorage';
 import ActivityTracking from '../components/ActivityTracking';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -40,6 +41,7 @@ function SectionHeader({ id, title, subtitle, icon: Icon }: { id: string; title:
 
 export default function LogsPage() {
   const { language, t } = useI18n();
+  const manualRuntime = useManualRuntime();
   const location = useLocation();
   const cyclingSection = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -57,6 +59,7 @@ export default function LogsPage() {
   const [sorenessState, setSorenessState] = useState(readSorenessEntries);
   const [breathingState, setBreathingState] = useState(readBreathingLogs);
   const [draftState, setDraftState] = useState(readManualDrafts);
+  useEffect(() => { setDraftState(readManualDrafts()); setManualWorkouts(readManualWorkouts().workouts); }, [manualRuntime]);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
   const [clearStatus, setClearStatus] = useState<'idle' | 'clearing' | 'success' | 'partial'>('idle');
   const clearingRef = useRef(false);
@@ -170,7 +173,9 @@ export default function LogsPage() {
         </Link>
       </div>
 
-      {draftState.error && <p role="alert">{t('manualWorkout.storageError')}</p>}
+      {manualRuntime?.mode === 'authoritative' && <p role="status">{t('manualPersistence.readOnly')}</p>}
+      {manualRuntime?.mode === 'authoritative' && manualRuntime.lateLegacy && <p role="alert">{t('manualPersistence.lateLegacy')}</p>}
+      {(draftState.error || readManualWorkouts().error) && <p role="alert">{t('manualWorkout.storageError')}</p>}
       {draftState.drafts.map(d => <Link key={d.id} to={`/logs/new?draft=${encodeURIComponent(d.id)}`} className="focus-ring block min-h-11 font-bold text-calm-800 underline">{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
       <section className="space-y-4" aria-labelledby="records-recent-title">
         <SectionHeader id="records-recent-title" title={t('records.recent.title')} subtitle={t('records.recent.subtitle')} icon={History} />

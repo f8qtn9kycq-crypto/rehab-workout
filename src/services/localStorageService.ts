@@ -1,3 +1,4 @@
+import { notifyManualRuntimeChanged, refreshManualRuntime } from './manualWorkoutRuntime';
 import { clearManualWorkoutData, MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY } from './manualWorkoutPersistence';
 
 const APP_STORAGE_KEYS = [
@@ -87,5 +88,7 @@ export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
   const manual = await clearManualWorkoutData();
   (manual.history ? result.clearedKeys : result.failedKeys).push(MANUAL_HISTORY_KEY);
   (manual.drafts ? result.clearedKeys : result.failedKeys).push(MANUAL_DRAFTS_KEY);
+  await refreshManualRuntime();
+  notifyManualRuntimeChanged();
   return result;
 }

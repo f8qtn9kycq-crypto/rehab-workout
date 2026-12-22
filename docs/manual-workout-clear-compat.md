@@ -12,3 +12,6 @@ npm run build && npm test
 OLD_DIST=/absolute/path/to/exact/pre-floor/build PW_PACKAGE=/absolute/path/to/playwright node scripts/manual-rollback-clear-browser-qa.cjs
 ```
 The old-build mode verifies false-clear of a seeded hypothetical future state (not existing user records). The candidate mode verifies native actual clear/unavailable/aborted/retry, old-key refusal, legacy normal write continuation, pending interaction guard, and future authoritative tombstone. This is not evidence of the future writer or read-only rollback behavior.
+
+## Reader compatibility stage
+A subsequent build enables the conditional reader without enabling the authoritative writer. No-authority/legacy mode retains the current read/write behavior, with a DB-state+generation guard inside each legacy save. Activated authoritative envelopes are validated with the existing validators and displayed consistently from an async snapshot. Both quick and full-form saves are refused in reader-only mode; other app functions remain available. The already-loaded reader-compatible legacy form cannot write after authoritative activation or reset because the same transaction checks current mode/epoch. It remains read-only until the writer build is restored. On unavailable store, manual saves fail closed; loading is scoped to manual UI rather than blocking app startup.

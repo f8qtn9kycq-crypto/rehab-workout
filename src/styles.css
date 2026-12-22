@@ -276,3 +276,30 @@ button:disabled,
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Standalone ankle guide: an inset dock, independent of the app's bottom navigation. */
+.ankle-guide-main {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  .ankle-guide-nav {
+    position: fixed;
+    inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    width: auto;
+    max-width: 30rem;
+    margin-inline: auto;
+    box-shadow: 0 12px 36px rgb(30 41 59 / 23%);
+  }
+  .ankle-guide-tabs[data-editing="true"] .ankle-guide-nav {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .ankle-guide-main { padding-bottom: 40px; }
+  .ankle-guide-nav { width: min(100%, 30rem); }
+}

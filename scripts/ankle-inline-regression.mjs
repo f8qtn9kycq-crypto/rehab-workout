@@ -49,6 +49,11 @@ export function render(to) {
     const beforeStart = as(allowed, route);
     assert.doesNotMatch(beforeStart, /id="ankle-check"|id="ankle-cm-left"/);
     const started = as(allowed, anchor);
+    assert.match(started, /id="ankle-method-title" tabindex="-1"/);
+    const heading = started.indexOf('id="ankle-method-title"');
+    const check = started.indexOf('id="ankle-check"');
+    assert.ok(heading >= 0 && check > heading);
+    assert.doesNotMatch(started.slice(heading, check), /<dl|<ol/);
     assert.match(started, /id="ankle-cm-left"/);
     assert.match(started, /id="ankle-cm-right"/);
     assert.doesNotMatch(started, /id="none-of-above-label"/);

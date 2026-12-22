@@ -37,7 +37,7 @@ export function AnkleMobilityShell() {
 function LandingSection({ id, number, title, children }: { id: string; number: string; title: string; children: ReactNode }) {
   return (
     <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="card focus-ring scroll-mt-4 space-y-3 p-4">
-      <h2 id={`${id}-title`} className="flex items-baseline gap-2 text-lg font-bold text-ink">
+      <h2 id={`${id}-title`} tabIndex={-1} className="focus-ring scroll-mt-4 flex items-baseline gap-2 text-lg font-bold text-ink">
         <span className="rounded-md bg-calm-100 px-1.5 py-0.5 text-sm font-bold text-calm-800">{number}</span>{title}
       </h2>
       {children}
@@ -69,7 +69,12 @@ export function AnkleMobilityLanding() {
   const canMeasure = canMeasureAfterSafety(safety) && canMeasureAfterSafety(getSafetyStatus());
 
   useEffect(() => {
-    if (hash === ANKLE_MOBILITY_CHECK_HASH) setStarted(true);
+    if (hash === ANKLE_MOBILITY_CHECK_HASH) {
+      setStarted(true);
+      // Wait for the inline panel and route scroll restoration before positioning Step 01.
+      const frame = window.requestAnimationFrame(() => focusGuideAnchor('ankle-method-title'));
+      return () => window.cancelAnimationFrame(frame);
+    }
     if (landingAnchors.has(hash)) focusGuideAnchor(hash.slice(1));
   }, [hash, key]);
 
@@ -146,17 +151,6 @@ export function AnkleMobilityLanding() {
         </div>
       </section>
       <LandingSection id="ankle-method" number="01" title={t('ankleMobility.landingMethod')}>
-        <AnkleMobilityMethod />
-        <dl className="grid gap-2 min-[480px]:grid-cols-2">
-          <div className="rounded-md border border-calm-200 bg-calm-50 p-3 text-sm leading-6 text-slate-800">
-            <dt className="font-bold text-calm-800">{t('ankleMobility.validTitle')}</dt>
-            <dd>{t('ankleMobility.validity')}</dd>
-          </div>
-          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-slate-800">
-            <dt className="font-bold text-amber-900">{t('ankleMobility.adjustTitle')}</dt>
-            <dd>{t('ankleMobility.adjustOutcome')}</dd>
-          </div>
-        </dl>
         {showCheck ? (
           <section id="ankle-check" tabIndex={-1} aria-labelledby="ankle-check-title" className="focus-ring scroll-mt-4 space-y-3 border-t border-calm-200 pt-4">
             <h3 id="ankle-check-title" className="font-bold text-ink">{t('ankleMobility.inlineCheckHeading')}</h3>
@@ -176,6 +170,17 @@ export function AnkleMobilityLanding() {
             </div>
           </section>
         ) : null}
+        <AnkleMobilityMethod />
+        <dl className="grid gap-2 min-[480px]:grid-cols-2">
+          <div className="rounded-md border border-calm-200 bg-calm-50 p-3 text-sm leading-6 text-slate-800">
+            <dt className="font-bold text-calm-800">{t('ankleMobility.validTitle')}</dt>
+            <dd>{t('ankleMobility.validity')}</dd>
+          </div>
+          <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-slate-800">
+            <dt className="font-bold text-amber-900">{t('ankleMobility.adjustTitle')}</dt>
+            <dd>{t('ankleMobility.adjustOutcome')}</dd>
+          </div>
+        </dl>
       </LandingSection>
       <LandingSection id="ankle-why" number="02" title={t('ankleMobility.landingWhy')}>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.squatMechanism')}</p>

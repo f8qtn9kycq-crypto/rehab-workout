@@ -73,11 +73,15 @@ export default function AnkleMobilityCheckIn() {
   }, [refreshEntries]);
 
   function markEdit() {
-    // An explicit new edit after a reset adopts the new epoch; untouched drafts do not.
-    draftEpoch.current = snapshotRef.current?.epoch ?? draftEpoch.current;
+    // A new edit after reset starts a new draft; never carry untouched pre-clear fields forward.
+    const epoch = snapshotRef.current?.epoch ?? draftEpoch.current;
+    const resetDraft = draftEpoch.current !== null && draftEpoch.current !== epoch;
+    draftEpoch.current = epoch;
     attemptId.current = null;
     savedEpoch.current = null;
     setFeedback(null);
+    if (resetDraft) { setDistances(emptyDistances); setSymptoms(emptySymptoms); }
+    return resetDraft;
   }
 
   function getShareUrl() {
@@ -193,11 +197,11 @@ export default function AnkleMobilityCheckIn() {
                   <legend className="px-1 text-sm font-bold text-slate-800">{t(`ankleMobility.${side}`)}</legend>
                   <label className="block text-sm font-semibold text-slate-700" htmlFor={`ankle-cm-${side}`}>{t('ankleMobility.distance')}</label>
                   <input inputMode="decimal" id={`ankle-cm-${side}`} value={distances[side]}
-                    onChange={(event) => { markEdit(); setDistances({ ...distances, [side]: event.target.value }); }}
+                    onChange={(event) => { const reset = markEdit(); setDistances({ ...(reset ? emptyDistances : distances), [side]: event.target.value }); }}
                     className="focus-ring min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-base text-slate-900" />
                   <label className="block text-sm font-semibold text-slate-700" htmlFor={`ankle-symptom-${side}`}>{t('ankleMobility.symptom')}</label>
                   <select id={`ankle-symptom-${side}`} value={symptoms[side]}
-                    onChange={(event) => { markEdit(); setSymptoms({ ...symptoms, [side]: event.target.value as '' | AnkleSymptom }); }}
+                    onChange={(event) => { const reset = markEdit(); setSymptoms({ ...(reset ? emptySymptoms : symptoms), [side]: event.target.value as '' | AnkleSymptom }); }}
                     className="focus-ring min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-1 text-base text-slate-900">
                     <option value="">{t('ankleMobility.notRecorded')}</option>
                     <option value="none">{t('ankleMobility.none')}</option>
@@ -213,6 +217,7 @@ export default function AnkleMobilityCheckIn() {
             ) : null}
             <button type="submit" disabled={saving || !canEdit} className="focus-ring min-h-11 w-full rounded-md border border-calm-700 bg-white px-3 font-bold text-calm-800 disabled:opacity-60">{t(saving ? 'ankleMobility.saving' : 'ankleMobility.save')}</button>
             {feedback ? <p role={feedback === 'saved' ? 'status' : 'alert'} className="text-sm font-semibold text-slate-800">{t(`ankleMobility.${feedback}`)}</p> : null}
+            {feedback === 'screeningRequired' ? <a href="/safety" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center text-sm font-semibold text-calm-800 underline underline-offset-4">{t('ankleMobility.recheckSafetyLink')}</a> : null}
           </form>
           {currentEntries[0] ? <p id="ankle-side-comparison" className="text-sm text-slate-800">
             <strong>{t('ankleMobility.sideHeading')} </strong>{comparisonLabel(currentEntries[0])}

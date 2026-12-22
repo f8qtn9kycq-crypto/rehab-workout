@@ -2,6 +2,8 @@ import { canRecordAnkleMobility, getSafetyStatus } from '../utils/safety';
 import { FUNCTIONAL_TEST_KEY, notifyFunctionalTestsChanged, transactFunctionalTests } from './functionalTestPersistence';
 export { FUNCTIONAL_TEST_KEY, createFunctionalTestId, subscribeFunctionalTestsChanged } from './functionalTestPersistence';
 export const ANKLE_MOBILITY_METHOD = 'half-kneeling';
+// Input sanity cap only; existing stored measurements remain readable, including older values.
+export const MAX_ANKLE_INPUT_CM = 50;
 export const ANKLE_SIDES = ['left', 'right'] as const;
 
 type Side = typeof ANKLE_SIDES[number];
@@ -14,7 +16,7 @@ export function parseAnkleDistance(raw: string): number | null {
   const token = raw.trim().replace(',', '.');
   if (!/^(?:\d+(?:\.\d)?|\.\d)$/.test(token)) return null;
   const cm = Number(token);
-  return isDistance(cm) ? cm : null;
+  return isDistance(cm) && cm <= MAX_ANKLE_INPUT_CM ? cm : null;
 }
 
 function isDistance(cm: unknown): cm is number {
@@ -119,6 +121,7 @@ export async function saveAnkleMobilityEntry(result: AnkleMobilityResult, expect
     const existing = state.records.find(row => row.id === id);
     if (existing) return sameResult(existing.entry, result)
       ? { status: 'saved', snapshot: snapshot(state) } : { status: 'failed' };
+    if (ANKLE_SIDES.some(side => result[side].cm !== null && result[side].cm! > MAX_ANKLE_INPUT_CM)) return { status: 'failed' };
     const entry: AnkleMobilityEntry = { ...result, method: ANKLE_MOBILITY_METHOD, measuredAt: new Date().toISOString() };
     const next: StoredState = { ...state, records: [{ id, entry }, ...state.records] };
     write(next);

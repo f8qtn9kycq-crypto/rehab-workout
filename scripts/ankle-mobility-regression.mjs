@@ -40,6 +40,8 @@ assert.match(readFileSync('src/components/AnkleMobilityCheckIn.tsx', 'utf8'), /f
 assert.equal(parseAnkleDistance('0'), 0);
 assert.equal(parseAnkleDistance('6,5'), 6.5);
 assert.equal(parseAnkleDistance(' .5 '), 0.5);
+assert.equal(parseAnkleDistance('50'), 50);
+for (const value of ['50.1', '115', '999999999999']) assert.equal(parseAnkleDistance(value), null);
 for (const input of ['', ' ', '-1', '1e2', '1.23', 'Infinity', '3 cm', '5..']) assert.equal(parseAnkleDistance(input), null, input);
 const blank = { cm: null, symptom: null };
 const measured = cm => ({ cm, symptom: null });
@@ -55,6 +57,8 @@ let initial = await read();
 assert.deepEqual(initial.entries, []);
 const save = (result, id = createFunctionalTestId(), epoch = initial.epoch) => saveAnkleMobilityEntry(result, epoch, id);
 assert.deepEqual(await save({ left: blank, right: blank }), { status: 'failed' });
+assert.deepEqual(await save({ left: measured(115), right: blank }), { status: 'failed' });
+assert.deepEqual((await read()).entries, []);
 for (const result of [{ left: { cm: 4.2, symptom: 'none' }, right: blank }, { left: blank, right: { cm: 0, symptom: 'none' } }, { left: { cm: 4.6, symptom: 'present' }, right: blank }, { left: { cm: null, symptom: 'present' }, right: blank }]) assert.equal((await save(result)).status, 'saved');
 const saved = (await read()).entries;
 assert.equal(saved.length, 4);

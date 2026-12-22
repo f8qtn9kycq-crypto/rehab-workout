@@ -97,10 +97,15 @@ const receipts=[];
       const en=lang==='en';const c=await context(320),p=await c.newPage(),q=await c.newPage(),o=await c.newPage(),logs=await c.newPage();
       await o.goto(base+'/fixture.html');await seed(o,lang,rawLegacy);await p.goto(target);await ready(p);
       const original=(await readState(o)).records;assert.equal(original.length,2);
+      // Input sanity rejects missed decimals/large values without mutating stored history.
+      await field(p).fill('115'); await submit(p).click(); await waitDraft(p,'115'); assert.equal((await readState(o)).records.length,2);
+      await field(p).fill('999999999999'); await submit(p).click(); await waitDraft(p,'999999999999'); assert.equal((await readState(o)).records.length,2);
       // Stale, blocked and contradictory flags refuse with draft retained, before any new record.
       await field(p).fill('6.5');
+      await p.getByRole('button',{name:en?'Continue to training settings':'繼續設定今天訓練'}).click();assert.equal(await field(p).isVisible(),false);
+      await p.getByRole('button',{name:en?'Back to today’s condition':'返回今天狀況'}).click();assert.equal(await field(p).inputValue(),'6.5');assert.equal(await field(p).isVisible(),true);
       for (const flags of [{safetyDate:'1900-01-01'},{blocked:true,redFlags:['acute-severe-pain']},{blocked:false,redFlags:['acute-severe-pain']}]) {
-        await setSafety(p,flags);await p.evaluate(()=>document.querySelector('#ankle-mobility form').requestSubmit());await waitDraft(p,'6.5');assert.equal((await readState(o)).records.length,2);
+        await setSafety(p,flags);await p.evaluate(()=>document.querySelector('#ankle-mobility form').requestSubmit());await waitDraft(p,'6.5');assert.equal((await readState(o)).records.length,2);const recheck=form(p).locator('a[href="/safety"]');assert.equal(await recheck.getAttribute('target'),'_blank');assert.equal(await recheck.isVisible(),true);
       }
       await setSafety(p,{});
       // Force transaction abort after put request success: UI must await actual commit, preserve draft on abort.
@@ -117,7 +122,7 @@ const receipts=[];
       // Clear failure after put success but before commit: authoritative rows and legacy stay readable.
       await field(p).fill('9.9');await logs.goto(base+'/logs');await abortWrites(logs);await enableAbort(logs,true);await goClear(logs);await waitClear(logs,en,false);assert.equal((await readState(o)).records.length,5);assert.equal(await readLegacy(o),rawLegacy);
       await enableAbort(logs,false);await setSafety(p,{});
-      await q.goto(target);await ready(q);await field(q).fill('7.7');
+      await q.goto(target);await ready(q);await field(q).fill('7.7');await q.locator('#ankle-cm-right').fill('11');await q.locator('#ankle-symptom-right').selectOption('present');
       // Clear queued before old form save, retaining old form epoch and stale safety fixture.
       await holdTransaction(o);await goClear(logs);await logs.locator('section[aria-labelledby="records-local-data-title"] [role=status]').filter({hasText:en?'Clearing local data':'正在清除本機資料'}).waitFor();
       const oldSafety=await setSafety(p,{completedAt:'2020-01-01T00:00:00.000Z'});
@@ -139,7 +144,7 @@ const receipts=[];
       await setSafety(q,{});await q.evaluate(()=>document.querySelector('#ankle-mobility form').requestSubmit());await waitDraft(q,'7.7');assert.deepEqual((await readState(o)).records,[]);
       // Wait for cross-tab clear notification to remove prior history before explicitly entering a new value.
       await q.waitForFunction(()=>!document.querySelector('#ankle-side-comparison'));
-      await field(q).fill('2.2');await submit(q).click();await waitSaved(q);state=await readState(o);assert.equal(state.records.length,1);assert.equal(state.records[0].entry.left.cm,2.2);
+      await field(q).fill('2.2');assert.equal(await q.locator('#ankle-cm-right').inputValue(),'');assert.equal(await q.locator('#ankle-symptom-right').inputValue(),'');await submit(q).click();await waitSaved(q);state=await readState(o);assert.equal(state.records.length,1);assert.equal(state.records[0].entry.left.cm,2.2);assert.equal(state.records[0].entry.right.cm,null);assert.equal(state.records[0].entry.right.symptom,null);
       assert.equal(await readLegacy(o),rawLegacy,'obsolete preview bytes not overwritten by new save');
       // Another global clear whose legacy deletion is explicitly blocked: partial, but authoritative tombstone remains.
       await logs.evaluate(KEY=>{const remove=Storage.prototype.removeItem;Storage.prototype.removeItem=function(key){if(key===KEY)throw Error('synthetic removal refusal');return remove.call(this,key)};},KEY);

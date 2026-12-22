@@ -193,8 +193,8 @@ assertOtherKeys();
 
 assert.ok(getAppStorageKeys().includes(s.SORENESS_KEY));
 assert.ok(getAppStorageKeys().includes(s.SORENESS_V2_KEY));
-const cleared = clearRehabLocalData();
-assert.deepEqual(cleared.failedKeys, []);
+const cleared = await clearRehabLocalData();
+assert.deepEqual(cleared.failedKeys, ['rehab.functionalTests.v1'], 'fixture lacks IndexedDB; all unrelated keys still clear');
 assert.equal(data.has(s.SORENESS_KEY), false);
 assert.equal(data.has(s.SORENESS_V2_KEY), false);
 assert.equal(data.get('other-app'), 'leave-me');

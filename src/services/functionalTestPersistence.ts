@@ -14,8 +14,8 @@ export function createFunctionalTestId(): string | null {
 
 function openDatabase(): Promise<IDBDatabase | null> {
   return new Promise(resolve => {
-    if (typeof indexedDB === 'undefined') { resolve(null); return; }
     try {
+      if (typeof indexedDB === 'undefined') { resolve(null); return; }
       const request = indexedDB.open(DATABASE, 1);
       let finished = false;
       const fail = () => { if (!finished) { finished = true; resolve(null); } };

@@ -1,6 +1,6 @@
 import { readManualDrafts } from '../services/manualWorkoutDraftStorage';
 import ActivityTracking from '../components/ActivityTracking';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import FunctionalOutcomeCheckIn from '../components/FunctionalOutcomeCheckIn';
 import ProgressSummary from '../components/ProgressSummary';
 import TrainingLog from '../components/TrainingLog';
@@ -120,7 +120,14 @@ export default function LogsPage() {
     return `/logs/body-response?${search.toString()}`;
   }
 
+  function guardWhileClearing(event: SyntheticEvent): void {
+    if (!clearingRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   function saveOutcome(bodyArea: BodyArea, score: OutcomeScore, note: string): void {
+    if (clearingRef.current) return;
     const entry = createOutcomeEntry({ bodyArea, score, note });
     setOutcomes(saveOutcomeEntry(entry));
     setClearStatus('idle');
@@ -130,20 +137,31 @@ export default function LogsPage() {
     if (clearingRef.current || !window.confirm(t('logs.clearLocalDataConfirm'))) return;
     clearingRef.current = true;
     setClearStatus('clearing');
-    const result = await clearRehabLocalData();
-    setDraftState(readManualDrafts());
-    setActivities([]);
-    setManualWorkouts(readManualWorkouts().workouts);
-    setLogs([]);
-    setOutcomes([]);
-    setSorenessState({ entries: [] });
-    setBreathingState({ logs: [] });
-    setClearStatus(result.failedKeys.length > 0 ? 'partial' : 'success');
-    clearingRef.current = false;
+    let partial = true;
+    try {
+      const result = await clearRehabLocalData();
+      setDraftState(readManualDrafts());
+      setActivities([]);
+      setManualWorkouts(readManualWorkouts().workouts);
+      setLogs([]);
+      setOutcomes([]);
+      setSorenessState({ entries: [] });
+      setBreathingState({ logs: [] });
+      partial = result.failedKeys.length > 0;
+    } catch { /* Unexpected failure is never a successful clear. */ }
+    finally {
+      clearingRef.current = false;
+      setClearStatus(partial ? 'partial' : 'success');
+    }
   }
 
   return (
     <div className="page space-y-8">
+      {/* Every in-page writer stays unavailable until the explicitly confirmed clear completes.
+          The capture guard also stops programmatic/queued interaction before React has rendered disabled. */}
+      <fieldset disabled={clearStatus === 'clearing'} inert={clearStatus === 'clearing'} className="min-w-0 space-y-8 border-0 p-0"
+        onClickCapture={guardWhileClearing} onChangeCapture={guardWhileClearing}
+        onSubmitCapture={guardWhileClearing} onKeyDownCapture={guardWhileClearing}>
       <div>
         <h1 className="text-3xl font-black leading-tight text-ink">{t('logs.title')}</h1>
         <p className="mt-2 max-w-2xl leading-7 text-slate-600">{t('logs.subtitle')}</p>
@@ -295,6 +313,8 @@ export default function LogsPage() {
           </div>
         </details>
       </section>
+
+      </fieldset>
 
       <section className="card space-y-3 border-amber-100 bg-amber-50/60 p-5" aria-labelledby="records-local-data-title">
         <div>

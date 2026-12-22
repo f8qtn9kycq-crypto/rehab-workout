@@ -271,7 +271,7 @@ values.set(storage.MANUAL_WORKOUT_KEY, '{broken');
 assert.equal(storage.readManualWorkouts().error, true);
 assert.equal(storage.saveManualWorkout({ ...workout, id: 'manual-2' }), 'corrupt', 'corrupt data is never overwritten');
 assert.equal(values.get(storage.MANUAL_WORKOUT_KEY), '{broken');
-assert.ok(clearRehabLocalData().clearedKeys.includes(storage.MANUAL_WORKOUT_KEY));
+assert.ok((await clearRehabLocalData()).clearedKeys.includes(storage.MANUAL_WORKOUT_KEY));
 assert.equal(values.has(storage.MANUAL_WORKOUT_KEY), false);
 
 const dose = {...workout,id:'duration-only',cyclingMinutes:undefined,exercises:[{name:'Ankle mobility',exerciseId:'ankle-circles',equipment:'',sets:[{durationSeconds:60}]}]};
@@ -376,7 +376,7 @@ for(const raw of ['{bad',JSON.stringify([personal,personal]),JSON.stringify([{..
  values.set(custom.CUSTOM_EXERCISE_KEY,raw);assert.equal(custom.readCustomExercises().error,true);assert.equal(custom.saveCustomExercise({...personal,id:'custom-new'}),'corrupt');assert.equal(values.get(custom.CUSTOM_EXERCISE_KEY),raw);
 }
 values.set(custom.CUSTOM_EXERCISE_KEY,customRaw);
-assert.ok(clearRehabLocalData().clearedKeys.includes(custom.CUSTOM_EXERCISE_KEY));
+assert.ok((await clearRehabLocalData()).clearedKeys.includes(custom.CUSTOM_EXERCISE_KEY));
 assert.equal(values.has(custom.CUSTOM_EXERCISE_KEY),false);
 for(const locale of [en,zhTW]) for(const key of ['customTitle','addCustom','customName','saveCustom','customDuplicate','customStorageError','recordOnly']) assert.equal(typeof locale.manualWorkout[key],'string',key);
 console.log('Record-only custom regression passed: IDs, normalized duplicates, limits, corrupt/quota preservation, history snapshots, guided/routine/recommendation isolation and cleanup.');

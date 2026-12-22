@@ -280,10 +280,13 @@ button:disabled,
 
 /* Standalone ankle guide: an inset dock, independent of the app's bottom navigation. */
 .ankle-guide-main {
-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(max(92px, 5.75rem) + env(safe-area-inset-bottom, 0px));
 }
 
 @media (max-width: 767px) {
+  .ankle-guide-tabs :is(a, button, input, select, textarea, summary) {
+    scroll-margin-bottom: calc(max(92px, 5.75rem) + env(safe-area-inset-bottom, 0px));
+  }
   .ankle-guide-nav {
     position: fixed;
     inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));

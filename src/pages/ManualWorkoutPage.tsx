@@ -1,3 +1,5 @@
+import { useManualRuntime } from '../services/useManualRuntime';
+import { getManualRuntimeEpoch } from '../services/manualWorkoutRuntime';
 import StraightChairIcon from '../components/StraightChairIcon';
 import ExerciseTaxonomySelector from '../components/ExerciseTaxonomySelector';
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, type ExerciseTaxonomyFilters } from '../utils/exerciseTaxonomy';
@@ -39,7 +41,15 @@ const equipmentChoices = [
 ];
 
 export default function ManualWorkoutPage() {
+  const runtime = useManualRuntime();
+  const { t } = useI18n();
+  if (runtime?.mode === 'loading') return <p role="status">{t('manualPersistence.loading')}</p>;
+  return <ReadyManualWorkoutPage />;
+}
+function ReadyManualWorkoutPage() {
   const { t, language } = useI18n();
+  const runtime = useManualRuntime();
+  const readOnly = runtime !== undefined && runtime.mode !== 'legacy';
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [draftState] = useState(readManualDrafts);
@@ -78,6 +88,7 @@ export default function ManualWorkoutPage() {
   const [editingExerciseIndex, setEditingExerciseIndex] = useState<number | null>(null);
   const [error, setError] = useState<'input' | 'storage' | 'write' | 'conflict' | null>(null);
   const revision = useRef(resumed?.revision ?? 0);
+  const epoch = useRef(getManualRuntimeEpoch());
   const firstRender = useRef(true);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -134,6 +145,7 @@ export default function ManualWorkoutPage() {
 
   async function persist(nextExercises = exercises, cycleConfirmed = cyclingConfirmed): Promise<boolean> {
     setSaveStatus(false);
+    if (readOnly) { setError('storage'); return false; }
     if (invalidLibrarySelection) { setError('input'); return false; }
     if (draftState.error || missingResume || (sourceState.requested && !source)) { setError('storage'); return false; }
     const draft: ManualWorkoutDraft = {
@@ -153,7 +165,7 @@ export default function ManualWorkoutPage() {
     let success = false;
     const task = saveQueue.current.then(async () => {
       draft.revision = revision.current;
-      const result = await persistManualDraft(draft);
+      const result = await persistManualDraft(draft, epoch.current);
       revision.current = draft.revision;
       if (mounted.current && window.location.pathname === '/logs/new' && draft.revision > 0 && params.get('draft') !== draft.id) navigate(`/logs/new?draft=${encodeURIComponent(draft.id)}`, { replace: true });
       success = result === 'ok';
@@ -190,7 +202,8 @@ export default function ManualWorkoutPage() {
     {!resumed && !source && draftState.drafts.filter(d => d.date === localDate()).map(d => <Link key={d.id} className="focus-ring block min-h-11 font-bold text-calm-800 underline" to={`/logs/new?draft=${encodeURIComponent(d.id)}`} reloadDocument>{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
     {(draftState.error || missingResume) && <p role="alert">{t('manualWorkout.storageError')}</p>}
     <p role="status" className={saveStatus ? undefined : 'invisible'}>{t('manualWorkout.draftSaved')}</p>
-    <form onBlur={() => persist()} onSubmit={save} className="space-y-5">
+    {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' ? 'manualPersistence.readOnly' : 'manualWorkout.storageError')}</p>}
+    <form inert={readOnly} onBlur={() => persist()} onSubmit={save} className="space-y-5">
       <label className="block font-bold">{t('manualWorkout.date')}<input className={control} type="date" required max={localDate()} value={date} onChange={event => setDate(event.target.value)} /></label>
       {exercises.map((exercise, index) => {
         const query = searchQueries[exercise.id] ?? '';

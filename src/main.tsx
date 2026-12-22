@@ -20,7 +20,9 @@ import SessionPage from './pages/SessionPage';
 import ScrollToTop from './components/ScrollToTop';
 import { I18nProvider } from './services/i18n';
 import './styles.css';
+import { initializeManualReader } from './services/manualWorkoutReader';
 
+void initializeManualReader();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <I18nProvider>

@@ -1,3 +1,5 @@
+import { useManualRuntime } from '../services/useManualRuntime';
+import { getManualRuntimeEpoch } from '../services/manualWorkoutRuntime';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
@@ -11,10 +13,19 @@ type Details = { reps?: string; weight?: string; equipment?: string; grip?: stri
 
 const enteredSetCount = (value: string) => Math.min(12, Math.max(0, Math.trunc(Number(value)) || 0));
 
-export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
+type QuickProps = { exerciseId: ExerciseQuickRecordId; title: string; fullRecordingUrl: string };
+export default function ExerciseQuickRecord(props: QuickProps) {
+  const runtime = useManualRuntime();
+  const { t } = useI18n();
+  if (runtime?.mode === 'loading') return <section id="record" role="status">{t('manualPersistence.loading')}</section>;
+  return <ReadyExerciseQuickRecord {...props} />;
+}
+function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   exerciseId: ExerciseQuickRecordId; title: string; fullRecordingUrl: string;
 }) {
   const { t } = useI18n();
+  const runtime = useManualRuntime();
+  const readOnly = runtime !== undefined && runtime.mode !== 'legacy';
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
@@ -32,6 +43,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
   const [error, setError] = useState('');
   const draftRef = useRef<ManualWorkoutDraft | null>(null);
   const pending = useRef(false);
+  const epoch = useRef(getManualRuntimeEpoch());
   const advancedPanel = useRef<HTMLDetailsElement>(null);
   const count = enteredSetCount(sets);
   const control = 'focus-ring w-full rounded-lg border border-slate-300 bg-white px-3 py-2 min-h-11';
@@ -43,9 +55,10 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
     <section id="record" aria-labelledby={headingId} className="card scroll-mt-60 space-y-3 p-4">
       <h2 id={headingId} className="text-xl font-bold text-ink">{copy('title')}</h2>
       <p className="text-sm text-slate-600">{perSide ? copy('sideSquatHint') : copy('hint', { exercise: title })}</p>
+      {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' ? 'manualPersistence.readOnly' : 'manualWorkout.storageError')}</p>}
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault();
-        if (pending.current || saved) return;
+        if (pending.current || saved || readOnly) return;
         setError('');
         const previous = draftRef.current;
         const current = new Date();
@@ -70,7 +83,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
           setRecoverable(persisted?.id ?? '');
         };
         try {
-          const result = await persistManualDraft(draft);
+          const result = await persistManualDraft(draft, epoch.current);
           if (result === 'ok') setSaved(draft.id);
           else {
             refreshRecovery();
@@ -84,9 +97,9 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
           setSaving(false);
         }
       }} onReset={() => {
-        draftRef.current = null; setSets('1'); setDose(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
+        draftRef.current = null; epoch.current = getManualRuntimeEpoch(); setSets('1'); setDose(''); setDetails({}); setSaved(''); setRecoverable(''); setError(''); setAdvanced(false);
       }}>
-        <fieldset disabled={saving || Boolean(saved)} className="space-y-3">
+        <fieldset disabled={saving || Boolean(saved) || readOnly} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <label className="min-w-0 space-y-1 text-sm font-semibold">{copy('sets')}
             <input className={control} required type="number" inputMode="numeric" min="1" max="12" value={sets} onChange={e => {
@@ -117,7 +130,7 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
           ))}
         </details>}
         </fieldset>
-        {!saved && <button type="submit" disabled={saving} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg bg-calm-700 px-4 font-bold text-white">{saving ? copy('working') : copy('save')}</button>}
+        {!saved && <button type="submit" disabled={saving || readOnly} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg bg-calm-700 px-4 font-bold text-white">{saving ? copy('working') : copy('save')}</button>}
         <div role="status" className="text-sm font-semibold text-calm-800">{saved && copy('saved')}</div>
         {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
         {saved && <button type="reset" className="focus-ring min-h-11 rounded px-2 text-sm font-semibold text-calm-800">{copy('reset')}</button>}

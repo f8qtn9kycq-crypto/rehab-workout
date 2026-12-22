@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { build } from 'vite';
 
@@ -21,6 +22,22 @@ globalThis.window = {
 const { ANKLE_MOBILITY_METHOD, FUNCTIONAL_TEST_KEY, getPreviousStandingEntries, parseAnkleDistance, getAnkleMobilityEntries, getAnkleDistanceTrend, getAnkleSideDifference, saveAnkleMobilityEntry } =
   await load('src/services/functionalTestStorage.ts');
 const { clearRehabLocalData, getAppStorageKeys } = await load('src/services/localStorageService.ts');
+
+const { canRecordAnkleMobility, getTodaySafetyDate } = await load('src/utils/safety.ts');
+const { safetyStorageKey } = await load('src/data/safety.ts');
+assert.equal(canRecordAnkleMobility(), false);
+const safeToday = { completed: true, blocked: false, redFlags: [], safetyDate: getTodaySafetyDate() };
+storage.set(safetyStorageKey, JSON.stringify(safeToday));
+assert.equal(canRecordAnkleMobility(), true);
+for (const stale of [
+  { safetyDate: getTodaySafetyDate(new Date(Date.now() - 86400000)) },
+  { blocked: true, redFlags: ['acute-severe-pain'] },
+  { blocked: false, redFlags: ['acute-severe-pain'] },
+]) {
+  storage.set(safetyStorageKey, JSON.stringify({ ...safeToday, ...stale }));
+  assert.equal(canRecordAnkleMobility(), false);
+}
+assert.match(readFileSync('src/components/AnkleMobilityCheckIn.tsx', 'utf8'), /function save\([^]*if \(!canRecordAnkleMobility\(\)\) \{[^]*return;[^]*saveAnkleMobilityEntry\(/);
 
 assert.equal(parseAnkleDistance('0'), 0);
 assert.equal(parseAnkleDistance('6,5'), 6.5);

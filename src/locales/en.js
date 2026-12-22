@@ -37,6 +37,7 @@ export default {
       "adjust": "If your knee cannot reach or your front heel lifts, move your front foot closer and try again. If you can touch steadily, move back a little and retest without forcing it.",
       "read": "Record the farthest comfortable distance at which your knee touches, your front foot stays flat, and your rear knee stays down. Measure along the floor from the tip of your front big toe to the wall, in centimeters."
     },
+    "screeningRequired": "Safety confirmation is no longer current. Recheck safety before saving.",
     "skipHelp": "Use the same setup on both sides. You can record just one side. Leave unmeasured values blank instead of entering 0.",
     "symptomHelp": "Stop measuring if pain increases or you feel unsteady. You can record symptoms without a distance.",
     "sideHeading": "This record:",

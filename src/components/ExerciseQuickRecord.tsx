@@ -47,10 +47,21 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
         event.preventDefault();
         if (pending.current || saved) return;
         setError('');
+        // A collapsed fieldset is disabled for native form validation, but WebKit can
+        // retain malformed number text (badInput=true, value=''). Do not mistake it
+        // for an intentionally blank side-squat override. Only current rows exist here.
+        if (exerciseId === 'catalog-side-squat' && Array.from(advancedPanel.current?.querySelectorAll<HTMLInputElement>('input[type="number"]') ?? []).some(input => input.validity.badInput)) {
+          setError(invalid);
+          setAdvanced(true);
+          return;
+        }
         const previous = draftRef.current;
         const current = new Date();
         const identity = previous ?? { id: manualWorkoutId(), date: localDate(current), createdAt: current.toISOString() };
-        const submittedDetails = advancedPanel.current?.open ? details : {};
+        // For side squat, collapsing optional details changes visibility, not the entered record.
+        // Empty/unvisited rows still fall back to the explicit basic dose; other quick recorders
+        // retain their existing collapsed-panel semantics pending their own review.
+        const submittedDetails = (exerciseId === 'catalog-side-squat' || advancedPanel.current?.open) ? details : {};
         const draft = buildExerciseQuickDraft(identity, exerciseId, perSide ? copy('sideSquatName') : title, Array.from({ length: count }, (_, i) => {
           const row = submittedDetails[i] ?? {};
           if (isHold) return { holdSeconds: Number(dose) };

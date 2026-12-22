@@ -65,6 +65,18 @@ export default {
     "startMeasuring": "Start the check",
     "backToRehab": "Back to Rehab",
     "backToStart": "Back to the start of this guide",
+    "heroTitle": "Squat feeling limited? Check ankle mobility first.",
+    "jumpToRecord": "Go to safety check and recording",
+    "mechanismSteps": {
+      "movement": "As you lower into a squat, your shin moves forward over a planted foot.",
+      "factor": "Ankle mobility is one factor that can affect your squat.",
+      "scope": "This check helps you track your own changes, not identify why your squat is limited."
+    },
+    "nextCards": {
+      "retest": { "title": "Retest the same way" },
+      "incomplete": { "title": "Try again another time", "body": "Leave an incomplete distance blank, not zero." },
+      "symptoms": { "title": "If pain persists or returns", "body": "Consider an assessment by a doctor or physical therapist." }
+    },
     "landingKicker": "Functional self-check",
     "whyMeasuring": "Why check?",
     "landingMethod": "How to test and record",

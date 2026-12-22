@@ -65,6 +65,18 @@ export default {
     "startMeasuring": "開始檢測",
     "backToRehab": "返回 Rehab",
     "backToStart": "返回檢測指南開頭",
+    "heroTitle": "深蹲卡住？先測腳踝活動度",
+    "jumpToRecord": "前往安全確認與記錄",
+    "mechanismSteps": {
+      "movement": "深蹲下降時，腳掌踩穩，小腿會向前移動。",
+      "factor": "踝關節活動度是影響深蹲的因素之一。",
+      "scope": "這項測量用來追蹤自己的變化，不能判定深蹲受限的原因。"
+    },
+    "nextCards": {
+      "retest": { "title": "用同一方法複測" },
+      "incomplete": { "title": "沒量完可以下次再測", "body": "不必補填距離，也不要把未完成記成 0。" },
+      "symptoms": { "title": "疼痛持續或反覆出現", "body": "建議由醫師或物理治療師評估。" }
+    },
     "landingKicker": "功能性自我評估",
     "whyMeasuring": "為什麼要測？",
     "landingMethod": "怎麼檢測與記錄",

@@ -85,7 +85,9 @@ export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
     },
     { clearedKeys: [], failedKeys: [] },
   );
-  if (await clearFunctionalTestData()) result.clearedKeys.push(FUNCTIONAL_TEST_KEY);
-  else result.failedKeys.push(FUNCTIONAL_TEST_KEY);
+  try {
+    if (await clearFunctionalTestData()) result.clearedKeys.push(FUNCTIONAL_TEST_KEY);
+    else result.failedKeys.push(FUNCTIONAL_TEST_KEY);
+  } catch { result.failedKeys.push(FUNCTIONAL_TEST_KEY); }
   return result;
 }

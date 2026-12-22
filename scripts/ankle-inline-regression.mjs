@@ -8,7 +8,7 @@ import { build } from 'vite';
 const temporary = mkdtempSync(join(process.cwd(), '.ankle-inline-regression-'));
 const originalWindow = globalThis.window;
 assert.equal(createHash('sha256').update(readFileSync('public/assessment-visuals/ankle-mobility-standalone-stance.png')).digest('hex'),
-  '5024123b3a6268c881bf8feede04584de4443b1185e1879e0ca43d1012245cb9');
+  '4faec31ddd2e2cae437cc9b5dc9c6b7585da11a91327d5b2e9f3d57596acb502');
 try {
   const entry = join(temporary, 'entry.tsx');
   writeFileSync(entry, `

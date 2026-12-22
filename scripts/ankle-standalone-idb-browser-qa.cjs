@@ -8,6 +8,21 @@ const appRoute=base+'/assessment?bodyArea=ankle&tool=ankle-mobility#ankle-mobili
 const KEY='rehab.functionalTests.v1', DB='rehab.functionalTests.v2';
 const field=p=>p.locator('#ankle-cm-left'), form=p=>p.locator('#ankle-mobility form'), submit=p=>form(p).locator('button[type=submit]');
 const hash=(p,want)=>p.waitForFunction(want=>location.hash===want,want);
+// Cross-tab Playwright fill/click in parallel can lose a WebKit input when browser focus changes.
+// Enter each actual field separately, assert both values, then submit concurrently via native
+// requestSubmit so the application handlers, browser validation and IDB contention remain real.
+const enterValue=async(p,value)=>{
+  await p.bringToFront();
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await field(p).fill(value);
+  assert.equal(await field(p).inputValue(),value);
+};
+const submitPair=async(a,aValue,b,bValue)=>{
+  await enterValue(a,aValue); await enterValue(b,bValue);
+  assert.equal(await field(a).inputValue(),aValue); assert.equal(await field(b).inputValue(),bValue);
+  assert.equal(await submit(a).isEnabled(),true); assert.equal(await submit(b).isEnabled(),true);
+  await Promise.all([a,b].map(p=>form(p).evaluate(form=>form.requestSubmit())));
+};
 const readState=p=>p.evaluate(DB=>new Promise((resolve,reject)=>{
   const req=indexedDB.open(DB,1);req.onerror=()=>reject(req.error);
   req.onsuccess=()=>{const db=req.result,tx=db.transaction('records','readonly'),r=tx.objectStore('records').get('state');tx.oncomplete=()=>{db.close();resolve(r.result)};tx.onabort=()=>{db.close();reject(tx.error)};};
@@ -28,18 +43,28 @@ const receipts=[];
     const a=await c.newPage(),b=await c.newPage(),o=await c.newPage();await o.goto(base+'/ankle-mobility');await seed(o);
     await Promise.all([a.goto(appRoute),b.goto(standalone)]);await Promise.all([field(a).waitFor(),field(b).waitFor()]);
     for(let i=0;i<12;i++){
-      await Promise.all([field(a).fill('3.1'),field(b).fill('8.2')]);await Promise.all([submit(a).click(),submit(b).click()]);
+      await submitPair(a,'3.1',b,'8.2');
       await Promise.all([waitAppSaved(a),hash(b,'#ankle-result')]);
       const state=await readState(o);assert.equal(state.records.length,2*(i+1));assert.deepEqual(state.records.slice(0,2).map(x=>x.entry.left.cm).sort((l,r)=>l-r),[3.1,8.2]);assert.equal(new Set(state.records.map(x=>x.id)).size,state.records.length);
       await remeasure(b);
     }
     const d=await c.newPage();await d.goto(standalone);await field(d).waitFor();
     for(let i=0;i<8;i++){
-      await Promise.all([field(b).fill('4.2'),field(d).fill('9.3')]);await Promise.all([submit(b).click(),submit(d).click()]);
+      await submitPair(b,'4.2',d,'9.3');
       await Promise.all([hash(b,'#ankle-result'),hash(d,'#ankle-result')]);const state=await readState(o);assert.equal(state.records.length,24+2*(i+1));assert.deepEqual(state.records.slice(0,2).map(x=>x.entry.left.cm).sort((l,r)=>l-r),[4.2,9.3]);assert.equal(new Set(state.records.map(x=>x.id)).size,state.records.length);
       await Promise.all([remeasure(b),remeasure(d)]);
     }
     console.log('MIXED 12/12 + STANDALONE 8/8',engine,'40 durable unique rows');
+    // Current and embedded invalid input rejects new oversized values without a write.
+    await enterValue(b,'50.1');assert.equal(await b.getByText('New record started; re-enter any other values.',{exact:true}).count(),0);await submit(b).click();await form(b).getByRole('alert').waitFor();
+    assert.match(await form(b).getByRole('alert').innerText(),/0–50 cm/);assert.equal((await readState(o)).records.length,40);
+    await enterValue(a,'115');await submit(a).click();await form(a).getByRole('alert').waitFor();
+    assert.match(await form(a).getByRole('alert').innerText(),/0–50 cm/);assert.equal((await readState(o)).records.length,40);
+    // Embedded step 2 hides but preserves the draft; its submit handler refuses hidden writes.
+    await a.getByRole('button',{name:'Continue to training settings'}).click();assert.equal(await field(a).isVisible(),false);
+    await form(a).evaluate(f=>f.requestSubmit());assert.equal((await readState(o)).records.length,40);
+    await a.getByRole('button',{name:'Back to today’s condition'}).click();assert.equal(await field(a).inputValue(),'115');
+    await field(a).fill('');
     // Hidden forms remain mounted for draft retention but cannot submit from another tab/step.
     await field(b).fill('5.5');await field(b).blur();
     const why=b.locator('nav[aria-label] a').nth(1);await why.click();await hash(b,'#ankle-why');await form(b).waitFor({state:'hidden'});
@@ -50,7 +75,7 @@ const receipts=[];
     await why.click();await hash(b,'#ankle-why');await form(b).waitFor({state:'hidden'});await release(o);await b.waitForFunction(()=>document.querySelector('#ankle-mobility form')?.getAttribute('aria-busy')==='false');assert.equal((await readState(o)).records.length,41);assert.equal(new URL(b.url()).hash,'#ankle-why');
     await b.goBack();await hash(b,'#ankle-record-entry');await field(b).waitFor();assert.equal(await field(b).inputValue(),'');
     // Global clear in a different tab invalidates the unsent standalone epoch, but preserves draft UI.
-    await field(b).fill('9.9');await o.goto(base+'/logs');o.once('dialog',dialog=>dialog.accept());await o.locator('section[aria-labelledby=records-local-data-title] button').click();
+    await field(b).fill('9.9');await b.locator('#ankle-cm-right').fill('11');await b.locator('#ankle-symptom-right').selectOption('present');await o.goto(base+'/logs');o.once('dialog',dialog=>dialog.accept());await o.locator('section[aria-labelledby=records-local-data-title] button').click();
     await o.locator('section[aria-labelledby=records-local-data-title] [role=status]').filter({hasText:'Local app data was cleared'}).waitFor();
     await b.locator('#none-of-above-label').waitFor();assert.equal(await form(b).isVisible(),false);assert.equal(await field(b).inputValue(),'9.9');assert.deepEqual((await readState(o)).records,[]);
     const oldRaw=JSON.stringify([{measuredAt:'2026-06-01T00:00:00.000Z',left:{cm:99,symptom:null},right:{cm:null,symptom:null}}]);await o.evaluate(({KEY,oldRaw})=>localStorage.setItem(KEY,oldRaw),{KEY,oldRaw});
@@ -58,7 +83,7 @@ const receipts=[];
     await b.getByText('Older preview data appeared after clear.',{exact:false}).waitFor();
     await submit(b).click();await form(b).getByRole('alert').waitFor();assert.match(await form(b).getByRole('alert').innerText(),/Records were cleared/);assert.equal(await field(b).inputValue(),'9.9');assert.deepEqual((await readState(o)).records,[]);
     // A deliberate new edit under freshly confirmed safety can save after reset.
-    await field(b).fill('6.6');await submit(b).click();await hash(b,'#ankle-result');let state=await readState(o);assert.equal(state.records.length,1);assert.equal(state.records[0].entry.left.cm,6.6);assert.equal(await o.evaluate(KEY=>localStorage.getItem(KEY),KEY),oldRaw);
+    await field(b).fill('6.6');assert.equal(await b.locator('#ankle-cm-right').inputValue(),'');assert.equal(await b.locator('#ankle-symptom-right').inputValue(),'');const draftNotice=form(b).getByRole('status').filter({hasText:'New record started; re-enter any other values.'});assert.equal(await draftNotice.isVisible(),true);assert.equal(await draftNotice.getAttribute('aria-live'),'polite');assert.equal(await form(b).getByRole('alert').count(),0);await b.locator('#ankle-symptom-left').selectOption('none');assert.equal(await draftNotice.isVisible(),true);await submit(b).click();await hash(b,'#ankle-result');let state=await readState(o);assert.equal(state.records.length,1);assert.equal(state.records[0].entry.left.cm,6.6);assert.equal(state.records[0].entry.right.cm,null);assert.equal(state.records[0].entry.right.symptom,null);assert.equal(state.records[0].entry.left.symptom,'none');assert.equal(await b.getByText('New record started; re-enter any other values.',{exact:true}).count(),0);assert.equal(await o.evaluate(KEY=>localStorage.getItem(KEY),KEY),oldRaw);
     console.log('HIDDEN/PENDING/CLEAR',engine,'PASS');
     receipts.push({engine,mixedPairs:12,standalonePairs:8,hiddenSubmit:'pass',singleFlight:'pass',navigation:'pass',clearStaleDraft:'pass',legacyReplay:'pass'});await c.close();
     // Direct results must distinguish an unavailable authoritative store from genuinely empty history.

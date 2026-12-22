@@ -198,6 +198,29 @@ assert.deepEqual(cleared.failedKeys, ['rehab.functionalTests.v1'], 'fixture lack
 assert.equal(data.has(s.SORENESS_KEY), false);
 assert.equal(data.has(s.SORENESS_V2_KEY), false);
 assert.equal(data.get('other-app'), 'leave-me');
+
+// A restricted IndexedDB capability getter may itself throw, before open() is callable.
+// Clear must resolve partial, preserve raw ankle bytes, and leave unrelated app data untouched.
+const indexedDBDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+const fixtureCrypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+let accessAttempted = false;
+try {
+  Object.defineProperty(globalThis, 'indexedDB', { configurable: true, get() { accessAttempted = true; throw new Error('restricted IndexedDB'); } });
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: { getRandomValues: bytes => bytes.fill(1) } });
+  reset(legacyRaw, envelope([newRecord]));
+  const legacyAnkleRaw = ' [ { "fixture":true } ] ';
+  data.set('rehab.functionalTests.v1', legacyAnkleRaw);
+  const restricted = await clearRehabLocalData();
+  assert.equal(accessAttempted, true);
+  assert.deepEqual(restricted.failedKeys, ['rehab.functionalTests.v1']);
+  assert.equal(data.get('rehab.functionalTests.v1'), legacyAnkleRaw);
+  assert.equal(data.has(s.SORENESS_KEY), false);
+  assert.equal(data.has(s.SORENESS_V2_KEY), false);
+  assert.equal(data.get('other-app'), 'leave-me');
+} finally {
+  if (indexedDBDescriptor) Object.defineProperty(globalThis, 'indexedDB', indexedDBDescriptor); else delete globalThis.indexedDB;
+  if (fixtureCrypto) Object.defineProperty(globalThis, 'crypto', fixtureCrypto); else delete globalThis.crypto;
+}
 console.log('PASS: soreness v2 compatibility, 95 paths, tombstones, capacity, atomic failure preservation, retry, clock rollback and clear-data');
 
 const today = '2026-12-04';

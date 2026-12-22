@@ -1,6 +1,6 @@
-import { safeSetItem } from './localStorageService';
-
-export const FUNCTIONAL_TEST_KEY = 'rehab.functionalTests.v1';
+import { canRecordAnkleMobility, getSafetyStatus } from '../utils/safety';
+import { FUNCTIONAL_TEST_KEY, notifyFunctionalTestsChanged, transactFunctionalTests } from './functionalTestPersistence';
+export { FUNCTIONAL_TEST_KEY, createFunctionalTestId, subscribeFunctionalTestsChanged } from './functionalTestPersistence';
 export const ANKLE_MOBILITY_METHOD = 'half-kneeling';
 export const ANKLE_SIDES = ['left', 'right'] as const;
 
@@ -39,27 +39,93 @@ function isEntry(value: unknown): value is AnkleMobilityEntry {
     && hasResult({ left: value.left, right: value.right });
 }
 
-function readEntries(): AnkleMobilityEntry[] | null {
+type StoredRecord = { id: string; entry: AnkleMobilityEntry };
+type StoredState = { version: 1; epoch: string; clearedAt: number | null; records: StoredRecord[] };
+export type AnkleMobilitySnapshot = { epoch: string; entries: AnkleMobilityEntry[]; legacyStatus: 'unchanged' | 'changed' | 'afterClear' | 'unknown' };
+export type AnkleMobilityReadResult = { status: 'ready'; snapshot: AnkleMobilitySnapshot } | { status: 'failed' };
+export type AnkleMobilitySaveResult =
+  | { status: 'saved'; snapshot: AnkleMobilitySnapshot }
+  | { status: 'failed' | 'screeningRequired' | 'stale' };
+
+function isStoredState(raw: unknown): raw is StoredState {
+  if (!raw || typeof raw !== 'object' || !('version' in raw) || raw.version !== 1
+    || !('epoch' in raw) || typeof raw.epoch !== 'string' || !raw.epoch
+    || !('clearedAt' in raw) || !(raw.clearedAt === null || (typeof raw.clearedAt === 'number' && Number.isFinite(raw.clearedAt)))
+    || !('records' in raw) || !Array.isArray(raw.records)) return false;
+  const ids = new Set<string>();
+  return raw.records.every((row: unknown) => {
+    if (!row || typeof row !== 'object' || !('id' in row) || typeof row.id !== 'string' || !row.id || ids.has(row.id)
+      || !('entry' in row) || !isEntry(row.entry)) return false;
+    ids.add(row.id);
+    return true;
+  });
+}
+
+function initialize(raw: unknown, write: (state: StoredState) => void): StoredState | null {
+  if (raw !== undefined) return isStoredState(raw) ? raw : null;
+  try {
+    const legacy = window.localStorage.getItem(FUNCTIONAL_TEST_KEY);
+    const value: unknown = legacy === null ? [] : JSON.parse(legacy);
+    if (!Array.isArray(value) || !value.every(isEntry)) return null;
+    // Old entries retain their exact values/order and separate standing protocol. IDs are metadata.
+    const state: StoredState = {
+      version: 1, epoch: 'initial', clearedAt: null,
+      records: value.map((entry, index) => ({ id: `legacy:${index}`, entry })),
+    };
+    write(state);
+    return state;
+  } catch { return null; }
+}
+
+// Legacy storage is diagnostic only after initial import. Do not silently treat later old-preview
+// writes (or removal) as current authoritative data, and never reimport after explicit reset.
+function legacyStatus(state: StoredState): AnkleMobilitySnapshot['legacyStatus'] {
   try {
     const raw = window.localStorage.getItem(FUNCTIONAL_TEST_KEY);
-    if (raw === null) return [];
-    const value: unknown = JSON.parse(raw);
-    return Array.isArray(value) && value.every(isEntry) ? value : null;
-  } catch {
-    return null;
-  }
+    const legacy = raw === null ? [] : JSON.parse(raw);
+    const imported = state.records.filter(row => row.id.startsWith('legacy:')).map(row => row.entry);
+    if (JSON.stringify(legacy) === JSON.stringify(imported)) return 'unchanged';
+    return state.clearedAt === null ? 'changed' : 'afterClear';
+  } catch { return 'unknown'; }
 }
 
-export function getAnkleMobilityEntries(): AnkleMobilityEntry[] {
-  return readEntries() ?? [];
+function snapshot(state: StoredState): AnkleMobilitySnapshot {
+  return { epoch: state.epoch, entries: state.records.map(row => row.entry), legacyStatus: legacyStatus(state) };
 }
 
-export function saveAnkleMobilityEntry(result: AnkleMobilityResult): AnkleMobilityEntry[] | null {
-  if (!isSide(result.left) || !isSide(result.right) || !hasResult(result)) return null;
-  const entries = readEntries();
-  if (entries === null) return null;
-  const next: AnkleMobilityEntry[] = [{ ...result, method: ANKLE_MOBILITY_METHOD, measuredAt: new Date().toISOString() }, ...entries];
-  return safeSetItem(FUNCTIONAL_TEST_KEY, JSON.stringify(next)) ? next : null;
+export async function getAnkleMobilityEntries(): Promise<AnkleMobilityReadResult> {
+  return await transactFunctionalTests((raw, write): AnkleMobilityReadResult => {
+    const state = initialize(raw, write);
+    return state ? { status: 'ready', snapshot: snapshot(state) } : { status: 'failed' };
+  }) ?? { status: 'failed' };
+}
+
+function sameResult(a: AnkleMobilityResult, b: AnkleMobilityResult): boolean {
+  return ANKLE_SIDES.every(side => a[side].cm === b[side].cm && a[side].symptom === b[side].symptom);
+}
+
+/** The form supplies an epoch and one stable attempt ID, including on retry. */
+export async function saveAnkleMobilityEntry(result: AnkleMobilityResult, expectedEpoch: string, id: string): Promise<AnkleMobilitySaveResult> {
+  if (!isSide(result.left) || !isSide(result.right) || !hasResult(result) || !/^[0-9a-f]{32}$/.test(id)) return { status: 'failed' };
+  const outcome = await transactFunctionalTests((raw, write): AnkleMobilitySaveResult => {
+    const state = initialize(raw, write);
+    if (!state) return { status: 'failed' };
+    if (state.epoch !== expectedEpoch) return { status: 'stale' };
+    // Re-read current safety inside the transaction. After reset, do not accept a cached, old confirmation.
+    const safety = getSafetyStatus();
+    const confirmedAt = Date.parse(safety.completedAt ?? '');
+    if (!canRecordAnkleMobility(safety) || (state.clearedAt !== null
+      && (!Number.isFinite(confirmedAt) || confirmedAt <= state.clearedAt))) return { status: 'screeningRequired' };
+    const existing = state.records.find(row => row.id === id);
+    if (existing) return sameResult(existing.entry, result)
+      ? { status: 'saved', snapshot: snapshot(state) } : { status: 'failed' };
+    const entry: AnkleMobilityEntry = { ...result, method: ANKLE_MOBILITY_METHOD, measuredAt: new Date().toISOString() };
+    const next: StoredState = { ...state, records: [{ id, entry }, ...state.records] };
+    write(next);
+    return { status: 'saved', snapshot: snapshot(next) };
+  });
+  if (outcome?.status === 'saved') notifyFunctionalTestsChanged();
+  return outcome ?? { status: 'failed' };
 }
 
 export function getHalfKneelingEntries(entries: AnkleMobilityEntry[]): AnkleMobilityEntry[] {

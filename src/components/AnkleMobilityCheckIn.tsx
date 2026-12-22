@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from './AnkleMobilityEducation';
 import AnkleMobilityIllustration from './AnkleMobilityIllustration';
 import { canRecordAnkleMobility } from '../utils/safety';
@@ -6,8 +6,8 @@ import { useLocation } from 'react-router-dom';
 import { ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
 import { useI18n } from '../services/i18n';
 import {
-  ANKLE_SIDES, FUNCTIONAL_TEST_KEY, getAnkleDistanceTrend, getAnkleMobilityEntries, getAnkleSideDifference, getHalfKneelingEntries, getPreviousStandingEntries,
-  parseAnkleDistance, saveAnkleMobilityEntry, type AnkleSymptom,
+  ANKLE_SIDES, createFunctionalTestId, getAnkleDistanceTrend, getAnkleMobilityEntries, getAnkleSideDifference, getHalfKneelingEntries, getPreviousStandingEntries,
+  parseAnkleDistance, saveAnkleMobilityEntry, subscribeFunctionalTestsChanged, type AnkleMobilitySnapshot, type AnkleSymptom,
 } from '../services/functionalTestStorage';
 
 export const ANKLE_TEST_ANCHOR = 'ankle-mobility';
@@ -17,7 +17,7 @@ export const ANKLE_TEST_PATH = `/assessment?bodyArea=ankle&tool=${ANKLE_TEST_ANC
 const emptyDistances = { left: '', right: '' };
 const emptySymptoms = { left: '', right: '' } as Record<typeof ANKLE_SIDES[number], '' | AnkleSymptom>;
 
-export default function AnkleMobilityCheckIn({ standalone = false, stage = 'measure', onSaved }: { standalone?: boolean; stage?: 'measure' | 'results'; onSaved?: () => void }) {
+export default function AnkleMobilityCheckIn({ standalone = false, stage = 'measure', measurementActive = true, onSaved, onScreeningRequired }: { standalone?: boolean; stage?: 'measure' | 'results'; measurementActive?: boolean; onSaved?: () => void; onScreeningRequired?: () => void }) {
   const { language, t } = useI18n();
   const { hash, key, search } = useLocation();
   const isDeepLink = !standalone && (hash === `#${ANKLE_TEST_ANCHOR}` || new URLSearchParams(search).get('tool') === ANKLE_TEST_ANCHOR);
@@ -25,8 +25,16 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
   const [open, setOpen] = useState(isDeepLink);
   const [distances, setDistances] = useState(emptyDistances);
   const [symptoms, setSymptoms] = useState(emptySymptoms);
-  const [entries, setEntries] = useState(getAnkleMobilityEntries);
-  const [feedback, setFeedback] = useState<'saved' | 'empty' | 'invalid' | 'failed' | 'screeningRequired' | null>(null);
+  const [snapshot, setSnapshot] = useState<AnkleMobilitySnapshot | null>(null);
+  const snapshotRef = useRef<AnkleMobilitySnapshot | null>(null);
+  const draftEpoch = useRef<string | null>(null);
+  const attemptId = useRef<string | null>(null);
+  const savedEpoch = useRef<string | null>(null);
+  const refreshSerial = useRef(0);
+  const [historyError, setHistoryError] = useState(false);
+  const [feedback, setFeedback] = useState<'saved' | 'empty' | 'invalid' | 'failed' | 'screeningRequired' | 'stale' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [share, setShare] = useState<'copied' | 'manual' | null>(null);
   const manualLink = useRef<HTMLInputElement>(null);
 
@@ -40,16 +48,38 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
     return () => cancelAnimationFrame(frame);
   }, [isDeepLink, key]);
 
-  useEffect(() => {
-    function syncEntries(event: StorageEvent) {
-      if (event.key === FUNCTIONAL_TEST_KEY || event.key === null) {
-        setEntries(getAnkleMobilityEntries());
-        setFeedback(null);
-      }
+  const refreshEntries = useCallback(async () => {
+    const serial = ++refreshSerial.current;
+    const result = await getAnkleMobilityEntries();
+    if (serial !== refreshSerial.current) return;
+    if (result.status === 'failed') {
+      snapshotRef.current = null;
+      setSnapshot(null);
+      setHistoryError(true);
+      return;
     }
-    window.addEventListener('storage', syncEntries);
-    return () => window.removeEventListener('storage', syncEntries);
+    if (savedEpoch.current && savedEpoch.current !== result.snapshot.epoch) {
+      savedEpoch.current = null;
+      setFeedback(current => current === 'saved' ? null : current);
+    }
+    snapshotRef.current = result.snapshot;
+    setSnapshot(result.snapshot);
+    setHistoryError(false);
   }, []);
+
+  useEffect(() => {
+    void refreshEntries();
+    const unsubscribe = subscribeFunctionalTestsChanged(() => { void refreshEntries(); });
+    return () => { unsubscribe(); ++refreshSerial.current; };
+  }, [refreshEntries]);
+
+  function markEdit() {
+    // An explicit new edit after a reset adopts the new epoch; untouched drafts do not.
+    draftEpoch.current = snapshotRef.current?.epoch ?? draftEpoch.current;
+    attemptId.current = null;
+    savedEpoch.current = null;
+    setFeedback(null);
+  }
 
   function getShareUrl() {
     return new URL(standalone ? ANKLE_MOBILITY_PATH : ANKLE_TEST_PATH, window.location.origin).href;
@@ -68,11 +98,12 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
     if (share === 'manual') manualLink.current?.focus();
   }, [share]);
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (standalone && stage !== 'measure') return;
+    if (savingRef.current || (standalone && (stage !== 'measure' || !measurementActive))) return;
     if (!canRecordAnkleMobility()) {
       setFeedback('screeningRequired');
+      if (standalone) onScreeningRequired?.();
       return;
     }
     const left = parseAnkleDistance(distances.left);
@@ -85,23 +116,55 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
       setFeedback('empty');
       return;
     }
-    const result = saveAnkleMobilityEntry({
-      left: { cm: left, symptom: symptoms.left || null },
-      right: { cm: right, symptom: symptoms.right || null },
-    });
-    if (result === null) {
-      setFeedback('failed');
-      return;
+    savingRef.current = true;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      if (draftEpoch.current === null) { setFeedback('failed'); return; }
+      attemptId.current ??= createFunctionalTestId();
+      if (attemptId.current === null) { setFeedback('failed'); return; }
+      const result = await saveAnkleMobilityEntry({
+        left: { cm: left, symptom: symptoms.left || null },
+        right: { cm: right, symptom: symptoms.right || null },
+      }, draftEpoch.current, attemptId.current);
+      if (result.status !== 'saved') {
+        setFeedback(result.status);
+        if (standalone && result.status === 'screeningRequired') onScreeningRequired?.();
+        void refreshEntries();
+        return;
+      }
+      // A reset may have committed immediately after this append. Keep the same attempt on
+      // an uncertain read; retry is idempotent, and an erased-generation record cannot reappear.
+      const latest = await getAnkleMobilityEntries();
+      if (latest.status !== 'ready' || latest.snapshot.epoch !== result.snapshot.epoch) {
+        setFeedback(latest.status === 'ready' ? 'stale' : 'failed');
+        void refreshEntries();
+        return;
+      }
+      setDistances(emptyDistances);
+      setSymptoms(emptySymptoms);
+      draftEpoch.current = null;
+      attemptId.current = null;
+      savedEpoch.current = result.snapshot.epoch;
+      setFeedback('saved');
+      if (standalone) {
+        // The just-committed, freshly verified snapshot is available before showing Step 03.
+        snapshotRef.current = latest.snapshot;
+        setSnapshot(latest.snapshot);
+        setHistoryError(false);
+        onSaved?.();
+      }
+      void refreshEntries();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
-    setEntries(result);
-    setDistances(emptyDistances);
-    setSymptoms(emptySymptoms);
-    setFeedback('saved');
-    if (standalone) onSaved?.();
   }
 
   const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
   const signedFormat = new Intl.NumberFormat(language, { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+  const canEdit = snapshot !== null || draftEpoch.current !== null;
+  const entries = snapshot?.entries ?? [];
   const currentEntries = getHalfKneelingEntries(entries);
   const priorStanding = getPreviousStandingEntries(entries);
   const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'short' });
@@ -112,6 +175,10 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
     if (result.side === 'equal') return t('ankleMobility.equalSides');
     return t(`ankleMobility.more.${result.side}`, { amount: format.format(result.amount) });
   }
+
+  const legacyNotice = snapshot?.legacyStatus === 'changed' || snapshot?.legacyStatus === 'afterClear' ? (
+    <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">{t(snapshot.legacyStatus === 'changed' ? 'ankleMobility.legacyChanged' : 'ankleMobility.legacyAfterClear')}</p>
+  ) : null;
 
   const content = (
     <div className="space-y-4">
@@ -126,21 +193,24 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
           {t(standalone ? 'ankleMobility.inlineRecordHeading' : 'ankleMobility.recordHeading')}
         </h3>
         <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.skipHelp')}</p>
+        {legacyNotice}
         {standalone && <div aria-live="polite" className="flex flex-wrap gap-2 text-sm font-semibold text-calm-700">
           {ANKLE_SIDES.map(side => <span key={side} className="rounded-full bg-calm-100 px-3 py-1">{t(`ankleMobility.${side}`)}：{parseAnkleDistance(distances[side]) !== null ? t('ankleMobility.distanceEntered') : symptoms[side] ? t('ankleMobility.symptomEntered') : t('ankleMobility.notRecorded')}</span>)}
         </div>}
-        <form onSubmit={save} className="space-y-3">
+        {!canEdit ? <p role="status" className="text-sm text-slate-700">{t(historyError ? 'ankleMobility.historyUnavailable' : 'ankleMobility.loading')}</p> : null}
+        {historyError && !canEdit ? <button type="button" onClick={() => { void refreshEntries(); }} className="focus-ring min-h-11 rounded-md border border-calm-700 bg-white px-3 font-semibold text-calm-800">{t('ankleMobility.retryHistory')}</button> : null}
+        <form onSubmit={save} aria-busy={saving} className="space-y-3">
           <div className={standalone ? "grid gap-3 sm:grid-cols-2" : "grid grid-cols-2 gap-2"}>
             {ANKLE_SIDES.map((side) => (
-              <fieldset key={side} className="min-w-0 space-y-1 rounded-md border border-calm-200 bg-white p-2">
+              <fieldset key={side} disabled={saving || !canEdit} className="min-w-0 space-y-1 rounded-md border border-calm-200 bg-white p-2">
                 <legend className="px-1 text-sm font-bold text-slate-800">{t(`ankleMobility.${side}`)}</legend>
                 <label className="block text-sm font-semibold text-slate-700" htmlFor={`ankle-cm-${side}`}>{t('ankleMobility.distance')}</label>
                 <input inputMode="decimal" id={`ankle-cm-${side}`} value={distances[side]}
-                  onChange={(event) => { setDistances({ ...distances, [side]: event.target.value }); setFeedback(null); }}
+                  onChange={(event) => { markEdit(); setDistances({ ...distances, [side]: event.target.value }); }}
                   className="focus-ring min-h-11 w-full min-w-0 rounded-md border border-slate-300 px-2 text-base text-slate-900" />
                 <label className="block text-sm font-semibold text-slate-700" htmlFor={`ankle-symptom-${side}`}>{t('ankleMobility.symptom')}</label>
                 <select id={`ankle-symptom-${side}`} value={symptoms[side]}
-                  onChange={(event) => { setSymptoms({ ...symptoms, [side]: event.target.value as '' | AnkleSymptom }); setFeedback(null); }}
+                  onChange={(event) => { markEdit(); setSymptoms({ ...symptoms, [side]: event.target.value as '' | AnkleSymptom }); }}
                   className="focus-ring min-h-11 w-full min-w-0 rounded-md border border-slate-300 bg-white px-1 text-base text-slate-900">
                   <option value="">{t('ankleMobility.notRecorded')}</option>
                   <option value="none">{t('ankleMobility.none')}</option>
@@ -154,7 +224,7 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
               {t('ankleMobility.symptomHelp')}
             </p>
           ) : null}
-          <button type="submit" className="focus-ring min-h-11 w-full rounded-md border border-calm-700 bg-white px-3 font-bold text-calm-800">{t('ankleMobility.save')}</button>
+          <button type="submit" disabled={saving || !canEdit} className="focus-ring min-h-11 w-full rounded-md border border-calm-700 bg-white px-3 font-bold text-calm-800 disabled:opacity-60">{t(saving ? 'ankleMobility.saving' : 'ankleMobility.save')}</button>
           {feedback ? <p role={feedback === 'saved' ? 'status' : 'alert'} className="text-sm font-semibold text-slate-800">{t(`ankleMobility.${feedback}`)}</p> : null}
         </form>
         {!standalone && currentEntries[0] ? <p id="ankle-side-comparison" className="text-sm text-slate-800">
@@ -163,7 +233,11 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
       </section>
       {standalone && stage === 'results' && <section aria-label={t('ankleMobility.inlineTrendHeading')} className="space-y-3">
         {feedback === 'saved' && <p role="status" className="font-semibold text-calm-700">{t('ankleMobility.saved')}</p>}
-        {currentEntries[0] ? <>
+        {legacyNotice}
+        {historyError ? <div className="space-y-2">
+          <p role="alert" className="text-sm font-semibold text-slate-800">{t('ankleMobility.historyUnavailable')}</p>
+          <button type="button" onClick={() => { void refreshEntries(); }} className="focus-ring min-h-11 rounded-md border border-calm-700 bg-white px-3 font-semibold text-calm-800">{t('ankleMobility.retryHistory')}</button>
+        </div> : snapshot === null ? <p role="status" className="text-sm text-slate-700">{t('ankleMobility.loading')}</p> : currentEntries[0] ? <>
           <div className="grid grid-cols-2 gap-2">
             {ANKLE_SIDES.map(side => <div key={side} className="rounded-lg bg-calm-100 p-3 text-calm-700">
               <p className="text-sm font-semibold">{t(`ankleMobility.${side}`)}</p>
@@ -177,6 +251,7 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
         <h3 id="ankle-trends" className="font-bold text-slate-800">{t(standalone ? 'ankleMobility.inlineTrendHeading' : 'ankleMobility.trendHeading')}</h3>
         {!standalone ? <>
           <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.trendHelp')}</p>
+          {historyError && canEdit ? <p role="alert" className="text-sm font-semibold text-slate-800">{t('ankleMobility.historyUnavailable')}</p> : null}
           <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.next')}</p>
         </> : null}
         {currentEntries.length > 0 ? (

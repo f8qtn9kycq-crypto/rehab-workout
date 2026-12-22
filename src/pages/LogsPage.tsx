@@ -58,7 +58,8 @@ export default function LogsPage() {
   const [breathingState, setBreathingState] = useState(readBreathingLogs);
   const [draftState, setDraftState] = useState(readManualDrafts);
   const savedAssessment = useMemo(() => getSavedAssessment(), []);
-  const [clearStatus, setClearStatus] = useState<'idle' | 'success' | 'partial'>('idle');
+  const [clearStatus, setClearStatus] = useState<'idle' | 'clearing' | 'success' | 'partial'>('idle');
+  const clearingRef = useRef(false);
   const [purpose, setPurpose] = useState<RecordsPurposeFilter>('all');
   const [bodyArea, setBodyArea] = useState<BodyArea | 'all'>('all');
   const summary = useMemo(() => buildWeeklyProgressSummary(logs, outcomes), [logs, outcomes]);
@@ -125,10 +126,11 @@ export default function LogsPage() {
     setClearStatus('idle');
   }
 
-  function clearLocalData(): void {
-    if (!window.confirm(t('logs.clearLocalDataConfirm'))) return;
-
-    const result = clearRehabLocalData();
+  async function clearLocalData(): Promise<void> {
+    if (clearingRef.current || !window.confirm(t('logs.clearLocalDataConfirm'))) return;
+    clearingRef.current = true;
+    setClearStatus('clearing');
+    const result = await clearRehabLocalData();
     setDraftState(readManualDrafts());
     setActivities([]);
     setManualWorkouts(readManualWorkouts().workouts);
@@ -137,6 +139,7 @@ export default function LogsPage() {
     setSorenessState({ entries: [] });
     setBreathingState({ logs: [] });
     setClearStatus(result.failedKeys.length > 0 ? 'partial' : 'success');
+    clearingRef.current = false;
   }
 
   return (
@@ -300,12 +303,13 @@ export default function LogsPage() {
         </div>
         {clearStatus !== 'idle' ? (
           <p className="rounded-md bg-white/80 p-3 text-sm font-semibold text-amber-900" role="status">
-            {clearStatus === 'success' ? t('logs.clearLocalDataSuccess') : t('logs.clearLocalDataPartial')}
+            {clearStatus === 'clearing' ? t('logs.clearLocalDataPending') : clearStatus === 'success' ? t('logs.clearLocalDataSuccess') : t('logs.clearLocalDataPartial')}
           </p>
         ) : null}
         <button
           type="button"
           onClick={clearLocalData}
+          disabled={clearStatus === 'clearing'}
           className="focus-ring min-h-11 w-full rounded-md border border-amber-300 bg-white px-4 py-2 text-sm font-bold text-amber-900 sm:w-auto"
         >
           {t('logs.clearLocalDataAction')}

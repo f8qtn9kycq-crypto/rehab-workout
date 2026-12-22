@@ -78,8 +78,16 @@ export function AnkleMobilityLanding() {
   const [safety, setSafety] = useState(getSafetyStatus);
   const [safetyWriteFailed, setSafetyWriteFailed] = useState(false);
   const [focusRecord, setFocusRecord] = useState(false);
+  const [recordFormMounted, setRecordFormMounted] = useState(false);
+  const [needsSafetyRecheck, setNeedsSafetyRecheck] = useState(false);
   const showCheck = started || isCheckHash(hash);
-  const canMeasure = canMeasureAfterSafety(safety) && canMeasureAfterSafety(getSafetyStatus());
+  const canMeasure = !needsSafetyRecheck && canMeasureAfterSafety(safety) && canMeasureAfterSafety(getSafetyStatus());
+
+  useEffect(() => {
+    // Keep an existing draft mounted but hidden while safety is rechecked. Never show a form
+    // before the first valid screening, and never allow submission from a hidden panel.
+    if (showCheck && canMeasure) setRecordFormMounted(true);
+  }, [showCheck, canMeasure]);
 
   useEffect(() => {
     if (isCheckHash(hash)) {
@@ -136,16 +144,31 @@ export function AnkleMobilityLanding() {
     setSafety(submitted.blocked ? submitted : persisted);
     const permitted = !submitted.blocked && canMeasureAfterSafety(persisted);
     setSafetyWriteFailed(!submitted.blocked && !permitted);
-    if (permitted) setFocusRecord(true);
+    if (permitted) { setNeedsSafetyRecheck(false); setFocusRecord(true); }
   }
 
   function requireCurrentSafety(event: FormEvent<HTMLDivElement>) {
     const persisted = getSafetyStatus();
-    if (canMeasureAfterSafety(persisted)) return;
+    if (!needsSafetyRecheck && canMeasureAfterSafety(persisted)) return;
     event.preventDefault();
     event.stopPropagation();
     setSafety(persisted);
-    focusGuideAnchor('ankle-check');
+    if (window.location.hash === recordEntryHash) focusGuideAnchor('ankle-check');
+  }
+
+  function requestInlineSafety() {
+    const persisted = getSafetyStatus();
+    setSafety(persisted);
+    // The transactional save also rejects a pre-reset confirmation even if its date is current.
+    // Do not let a focus/storage refresh silently restore that old screening.
+    if (canMeasureAfterSafety(persisted)) setNeedsSafetyRecheck(true);
+    if (window.location.hash === recordEntryHash) focusGuideAnchor('ankle-check');
+  }
+
+  function showSavedResults() {
+    // An asynchronous save must not interrupt a tab change or navigate after leaving the page.
+    if (window.location.pathname === ANKLE_MOBILITY_PATH && window.location.hash === recordEntryHash
+      && canMeasureAfterSafety(getSafetyStatus())) navigate(resultHash);
   }
 
   return (
@@ -216,11 +239,14 @@ export function AnkleMobilityLanding() {
             {showCheck ? (
               <section hidden={stage !== 'measure' && stage !== 'results'} id="ankle-check" tabIndex={-1} aria-labelledby="ankle-check-title" className="card focus-ring scroll-mt-4 space-y-3 p-4 sm:p-6">
                 <h2 id="ankle-check-title" className="text-lg font-bold text-ink">{stage === 'results' && canMeasure ? '03 · ' + t('ankleMobility.inlineTrendHeading') : '02 · ' + t('ankleMobility.inlineCheckHeading')}</h2>
-                {canMeasure ? (
-                  <div onSubmitCapture={requireCurrentSafety}>
-                    <AnkleMobilityCheckIn standalone stage={stage === 'results' ? 'results' : 'measure'} onSaved={() => navigate(resultHash)} />
+                {(canMeasure || recordFormMounted) ? (
+                  <div hidden={!canMeasure} onSubmitCapture={requireCurrentSafety}>
+                    <AnkleMobilityCheckIn standalone stage={stage === 'results' ? 'results' : 'measure'}
+                      measurementActive={canMeasure && tab === 'method' && stage === 'measure'}
+                      onSaved={showSavedResults} onScreeningRequired={requestInlineSafety} />
                   </div>
-                ) : <SafetyGate onInlineCheck={finishInlineSafety} />}
+                ) : null}
+                {!canMeasure ? <SafetyGate onInlineCheck={finishInlineSafety} /> : null}
                 {!canMeasure && safetyWriteFailed ? <p role="alert" className="text-sm font-bold text-red-800">{t('ankleMobility.inlineSafetyWriteFailed')}</p> : null}
                 {stage === 'results' && canMeasure && <Link to={recordEntryHash} className="focus-ring flex min-h-12 items-center justify-center rounded-xl bg-calm-700 font-bold text-white">{t('ankleMobility.retestAction')}</Link>}
                 <div className="flex flex-wrap gap-x-4">

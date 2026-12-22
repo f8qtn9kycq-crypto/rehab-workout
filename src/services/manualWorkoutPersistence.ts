@@ -18,6 +18,7 @@ export interface ManualWorkoutEnvelope {
   rawHistory: string | null;
   rawDrafts: string | null;
   cleared: boolean;
+  legacyDeletionPending?: boolean;
 }
 
 function openDatabase(): Promise<IDBDatabase | null> {
@@ -79,7 +80,7 @@ export async function clearManualWorkoutData(): Promise<Record<'history' | 'draf
       if (existing?.version !== 1 || (existing.mode !== 'legacy' && existing.mode !== 'authoritative')) return false;
       mode = existing.mode;
     }
-    write({ version: 1, mode, epoch, history: [], drafts: [], rawHistory: null, rawDrafts: null, cleared: true });
+    write({ version: 1, mode, epoch, history: [], drafts: [], rawHistory: null, rawDrafts: null, cleared: true, legacyDeletionPending: true });
     return true;
   });
   if (!committed) return failure;
@@ -87,5 +88,15 @@ export async function clearManualWorkoutData(): Promise<Record<'history' | 'draf
     try { window.localStorage.removeItem(key); return window.localStorage.getItem(key) === null; }
     catch { return false; }
   };
-  return { history: remove(MANUAL_HISTORY_KEY), drafts: remove(MANUAL_DRAFTS_KEY) };
+  const removed = { history: remove(MANUAL_HISTORY_KEY), drafts: remove(MANUAL_DRAFTS_KEY) };
+  if (!removed.history || !removed.drafts) return removed;
+  // Legacy writes and migration must not proceed after a partially completed
+  // clear. Finalize only the reset generation whose raw deletion succeeded.
+  const finalized = await transactManualWorkouts((raw, write) => {
+    const current = raw as ManualWorkoutEnvelope | null;
+    if (current?.version !== 1 || current.epoch !== epoch || current.legacyDeletionPending !== true) return false;
+    write({ ...current, legacyDeletionPending: false });
+    return true;
+  });
+  return finalized ? removed : failure;
 }

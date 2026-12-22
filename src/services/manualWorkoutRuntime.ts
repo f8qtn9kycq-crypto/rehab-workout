@@ -31,12 +31,12 @@ export function validManualEnvelopeShape(raw: unknown): raw is ManualWorkoutEnve
   return s?.version === 1 && (s.mode === 'legacy' || s.mode === 'authoritative') &&
     typeof s.epoch === 'string' && s.epoch.length > 0 && Array.isArray(s.history) && Array.isArray(s.drafts) &&
     (s.rawHistory === null || typeof s.rawHistory === 'string') && (s.rawDrafts === null || typeof s.rawDrafts === 'string') &&
-    typeof s.cleared === 'boolean';
+    typeof s.cleared === 'boolean' && (s.legacyDeletionPending === undefined || typeof s.legacyDeletionPending === 'boolean');
 }
 export async function guardLegacyManualWrite<T>(epoch: string | undefined, write: () => T): Promise<T | 'conflict' | 'write-failed'> {
   const result = await transactManualWorkouts((raw) => {
     if (raw === undefined) return epoch === 'legacy-initial' ? write() : 'conflict';
-    if (!validManualEnvelopeShape(raw) || raw.mode !== 'legacy' || raw.epoch !== epoch) return 'conflict';
+    if (!validManualEnvelopeShape(raw) || raw.mode !== 'legacy' || raw.legacyDeletionPending === true || raw.epoch !== epoch) return 'conflict';
     return write();
   });
   return result ?? 'write-failed';

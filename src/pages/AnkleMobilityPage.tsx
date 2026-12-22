@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
-import AnkleMobilityIllustration from '../components/AnkleMobilityIllustration';
+import AnkleMobilityIllustration, { standaloneAnkleStanceImage } from '../components/AnkleMobilityIllustration';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from '../components/AnkleMobilityEducation';
 import SafetyGate from '../components/SafetyGate';
 import { useI18n } from '../services/i18n';
@@ -153,7 +153,7 @@ export function AnkleMobilityLanding() {
               </Link>
             </div>
           </div>
-          <img aria-hidden="true" alt="" src="/assessment-visuals/ankle-mobility-half-kneeling.webp" width={1774} height={887}
+          <img aria-hidden="true" alt="" src={standaloneAnkleStanceImage} width={1774} height={887}
             className="h-auto w-full rounded-lg bg-white" />
         </div>
       </section>

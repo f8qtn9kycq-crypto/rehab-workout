@@ -1,5 +1,7 @@
 import { useI18n } from '../services/i18n';
 
+export const standaloneAnkleStanceImage = '/assessment-visuals/ankle-mobility-standalone-stance.png';
+
 export default function AnkleMobilityIllustration({
   landing = false,
   standalone = false,
@@ -9,12 +11,12 @@ export default function AnkleMobilityIllustration({
   return (
     <figure className="space-y-1">
       <div className={directLabels ? 'relative' : 'relative mb-3'}>
-        <img src="/assessment-visuals/ankle-mobility-half-kneeling.webp" alt={t('ankleMobility.illustrationAlt')}
+        <img src={standalone ? standaloneAnkleStanceImage : "/assessment-visuals/ankle-mobility-half-kneeling.webp"} alt={t('ankleMobility.illustrationAlt')}
           width={1774} height={887} loading={landing ? 'eager' : 'lazy'} decoding="async" className="h-auto w-full rounded-md" />
         {/* Start just beneath the two floor contacts on the right-hand panel. */}
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-calm-700"
           viewBox="0 0 1774 887" fill="none">
-          <path d={directLabels ? 'M1162 887 1300 816 M1602 887 1433 816' : 'M1200 880 1300 816 M1535 880 1433 816'}
+          <path d={directLabels ? 'M1162 887 1300 816 M1602 887 1382 816' : 'M1200 880 1300 816 M1535 880 1433 816'}
             stroke="currentColor" strokeWidth={directLabels ? 2 : 1.4}
             strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>

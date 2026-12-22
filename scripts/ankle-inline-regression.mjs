@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
 const temporary = mkdtempSync(join(process.cwd(), '.ankle-inline-regression-'));
 const originalWindow = globalThis.window;
+assert.equal(createHash('sha256').update(readFileSync('public/assessment-visuals/ankle-mobility-standalone-stance.png')).digest('hex'),
+  '5024123b3a6268c881bf8feede04584de4443b1185e1879e0ca43d1012245cb9');
 try {
   const entry = join(temporary, 'entry.tsx');
   writeFileSync(entry, `
@@ -61,7 +64,8 @@ export function render(to) {
     assert.match(started, /id="ankle-cm-right"/);
     assert.doesNotMatch(started, /id="none-of-above-label"/);
     assert.equal((started.match(/<form\b/g) ?? []).length, 1);
-    assert.equal((started.match(/<img\b[^>]*src="\/assessment-visuals\/ankle-mobility-half-kneeling\.webp"/g) ?? []).length, 2);
+    assert.equal((started.match(/<img\b[^>]*src="\/assessment-visuals\/ankle-mobility-standalone-stance\.png"/g) ?? []).length, 2);
+    assert.match(started, /M1162 887 1300 816 M1602 887 1382 816/);
     assert.equal((started.match(/https:\/\/www.youtube.com\/watch\?v=-pwlbTaqawA/g) ?? []).length, 1);
     assert.match(started, /href="\/ankle-mobility#ankle-check"/);
   }

@@ -50,7 +50,10 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
         const previous = draftRef.current;
         const current = new Date();
         const identity = previous ?? { id: manualWorkoutId(), date: localDate(current), createdAt: current.toISOString() };
-        const submittedDetails = advancedPanel.current?.open ? details : {};
+        // For side squat, collapsing optional details changes visibility, not the entered record.
+        // Empty/unvisited rows still fall back to the explicit basic dose; other quick recorders
+        // retain their existing collapsed-panel semantics pending their own review.
+        const submittedDetails = (exerciseId === 'catalog-side-squat' || advancedPanel.current?.open) ? details : {};
         const draft = buildExerciseQuickDraft(identity, exerciseId, perSide ? copy('sideSquatName') : title, Array.from({ length: count }, (_, i) => {
           const row = submittedDetails[i] ?? {};
           if (isHold) return { holdSeconds: Number(dose) };

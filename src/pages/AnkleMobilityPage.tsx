@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
-import AnkleMobilityIllustration, { standaloneAnkleStanceImage } from '../components/AnkleMobilityIllustration';
+import AnkleMobilityIllustration from '../components/AnkleMobilityIllustration';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from '../components/AnkleMobilityEducation';
 import SafetyGate from '../components/SafetyGate';
 import { useI18n } from '../services/i18n';
@@ -36,7 +36,7 @@ export function AnkleMobilityShell() {
 
 function LandingSection({ id, number, title, children }: { id: string; number: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="focus-ring scroll-mt-4 space-y-5 border-b border-calm-200 py-7 md:py-10">
+    <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="card focus-ring scroll-mt-4 space-y-4 p-4 sm:p-6">
       <h2 id={`${id}-title`} tabIndex={-1} className="focus-ring scroll-mt-4 flex items-baseline gap-2 text-lg font-bold text-ink">
         <span className="rounded-md bg-calm-100 px-2 py-1 text-sm font-bold text-calm-700">{number}</span>{title}
       </h2>
@@ -48,7 +48,7 @@ function LandingSection({ id, number, title, children }: { id: string; number: s
 const recordEntryHash = '#ankle-record-entry';
 const isCheckHash = (hash: string) => hash === ANKLE_MOBILITY_CHECK_HASH || hash === recordEntryHash;
 
-const landingAnchors = new Set(['#ankle-title', '#ankle-method', '#ankle-why', '#ankle-next', '#ankle-references', ANKLE_MOBILITY_CHECK_HASH]);
+const landingAnchors = new Set(['#ankle-title', '#ankle-diagram', '#ankle-method', '#ankle-why', '#ankle-next', '#ankle-references', ANKLE_MOBILITY_CHECK_HASH]);
 
 function focusGuideAnchor(id: string) {
   const target = document.getElementById(id);
@@ -136,7 +136,7 @@ export function AnkleMobilityLanding() {
 
   return (
     <>
-      <section className="bg-calm-700 text-white" aria-labelledby="ankle-title">
+      <section className="mx-4 overflow-hidden rounded-3xl bg-calm-700 text-white xl:mx-auto xl:max-w-6xl" aria-labelledby="ankle-title">
         <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 md:grid-cols-[1.15fr_.85fr] md:px-6 md:py-12">
           <div className="space-y-4">
             <p className="text-sm font-bold tracking-wide text-calm-100">{t('ankleMobility.standaloneTitle')}</p>
@@ -153,19 +153,33 @@ export function AnkleMobilityLanding() {
               </Link>
             </div>
           </div>
-          <img aria-hidden="true" alt="" src={standaloneAnkleStanceImage} width={1774} height={887}
-            className="h-auto w-full rounded-lg bg-white" />
+          <div id="ankle-diagram" tabIndex={-1} className="focus-ring scroll-mt-4 rounded-xl bg-white p-3 text-ink">
+            <AnkleMobilityIllustration landing standalone />
+          </div>
         </div>
       </section>
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 pt-4 md:space-y-6 md:px-6">
+        <nav aria-label={t('ankleMobility.sectionNavigation')} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {([
+            [ANKLE_MOBILITY_CHECK_HASH, 'method'], ['#ankle-why', 'why'],
+            ['#ankle-next', 'next'], ['#ankle-references', 'references'],
+          ] as const).map(([destination, label]) => (
+            <Link key={destination} to={destination} aria-current={hash === destination ? 'location' : undefined}
+              className="focus-ring inline-flex min-h-11 items-center justify-center rounded-xl border border-calm-200 bg-white px-2 text-center text-sm font-semibold text-calm-700 aria-[current=location]:bg-calm-100">
+              {t(`ankleMobility.sections.${label}`)}
+            </Link>
+          ))}
+        </nav>
         <LandingSection id="ankle-method" number="01" title={t('ankleMobility.landingMethod')}>
-          {showCheck && <Link to={recordEntryHash} className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
-            {t('ankleMobility.jumpToRecord')}
-          </Link>}
-          <div data-ankle-test-grid className="grid items-start gap-5 md:grid-cols-2 md:gap-7">
-            <div className="space-y-3"><AnkleMobilityMethod standalone /></div>
-            <div className="card p-3"><AnkleMobilityIllustration standalone /></div>
+          <div className="flex flex-wrap gap-x-5">
+            <Link to="#ankle-diagram" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
+              {t('ankleMobility.backToDiagram')}
+            </Link>
+            {showCheck && <Link to={recordEntryHash} className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-700 underline underline-offset-4">
+              {t('ankleMobility.jumpToRecord')}
+            </Link>}
           </div>
+          <div data-ankle-test-steps className="space-y-3"><AnkleMobilityMethod standalone /></div>
           <dl className="grid gap-2 min-[480px]:grid-cols-2">
             <div className="rounded-md border border-calm-200 bg-calm-50 p-3 text-sm leading-6 text-slate-800">
               <dt className="font-bold text-calm-800">{t('ankleMobility.validTitle')}</dt>

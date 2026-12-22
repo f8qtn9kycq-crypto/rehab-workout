@@ -65,6 +65,9 @@ export default {
     "startMeasuring": "Start the check",
     "backToRehab": "Back to Rehab",
     "backToStart": "Back to the start of this guide",
+    "sectionNavigation": "Ankle check sections",
+    "sections": { "method": "Test steps", "why": "Why it matters", "next": "Next steps", "references": "References" },
+    "backToDiagram": "View the illustration above",
     "heroTitle": "Squat feeling limited? Check ankle mobility first.",
     "jumpToRecord": "Go to safety check and recording",
     "mechanismSteps": {

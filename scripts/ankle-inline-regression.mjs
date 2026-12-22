@@ -56,7 +56,7 @@ export function render(to) {
     const heading = started.indexOf('id="ankle-method-title"');
     const check = started.indexOf('id="ankle-check"');
     assert.ok(heading >= 0 && check > heading);
-    assert.match(started.slice(heading, check), /data-ankle-test-grid/);
+    assert.match(started.slice(heading, check), /data-ankle-test-steps/);
     assert.equal((started.slice(heading, check).match(/<ol\b/g) ?? []).length, 1);
     assert.match(started.slice(heading, check), /href="\/ankle-mobility#ankle-record-entry"/);
     assert.doesNotMatch(as(blocked, route + '#ankle-record-entry'), /id="ankle-cm-left"|<form/);
@@ -64,7 +64,8 @@ export function render(to) {
     assert.match(started, /id="ankle-cm-right"/);
     assert.doesNotMatch(started, /id="none-of-above-label"/);
     assert.equal((started.match(/<form\b/g) ?? []).length, 1);
-    assert.equal((started.match(/<img\b[^>]*src="\/assessment-visuals\/ankle-mobility-standalone-stance\.png"/g) ?? []).length, 2);
+    assert.equal((started.match(/<img\b[^>]*src="\/assessment-visuals\/ankle-mobility-standalone-stance\.png"/g) ?? []).length, 1);
+    assert.match(started, /href="\/ankle-mobility#ankle-diagram"/);
     assert.match(started, /M1162 887 1300 816 M1602 887 1382 816/);
     assert.equal((started.match(/https:\/\/www.youtube.com\/watch\?v=-pwlbTaqawA/g) ?? []).length, 1);
     assert.match(started, /href="\/ankle-mobility#ankle-check"/);

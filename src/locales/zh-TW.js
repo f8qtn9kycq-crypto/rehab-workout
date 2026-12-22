@@ -65,6 +65,9 @@ export default {
     "startMeasuring": "開始檢測",
     "backToRehab": "返回 Rehab",
     "backToStart": "返回檢測指南開頭",
+    "sectionNavigation": "檢測頁分段導覽",
+    "sections": { "method": "檢測步驟", "why": "檢測原理", "next": "測完下一步", "references": "參考資料" },
+    "backToDiagram": "回頁首看圖解",
     "heroTitle": "深蹲卡住？先測腳踝活動度",
     "jumpToRecord": "前往安全確認與記錄",
     "mechanismSteps": {

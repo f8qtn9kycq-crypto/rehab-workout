@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from './AnkleMobilityEducation';
 import AnkleMobilityIllustration from './AnkleMobilityIllustration';
+import { canRecordAnkleMobility } from '../utils/safety';
 import { useLocation } from 'react-router-dom';
 import { ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
 import { useI18n } from '../services/i18n';
@@ -25,7 +26,7 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
   const [distances, setDistances] = useState(emptyDistances);
   const [symptoms, setSymptoms] = useState(emptySymptoms);
   const [entries, setEntries] = useState(getAnkleMobilityEntries);
-  const [feedback, setFeedback] = useState<'saved' | 'empty' | 'invalid' | 'failed' | null>(null);
+  const [feedback, setFeedback] = useState<'saved' | 'empty' | 'invalid' | 'failed' | 'screeningRequired' | null>(null);
   const [share, setShare] = useState<'copied' | 'manual' | null>(null);
   const manualLink = useRef<HTMLInputElement>(null);
 
@@ -70,6 +71,10 @@ export default function AnkleMobilityCheckIn({ standalone = false, stage = 'meas
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (standalone && stage !== 'measure') return;
+    if (!canRecordAnkleMobility()) {
+      setFeedback('screeningRequired');
+      return;
+    }
     const left = parseAnkleDistance(distances.left);
     const right = parseAnkleDistance(distances.right);
     if ((distances.left.trim() && left === null) || (distances.right.trim() && right === null)) {

@@ -34,6 +34,7 @@ const refresh=async(p,url)=>{await p.goto(url);await p.reload();await record(p).
  const p=await c.newPage();await p.addInitScript(lang=>{localStorage.setItem('rehab.language.v1',lang);localStorage.setItem('rehab.onboardingSeen.v1','true')},lang);
  await p.goto(side);assert.equal(await rows(p).first().locator('input[type=number]').first().isVisible(),false);
  assert.equal(await primary(p).isVisible(),true);assert.equal(await primary(p).inputValue(),'');
+ const primaryBox=await primary(p).boundingBox();assert(primaryBox&&primaryBox.height>=44&&primaryBox.width>=44,'primary equipment is a 44px native touch target');
  assert.deepEqual(await primary(p).locator('option').evaluateAll(es=>es.slice(0,3).map(e=>e.value)),['','bodyweight','chair']);
  assert.equal(await rows(p).first().locator('input[maxlength="40"]').isVisible(),false);
  await setup(p,1,4);await submit(p,1);assert.equal((await result(p)).repBasis,'per-side');

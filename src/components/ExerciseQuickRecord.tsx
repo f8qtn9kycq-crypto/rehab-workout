@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { useI18n } from '../services/i18n';
 import { localDate } from '../services/activityStorage';
@@ -116,10 +117,13 @@ export default function ExerciseQuickRecord({ exerciseId, title, fullRecordingUr
           </label>
         </div>
         {showPrimaryEquipment && count > 0 && <label className="block min-w-0 space-y-1 text-sm font-semibold">{copy(count === 1 ? 'optionalEquipment' : 'optionalFirstSetEquipment')}
-          <select id="side-squat-primary-equipment" className={control} value={details[0]?.equipment ?? ''} onChange={e => update(0, 'equipment', e.target.value)}>
-            <option value="">{copy('unspecified')}</option>
-            {sideSquatEquipmentChoices.map(id => <option key={id} value={id}>{t(`manualWorkout.equipmentChoices.${id}`)}</option>)}
-          </select>
+          <span className="relative block">
+            <select id="side-squat-primary-equipment" className={`${control} h-11 appearance-none pr-10`} value={details[0]?.equipment ?? ''} onChange={e => update(0, 'equipment', e.target.value)}>
+              <option value="">{copy('unspecified')}</option>
+              {sideSquatEquipmentChoices.map(id => <option key={id} value={id}>{t(`manualWorkout.equipmentChoices.${id}`)}</option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-600" />
+          </span>
         </label>}
         {!isHold && <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
           <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy(showPrimaryEquipment ? 'gripAndSetDetails' : 'advanced')}</summary>

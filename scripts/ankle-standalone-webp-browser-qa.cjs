@@ -41,18 +41,17 @@ const receipts = [];
               });
               const page = await context.newPage();
               await page.goto(base + '/ankle-mobility');
-              const image = page.locator('#ankle-diagram picture img');
+              const image = page.locator('#ankle-diagram img');
               assert.equal(await image.count(), 1);
               const expected = mode === 'normal' ? webp : png;
               await page.waitForFunction(({ expected, failed }) => {
-                const image = document.querySelector('#ankle-diagram picture img');
+                const image = document.querySelector('#ankle-diagram img');
                 return image?.complete && image.currentSrc.endsWith(expected) && image.naturalWidth === (failed ? 0 : 1774);
               }, { expected, failed: mode === 'both404' });
-              assert.equal(await image.getAttribute('src'), png);
+              assert.equal(await image.getAttribute('src'), expected);
               assert.equal(await image.getAttribute('alt'), alt[language]);
               assert.equal(await image.getAttribute('width'), '1774');
               assert.equal(await image.getAttribute('height'), '887');
-              assert.equal(await page.locator('#ankle-diagram picture source').count(), mode === 'normal' ? 1 : 0);
               assert.equal(requests.webp, 1);
               assert.equal(requests.png, mode === 'normal' ? 0 : 1);
               if (mode !== 'both404') {

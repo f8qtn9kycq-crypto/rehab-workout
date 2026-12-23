@@ -13,19 +13,14 @@ export default function AnkleMobilityIllustration({
   const directLabels = landing || standalone;
   const [usePngFallback, setUsePngFallback] = useState(false);
   const image = (
-    <img src={standalone ? standaloneAnkleStanceImage : "/assessment-visuals/ankle-mobility-half-kneeling.webp"} alt={t('ankleMobility.illustrationAlt')}
+    <img src={standalone ? (usePngFallback ? standaloneAnkleStanceImage : standaloneAnkleStanceWebp) : "/assessment-visuals/ankle-mobility-half-kneeling.webp"} alt={t('ankleMobility.illustrationAlt')}
       width={1774} height={887} loading={landing ? 'eager' : 'lazy'} decoding="async" className="h-auto w-full rounded-md"
       onError={standalone && !usePngFallback ? () => setUsePngFallback(true) : undefined} />
   );
   return (
     <figure className="space-y-1">
       <div className={directLabels ? 'relative' : 'relative mb-3'}>
-        {standalone ? (
-          <picture className="block">
-            {!usePngFallback && <source srcSet={standaloneAnkleStanceWebp} type="image/webp" />}
-            {image}
-          </picture>
-        ) : image}
+        {image}
         {/* Start just beneath the two floor contacts on the right-hand panel. */}
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-calm-700"
           viewBox="0 0 1774 887" fill="none">

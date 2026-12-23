@@ -490,7 +490,7 @@ export const exercises: Exercise[] = [
     supplementalVideoSources: [{
       url: 'https://www.youtube.com/watch?v=FPc4UQVOwC8',
       credit: '@ReChilll_001',
-      label: { 'zh-TW': '靠牆姿勢變化', en: 'Wall posture variation' },
+      label: { 'zh-TW': '靠牆姿勢變化影片', en: 'Wall posture variation video' },
     }],
     sourceRef: 'shoulder_neck_rehab_elder_app_4.html; additional variation reference: @ReChilll_001, https://www.youtube.com/watch?v=FPc4UQVOwC8 (2026-12-23 partial original-site visual review); see docs/qa/wall-exercise-video-sources-502.md'
   },
@@ -663,7 +663,7 @@ export const exercises: Exercise[] = [
     supplementalVideoSources: [{
       url: 'https://www.youtube.com/watch?v=2UeAYq2tOv0',
       credit: '@ReChilll_001',
-      label: { 'zh-TW': '較深姿勢參考', en: 'Deeper squat variation' },
+      label: { 'zh-TW': '較深蹲姿影片', en: 'Deeper squat variation video' },
       note: { 'zh-TW': '本頁仍以舒適、無痛的淺蹲為準。', en: 'Keep the App exercise shallow, comfortable and pain-free.' },
     }],
     sourceRef: 'Interactive Guide to Easing Knee Pain with Videos.txt; additional deeper variation reference: @ReChilll_001, https://www.youtube.com/watch?v=2UeAYq2tOv0 (2026-12-23 partial original-site visual review); see docs/qa/wall-exercise-video-sources-502.md'

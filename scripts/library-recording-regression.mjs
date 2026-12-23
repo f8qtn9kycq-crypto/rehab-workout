@@ -38,8 +38,8 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
       const wallSources={
-        'knee-wall-squat': ['2UeAYq2tOv0',language==='en'?'Deeper squat variation':'較深姿勢參考',language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'],
-        'neck-wall-posture': ['FPc4UQVOwC8',language==='en'?'Wall posture variation':'靠牆姿勢變化'],
+        'knee-wall-squat': ['2UeAYq2tOv0',language==='en'?'Deeper squat variation video':'較深蹲姿影片',language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'],
+        'neck-wall-posture': ['FPc4UQVOwC8',language==='en'?'Wall posture variation video':'靠牆姿勢變化影片'],
       };
       const wallSource=wallSources[exercise.id];
       const sourceCount=(detail.match(/data-supplemental-video-source/g)||[]).length;

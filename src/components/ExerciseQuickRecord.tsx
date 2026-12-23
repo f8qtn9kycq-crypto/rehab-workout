@@ -2,6 +2,7 @@ import { useManualRuntime } from '../services/useManualRuntime';
 import { getManualRuntimeEpoch } from '../services/manualWorkoutRuntime';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { useI18n } from '../services/i18n';
 import { localDate } from '../services/activityStorage';
@@ -10,6 +11,8 @@ import { manualWorkoutId } from '../services/manualWorkoutStorage';
 import { buildExerciseQuickDraft, type ExerciseQuickRecordId } from '../utils/exerciseQuickRecording';
 
 type Details = { reps?: string; weight?: string; equipment?: string; grip?: string };
+
+const sideSquatEquipmentChoices = ['bodyweight', 'chair', ...equipmentChoiceIds.filter(id => id !== 'bodyweight' && id !== 'chair')];
 
 const enteredSetCount = (value: string) => Math.min(12, Math.max(0, Math.trunc(Number(value)) || 0));
 
@@ -28,6 +31,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   const readOnly = runtime !== undefined && runtime.mode !== 'legacy';
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
+  const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
   const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;
   const repsLabel = copy(perSide ? 'repsPerSide' : 'reps');
@@ -60,10 +64,21 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
         event.preventDefault();
         if (pending.current || saved || readOnly) return;
         setError('');
+        // A collapsed fieldset is disabled for native form validation, but WebKit can
+        // retain malformed number text (badInput=true, value=''). Do not mistake it
+        // for an intentionally blank side-squat override. Only current rows exist here.
+        if (exerciseId === 'catalog-side-squat' && Array.from(advancedPanel.current?.querySelectorAll<HTMLInputElement>('input[type="number"]') ?? []).some(input => input.validity.badInput)) {
+          setError(invalid);
+          setAdvanced(true);
+          return;
+        }
         const previous = draftRef.current;
         const current = new Date();
         const identity = previous ?? { id: manualWorkoutId(), date: localDate(current), createdAt: current.toISOString() };
-        const submittedDetails = advancedPanel.current?.open ? details : {};
+        // For side squat, collapsing optional details changes visibility, not the entered record.
+        // Empty/unvisited rows still fall back to the explicit basic dose; other quick recorders
+        // retain their existing collapsed-panel semantics pending their own review.
+        const submittedDetails = (exerciseId === 'catalog-side-squat' || advancedPanel.current?.open) ? details : {};
         const draft = buildExerciseQuickDraft(identity, exerciseId, perSide ? copy('sideSquatName') : title, Array.from({ length: count }, (_, i) => {
           const row = submittedDetails[i] ?? {};
           if (isHold) return { holdSeconds: Number(dose) };
@@ -114,17 +129,26 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
             <input className={control} required type="number" inputMode="numeric" min="1" max={isHold ? 86400 : 1000} step="1" value={dose} onChange={e => { setDose(e.target.value); setError(''); }} />
           </label>
         </div>
+        {showPrimaryEquipment && count > 0 && <label className="block min-w-0 space-y-1 text-sm font-semibold">{copy(count === 1 ? 'optionalEquipment' : 'optionalFirstSetEquipment')}
+          <span className="relative block">
+            <select id="side-squat-primary-equipment" className={`${control} h-11 appearance-none pr-10`} value={details[0]?.equipment ?? ''} onChange={e => update(0, 'equipment', e.target.value)}>
+              <option value="">{copy('unspecified')}</option>
+              {sideSquatEquipmentChoices.map(id => <option key={id} value={id}>{t(`manualWorkout.equipmentChoices.${id}`)}</option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-600" />
+          </span>
+        </label>}
         {!isHold && <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
-          <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy('advanced')}</summary>
+          <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy(showPrimaryEquipment ? 'gripAndSetDetails' : 'advanced')}</summary>
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} disabled={!advanced} className="my-3 grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3">
               <legend className="px-1 text-sm font-semibold">{copy('eachSet', { n: String(i + 1) })}</legend>
               <label className="min-w-0 space-y-1 text-sm">{repsLabel}<input className={control} type="number" inputMode="numeric" min="1" max="1000" value={details[i]?.reps ?? ''} placeholder={dose} onChange={e => update(i, 'reps', e.target.value)} /></label>
               <label className="min-w-0 space-y-1 text-sm">{copy('weight')}<input className={control} type="number" inputMode="decimal" min="0" max="1000" step="any" value={details[i]?.weight ?? ''} onChange={e => update(i, 'weight', e.target.value)} /></label>
-              <label className="min-w-0 space-y-1 text-sm">{copy('equipment')}<select className={control} value={details[i]?.equipment ?? ''} onChange={e => update(i, 'equipment', e.target.value)}>
+              {(!showPrimaryEquipment || i > 0) && <label className="min-w-0 space-y-1 text-sm">{copy('equipment')}<select className={control} value={details[i]?.equipment ?? ''} onChange={e => update(i, 'equipment', e.target.value)}>
                 <option value="">{copy('unspecified')}</option>
                 {equipmentChoiceIds.map(id => <option key={id} value={id}>{t(`manualWorkout.equipmentChoices.${id}`)}</option>)}
-              </select></label>
+              </select></label>}
               <label className="min-w-0 space-y-1 text-sm">{copy('grip')}<input className={control} maxLength={40} value={details[i]?.grip ?? ''} onChange={e => update(i, 'grip', e.target.value)} /></label>
             </fieldset>
           ))}

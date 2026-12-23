@@ -45,7 +45,8 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const wallHold = exercise.id === 'neck-wall-posture';
       const dip = exercise.id === 'catalog-dip';
       const seatedRow = exercise.id === 'catalog-seated-row';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || seatedRow, 'only scoped exercises have same-page save');
+      const wallSlide = exercise.id === 'shoulder-wall-slide';
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || seatedRow || wallSlide, 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
@@ -85,6 +86,17 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         const machineForm = api.manual('?exercise=catalog-seated-row&equipment=machine');
         assert(machineForm.includes('value="machine" selected'), 'existing full form keeps machine default');
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(machineForm), 'fallback never fabricates actual dose');
+      }
+      if (wallSlide) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=shoulder-wall-slide&amp;equipment=wall'), 'wall default stays on full-form link');
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
+        assert(!recordMarkup.includes('value="10"'), 'reference reps are never prefilled');
+        const wallSlideForm = api.manual('?exercise=shoulder-wall-slide&equipment=wall');
+        assert(wallSlideForm.includes('value="wall" selected'), 'existing full form keeps wall default');
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(wallSlideForm), 'fallback never fabricates actual dose');
+        assert(detail.includes('href="/session/shoulder-wall-slide"'), 'wall-slide keeps its existing guided Start');
       }
       if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
       if (!wallHold) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);

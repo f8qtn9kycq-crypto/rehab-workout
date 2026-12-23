@@ -98,6 +98,13 @@ function ReadyManualWorkoutPage() {
   const [saveStatus, setSaveStatus] = useState(false);
   const [cyclingMinutes, setCyclingMinutes] = useState<number | undefined>(resumed?.cyclingMinutes ?? source?.cyclingMinutes);
   const [cyclingConfirmed, setCyclingConfirmed] = useState(resumed?.cyclingConfirmed ?? false);
+  const editorSignature = (nextExercises = exercises, cycleConfirmed = cyclingConfirmed) => JSON.stringify([
+    date, nextExercises, doseModes, selectedIds, equipmentIds, legacyRecords, previousNotes, cyclingMinutes, cycleConfirmed,
+  ]);
+  // Resuming an interrupted legacy draft is a review, not agreement to replace
+  // the saved history. Compare editor values, not derived localization/metadata.
+  const recoveryBaseline = useRef(runtime?.mode === 'authoritative' && resumed &&
+    runtime.recoveryDraftIds?.includes(resumed.id) ? editorSignature() : null);
   const control = 'focus-ring mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2';
   const painNotices = exercises.map(exercise => manualWorkoutPainNotice(exercise.painBefore, exercise.painAfter));
 
@@ -143,7 +150,7 @@ function ReadyManualWorkoutPage() {
     setEditingExerciseIndex(current => current === index ? null : current !== null && current > index ? current - 1 : current);
   }
 
-  async function persist(nextExercises = exercises, cycleConfirmed = cyclingConfirmed): Promise<boolean> {
+  async function persist(nextExercises = exercises, cycleConfirmed = cyclingConfirmed, explicit = false): Promise<boolean> {
     setSaveStatus(false);
     if (readOnly) { setError('storage'); return false; }
     if (invalidLibrarySelection) { setError('input'); return false; }
@@ -161,14 +168,20 @@ function ReadyManualWorkoutPage() {
         };
       }),
     };
+    const signature = editorSignature(nextExercises, cycleConfirmed);
     const request = ++saveRequest.current;
     let success = false;
     const task = saveQueue.current.then(async () => {
+      if (!explicit && recoveryBaseline.current !== null && signature === recoveryBaseline.current) {
+        success = true;
+        return;
+      }
       draft.revision = revision.current;
       const result = await persistManualDraft(draft, epoch.current);
       revision.current = draft.revision;
       if (mounted.current && window.location.pathname === '/logs/new' && draft.revision > 0 && params.get('draft') !== draft.id) navigate(`/logs/new?draft=${encodeURIComponent(draft.id)}`, { replace: true });
       success = result === 'ok';
+      if (success) recoveryBaseline.current = null;
       if (mounted.current && request === saveRequest.current) {
         setError(result === 'ok' ? null : result === 'conflict' ? 'conflict' : result === 'corrupt' ? 'storage' : result === 'write-failed' ? 'write' : 'input');
         setSaveStatus(success);
@@ -185,7 +198,7 @@ function ReadyManualWorkoutPage() {
   }, [date, exercises, doseModes, selectedIds, equipmentIds, legacyRecords, previousNotes, cyclingMinutes, cyclingConfirmed]);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    persist();
+    persist(exercises, cyclingConfirmed, true);
   }
   function completeSet(index: number, setIndex: number) {
     const next = exercises.map((exercise, i) => i === index ? { ...exercise, sets: exercise.sets.map((set, j) => j === setIndex ? { ...set, completed: !set.completed } : set) } : exercise);

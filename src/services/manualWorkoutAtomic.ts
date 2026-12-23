@@ -25,8 +25,27 @@ function legacyChanged(s: ManualWorkoutEnvelope): boolean {
 const canonical = (value: unknown): unknown => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object'
   ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, canonical(v)])) : value;
 const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+function sameRecoveryProjection(projected: ManualWorkout, saved: ManualWorkout): boolean {
+  // Before instanceId was introduced, the projection stored exactly the same exercise
+  // values without that field. Ignore only a newly derived ID at the corresponding
+  // position where the saved exercise genuinely has no instanceId field.
+  const exercises = projected.exercises.map((exercise, index) => {
+    const historical = saved.exercises[index];
+    if (!historical || Object.prototype.hasOwnProperty.call(historical, 'instanceId')) return exercise;
+    const { instanceId, ...legacyExercise } = exercise;
+    return legacyExercise;
+  });
+  return same({ ...projected, exercises }, saved);
+}
 export function recoveryDraftIds(state: { history: ManualWorkout[]; drafts: ManualWorkoutDraft[] }): string[] {
-  return state.drafts.filter(d => { const projected = projectManualDraft(d); return projected !== null && !same(projected, state.history.find(h => h.id === d.id)); }).map(d => d.id);
+  return state.drafts.filter(d => {
+    const projected = projectManualDraft(d);
+    const saved = state.history.find(h => h.id === d.id);
+    // An interrupted legacy uncheck of the last completed set can leave history
+    // behind even though the current draft projects to null. That is a real mismatch.
+    if (!projected || !saved) return Boolean(projected || saved);
+    return !sameRecoveryProjection(projected, saved);
+  }).map(d => d.id);
 }
 function snapshot(state: AuthoritativeEnvelope): ManualRuntimeSnapshot {
   return { mode: 'authoritative', epoch: state.epoch, history: state.history, drafts: state.drafts, lateLegacy: legacyChanged(state), recoveryDraftIds: recoveryDraftIds(state) };

@@ -44,9 +44,9 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const sideSquat = exercise.id === 'catalog-side-squat';
       const wallHold = exercise.id === 'neck-wall-posture';
       const dip = exercise.id === 'catalog-dip';
-      const seatedRow = exercise.id === 'catalog-seated-row';
+      const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || seatedRow || wallSlide, 'only scoped exercises have same-page save');
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide, 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
@@ -77,13 +77,13 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
         if (language === 'zh-TW') assert(recordMarkup.includes('填寫這次實際完成的槓鈴肩推。'), 'accurate same-page context');
       }
-      if (seatedRow) {
+      if (machineReps) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
-        assert(recordMarkup.includes('/logs/new?exercise=catalog-seated-row&amp;equipment=machine'), 'machine default stays on full-form link');
+        assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=machine`), 'machine default stays on full-form link');
         assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
         assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
-        const machineForm = api.manual('?exercise=catalog-seated-row&equipment=machine');
+        const machineForm = api.manual(`?exercise=${exercise.id}&equipment=machine`);
         assert(machineForm.includes('value="machine" selected'), 'existing full form keeps machine default');
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(machineForm), 'fallback never fabricates actual dose');
       }

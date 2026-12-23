@@ -32,7 +32,8 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
   const retainEnteredDetails = perSide || exerciseId === 'catalog-dip' || exerciseId === 'catalog-seated-row'
-    || exerciseId === 'catalog-pull-up' || exerciseId === 'catalog-shoulder-press';
+    || exerciseId === 'catalog-pull-up' || exerciseId === 'catalog-shoulder-press'
+    || exerciseId === 'catalog-lat-pulldown' || exerciseId === 'catalog-leg-extension';
   const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
   const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;

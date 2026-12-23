@@ -1,4 +1,4 @@
-import { persistManualAtomic } from './manualWorkoutAtomic';
+import { persistManualAtomic, type RecoveryConfirmation } from './manualWorkoutAtomic';
 import { getManualRuntimeSnapshot, guardLegacyManualWrite, notifyManualRuntimeChanged } from './manualWorkoutRuntime';
 import { localDate } from './activityStorage';
 import { safeSetItem } from './localStorageService';
@@ -80,10 +80,11 @@ function persistUnlocked(draft: ManualWorkoutDraft): ManualWorkoutSaveResult | '
 }
 
 /** Serialize the complete two-key update across tabs. IndexedDB is the Safari fallback. */
-export async function persistManualDraft(draft: ManualWorkoutDraft, epoch?: string): Promise<ManualWorkoutSaveResult | 'conflict'> {
+export async function persistManualDraft(draft: ManualWorkoutDraft, epoch?: string, confirmation?: RecoveryConfirmation): Promise<ManualWorkoutSaveResult | 'conflict' | RecoveryConfirmation> {
   const runtime = getManualRuntimeSnapshot();
   // The rollback reader can display authoritative records but must never use the obsolete writer.
-  if (runtime?.mode === 'authoritative') return persistManualAtomic(draft, epoch);
+  if (runtime?.mode === 'authoritative') return persistManualAtomic(draft, epoch, confirmation);
+  if (confirmation) return 'conflict';
   if (runtime && runtime.mode !== 'legacy') return 'write-failed';
   if (runtime) {
     const guarded = () => guardLegacyManualWrite(epoch, () => persistUnlocked(draft));

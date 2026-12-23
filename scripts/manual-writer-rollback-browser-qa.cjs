@@ -47,7 +47,7 @@ if(preFloor){
     assert(JSON.parse(obsoleteRaw[0]).some(row=>row.exercises[0].sets[0].reps===17));
     assert.deepEqual(await state(observer),authoritative);
     // Latest writer detects divergence, refuses further writes, and preserves both sources.
-    await newPage.reload();await newPage.getByText('Older workout storage changed',{exact:false}).waitFor();
+    await newPage.reload();await newPage.getByText('Workout data changed outside this version',{exact:false}).waitFor();
     assert.equal(await submit(newPage).isEnabled(),false);
     assert.deepEqual((await legacy(observer)).slice(0,2),obsoleteRaw);assert.deepEqual(await state(observer),authoritative);
     console.log(name,'actual stale pre-floor tab acknowledges only legacy raw; latest writer refuses on divergence and preserves both sources');

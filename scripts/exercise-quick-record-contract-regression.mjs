@@ -189,6 +189,42 @@ try {
   assert.equal(rowExercise.sets[2].equipmentId, 'machine');
   assert.equal(rowExercise.sets[2].grip, 'neutral handle');
   assert(rowExercise.sets.every(row => !Object.hasOwn(row, 'holdSeconds') && !Object.hasOwn(row, 'durationSeconds')));
+  const wallSlideIdentity = { id: 'synthetic-wall-slide', date, createdAt };
+  const wallSlide = rows => buildExerciseQuickDraft(wallSlideIdentity, 'shoulder-wall-slide', '牆壁滑行', rows);
+  const beforeWallSlide = store.get(key);
+  for (const rows of [[], [{}], [{ reps: 0 }], [{ reps: 1.2 }], [{ reps: 1001 }], [{ reps: 6, holdSeconds: 10 }],
+    [{ durationSeconds: 10 }], [{ reps: 6, durationSeconds: 10 }], [{ reps: 6, equipmentId: 'unknown' }],
+    ...[-1, 1000.1, NaN, Infinity].map(weightKg => [{ reps: 6, weightKg }])]) {
+    assert.equal(wallSlide(rows), null, 'reject invalid or alternative dose modes for bilateral wall slide');
+  }
+  const wallSlideDraft = wallSlide([{ reps: 6 }, { reps: 5, weightKg: 0 },
+    { reps: 4, weightKg: 12.5, equipmentId: 'wall', grip: ' fixture grip ' }]);
+  assert(wallSlideDraft);
+  assert.equal(store.get(key), beforeWallSlide);
+  assert.equal(wallSlideDraft.exercises[0].doseMode, 'reps');
+  assert.equal(Object.hasOwn(wallSlideDraft.exercises[0], 'repBasis'), false);
+  fail = key;
+  assert.equal(await api.persistManualDraft(wallSlideDraft), 'write-failed');
+  assert.equal(store.get(key), beforeWallSlide);
+  const recoveredWallSlide = api.readManualDrafts().drafts.find(d => d.id === wallSlideIdentity.id);
+  assert.equal(recoveredWallSlide.exercises[0].exerciseId, 'shoulder-wall-slide');
+  assert.equal(recoveredWallSlide.exercises[0].doseMode, 'reps');
+  fail = undefined;
+  assert.deepEqual(await Promise.all([api.persistManualDraft(wallSlideDraft), api.persistManualDraft(wallSlideDraft)]), ['ok', 'ok']);
+  const [wallSlideRecord, ...unchangedOnWallSlideSave] = JSON.parse(store.get(key));
+  assert.equal(wallSlideRecord.id, wallSlideIdentity.id);
+  assert.deepEqual(unchangedOnWallSlideSave, JSON.parse(beforeWallSlide), 'older rows, including previous quick modes, stay unchanged');
+  const wallSlideExercise = wallSlideRecord.exercises[0];
+  assert.equal(wallSlideExercise.exerciseId, 'shoulder-wall-slide');
+  assert.equal(Object.hasOwn(wallSlideExercise, 'repBasis'), false);
+  assert.deepEqual(wallSlideExercise.sets.map(row => row.reps), [6, 5, 4]);
+  assert.equal(Object.hasOwn(wallSlideExercise.sets[0], 'weightKg'), false);
+  assert.equal(Object.hasOwn(wallSlideExercise.sets[0], 'equipmentId'), false, 'required wall is a fallback form default, not a recorded value');
+  assert.equal(wallSlideExercise.sets[1].weightKg, 0);
+  assert.equal(wallSlideExercise.sets[2].weightKg, 12.5);
+  assert.equal(wallSlideExercise.sets[2].equipmentId, 'wall');
+  assert.equal(wallSlideExercise.sets[2].grip, 'fixture grip');
+  assert(wallSlideExercise.sets.every(row => !Object.hasOwn(row, 'holdSeconds') && !Object.hasOwn(row, 'durationSeconds')));
   for (const [id,title] of [['catalog-lat-pulldown','滑輪下拉'],['catalog-leg-extension','機械膝伸']]) {
     const identity = { id: `synthetic-${id}`, date, createdAt };
     const prepare = rows => buildExerciseQuickDraft(identity,id,title,rows);
@@ -212,5 +248,5 @@ try {
   assert.equal(store.get(key), '{unknown:broken');
   assert.equal(store.get(api.MANUAL_DRAFT_KEY), stableDrafts);
   assert(calls.every(lockName => lockName === 'rehab.manualWorkout.write'));
-  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, lat pulldown and leg extension total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
+  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown and leg extension total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
 } finally { rmSync(temp, { recursive: true, force: true }); }

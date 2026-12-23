@@ -86,7 +86,7 @@ export function renderEmbeddedReferences() {
     const whyPanel = why.slice(why.indexOf('id="ankle-panel-why"'), why.indexOf('id="ankle-panel-next"'));
     const nextPanel = next.slice(next.indexOf('id="ankle-panel-next"'));
     const whyLinks = externalAnchors(whyPanel);
-    assert.deepEqual(whyLinks.map(link => link.href).sort(), [...originalLinks, chain].sort());
+    assert.deepEqual(whyLinks.map(link => link.href).sort(), [...originalLinks, chain, warmup].sort());
     assert.deepEqual(externalAnchors(nextPanel).map(link => link.href), [warmup]);
     for (const link of [...whyLinks, ...externalAnchors(nextPanel)]) {
       assert.match(link.tag, /target="_blank"/);
@@ -107,6 +107,7 @@ export function renderEmbeddedReferences() {
       'Coach Lin Jin-wei · Pre-squat ankle warm-up',
     ];
     for (const phrase of expected.slice(0, 3)) assert.ok(whyPanel.includes(phrase));
+    assert.ok(whyPanel.includes(expected[4]));
     for (const phrase of expected.slice(3)) assert.ok(nextPanel.includes(phrase));
     assert.doesNotMatch(whyPanel + nextPanel, /<(?:iframe|video)\b/);
     assert.deepEqual(externalAnchors(renderEmbeddedReferences()).map(link => link.href), originalLinks);

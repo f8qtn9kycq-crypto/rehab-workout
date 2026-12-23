@@ -225,7 +225,7 @@ try {
   assert.equal(wallSlideExercise.sets[2].equipmentId, 'wall');
   assert.equal(wallSlideExercise.sets[2].grip, 'fixture grip');
   assert(wallSlideExercise.sets.every(row => !Object.hasOwn(row, 'holdSeconds') && !Object.hasOwn(row, 'durationSeconds')));
-  for (const [id,title,equipment] of [['catalog-lat-pulldown','滑輪下拉','machine'],['catalog-leg-extension','機械膝伸','machine'],['catalog-bench-press','啞鈴胸推','dumbbell'],['catalog-squat','負重深蹲','barbell']]) {
+  for (const [id,title,equipment] of [['catalog-lat-pulldown','滑輪下拉','machine'],['catalog-leg-extension','機械膝伸','machine'],['catalog-bench-press','啞鈴胸推','dumbbell'],['catalog-squat','負重深蹲','barbell'],['shoulder-neck-band-row-low','低位彈力帶划船','resistance_band'],['shoulder-neck-serratus-wall-push','牆面前鋸肌推牆','wall']]) {
     const identity = { id: `synthetic-${id}`, date, createdAt };
     const prepare = rows => buildExerciseQuickDraft(identity,id,title,rows);
     const before = store.get(key);
@@ -248,5 +248,5 @@ try {
   assert.equal(store.get(key), '{unknown:broken');
   assert.equal(store.get(api.MANUAL_DRAFT_KEY), stableDrafts);
   assert(calls.every(lockName => lockName === 'rehab.manualWorkout.write'));
-  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown, leg extension, bench press and squat total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
+  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown, leg extension, bench press, squat, low band row and serratus wall push total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
 } finally { rmSync(temp, { recursive: true, force: true }); }

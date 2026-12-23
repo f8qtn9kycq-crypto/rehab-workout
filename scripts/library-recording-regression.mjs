@@ -47,7 +47,8 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
       const loadedRepsEquipment = exercise.id === 'catalog-bench-press' ? 'dumbbell' : exercise.id === 'catalog-squat' ? 'barbell' : null;
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment), 'only scoped exercises have same-page save');
+      const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : null;
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment) || Boolean(guidedRepsEquipment), 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
@@ -96,6 +97,18 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         assert(!recordMarkup.includes('value="8"'));
         const fallback = api.manual(`?exercise=${exercise.id}&equipment=${loadedRepsEquipment}`);
         assert(fallback.includes(`value="${loadedRepsEquipment}" selected`));
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
+      }
+      if (guidedRepsEquipment) {
+        assert.equal(exercise.catalogOnly, undefined, 'existing guided eligibility');
+        assert.equal(exercise.reps, 8); assert.equal(exercise.holdSeconds, 1, 'cadence metadata unchanged');
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=${guidedRepsEquipment}`));
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/);
+        assert(!recordMarkup.includes('value="8"'));
+        const fallback = api.manual(`?exercise=${exercise.id}&equipment=${guidedRepsEquipment}`);
+        assert(fallback.includes(`value="${guidedRepsEquipment}" selected`));
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
       }
       if (wallSlide) {

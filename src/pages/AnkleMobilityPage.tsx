@@ -287,6 +287,15 @@ export function AnkleMobilityLanding() {
                   <span aria-hidden="true" className="text-sm font-bold text-calm-700">{String.fromCharCode(65 + index)}</span>
                   <h3 className="font-bold text-ink">{t(`ankleMobility.nextCards.${key}.title`)}</h3>
                   <p className="text-sm leading-6 text-slate-700">{t(key === 'retest' ? 'ankleMobility.trendHelp' : `ankleMobility.nextCards.${key}.body`)}</p>
+                  {key === 'retest' && (
+                    <>
+                      <p className="text-sm leading-6 text-slate-700">{t('ankleMobility.nextCards.retest.warmupGuidance')}</p>
+                      <a href="https://www.youtube.com/watch?v=IP_VZPjDUQE" target="_blank" rel="noopener noreferrer"
+                        className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
+                        {t('ankleMobility.nextCards.retest.warmupSource')}
+                      </a>
+                    </>
+                  )}
                 </div>
               ))}
             </div>

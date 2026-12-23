@@ -64,6 +64,7 @@ export default {
     "examSource": "Taiwan physical therapy exam, Q62: toe-to-wall distance",
     "kneelingSource": "Physical therapist Ou Jun-yi: kneeling screen",
     "sprainResearchSource": "Fooyin University: balance after ankle sprain (research abstract)",
+    "kineticChainSource": "Physical therapist Juice · Ankle kinetic chain",
     "videoSource": "Physical therapist Juice: ankle mobility exercises",
     "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose.",
     "originalCoachSource": "Jimmy Yang · Instagram post",
@@ -89,11 +90,11 @@ export default {
     "jumpToRecord": "Go to safety check and recording",
     "mechanismSteps": {
       "movement": "As you lower into a squat, your shin moves forward over a planted foot.",
-      "factor": "Ankle mobility is one factor that can affect your squat.",
+      "factor": "Limited ankle dorsiflexion may restrict forward shin travel during a squat, but it is only one contributing factor.",
       "scope": "This check helps you track your own changes, not identify why your squat is limited."
     },
     "nextCards": {
-      "retest": { "title": "Retest the same way" },
+      "retest": { "title": "Retest the same way", "warmupGuidance": "Record a baseline before warming up. If you choose to do ankle mobility exercises, retest under the same conditions.", "warmupSource": "Coach Lin Jin-wei · Pre-squat ankle warm-up" },
       "incomplete": { "title": "Try again another time", "body": "Leave an incomplete distance blank, not zero." },
       "symptoms": { "title": "If pain persists or returns", "body": "Consider an assessment by a doctor or physical therapist." }
     },

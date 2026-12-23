@@ -62,8 +62,23 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         } else {
           assert(!sourceMarkup.includes('aria-describedby'),'no dangling note relation when no note is present');
         }
-        assert(!detail.includes('https://www.youtube.com/embed/'+video),'supplemental links never replace or append iframe playback');
+        if (exercise.id === 'knee-wall-squat') {
+          const overview = detail.split('<section id="overview"')[1].split('</section>')[0];
+          const adjustments = detail.split('<section id="adjustments"')[1].split('</section>')[0];
+          assert(overview.includes('data-wall-squat-primary-video="true"'));
+          assert.equal((overview.match(/<iframe\b/g)||[]).length,1,'one main demo');
+          assert(overview.includes(language==='en'?'Main demo (deeper squat)':'主要示範（較深蹲姿）'));
+          assert(adjustments.includes('data-wall-squat-alternate-video="true"'));
+          assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1,'one low-intensity demo separate from overview');
+          assert(adjustments.includes(language==='en'?'Lower-intensity video (original demo)':'低強度版本影片（原示範）'));
+          assert(adjustments.includes('href="https://www.youtube.com/watch?v=j9BIE5Pfpzw" target="_blank" rel="noopener noreferrer"'));
+          assert(!overview.includes('j9BIE5Pfpzw'));
+        } else {
+          assert(!detail.includes('data-wall-squat-primary-video')&&!detail.includes('data-wall-squat-alternate-video'));
+          assert(!detail.includes('https://www.youtube.com/embed/'+video),'posture variation remains external only');
+        }
       }
+      if (exercise.id !== 'knee-wall-squat') assert(!detail.includes('data-wall-squat-primary-video')&&!detail.includes('data-wall-squat-alternate-video'),'wall video placement is scoped');
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';

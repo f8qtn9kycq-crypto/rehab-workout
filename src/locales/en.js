@@ -62,7 +62,7 @@ export default {
     "reliabilitySource": "Review of measurement reliability",
     "taiwanCueSource": "Taiwan Sports Medicine: knee-to-wall cues",
     "examSource": "Taiwan physical therapy exam, Q62: toe-to-wall distance",
-    "kneelingSource": "Physical therapist Ou Jun-yi: kneeling screen (a different method)",
+    "kneelingSource": "Physical therapist Ou Jun-yi: kneeling screen",
     "sprainResearchSource": "Fooyin University: balance after ankle sprain (research abstract)",
     "videoSource": "Physical therapist Juice: ankle mobility exercises",
     "videoSourceNote": "The video demonstrates mobility exercises, not this measurement or an app-recommended training dose.",

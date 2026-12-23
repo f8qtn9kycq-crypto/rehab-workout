@@ -5,7 +5,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'catalog-rear-foot-elevated-split-squat': '/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp',
   'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/legacy.webp',
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
-  'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',
   'neck-rotation-stretch': '/exercise-visuals/detail/neck-rotation-stretch/legacy.webp',
   'upper-trap-stretch': '/exercise-visuals/detail/upper-trap-stretch/legacy.webp',
   'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/legacy.webp',

@@ -80,6 +80,13 @@ export interface Exercise {
   youtubeEmbedUrl: string;
   youtubeSearchUrl: string;
   alternateVideos?: { url: string; credit: string }[];
+  /** External source links, not alternate App demonstrations. */
+  supplementalVideoSources?: {
+    url: string;
+    credit: string;
+    label: { 'zh-TW': string; en: string };
+    note?: { 'zh-TW': string; en: string };
+  }[];
   sourceRef: string;
   /** Catalog-only content is searchable but never enters conservative recommendations. */
   catalogOnly?: boolean;

@@ -37,6 +37,33 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
     const before=JSON.stringify([...data]);
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
+      const wallSources={
+        'knee-wall-squat': ['2UeAYq2tOv0',language==='en'?'Deeper squat variation video':'較深蹲姿影片',language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'],
+        'neck-wall-posture': ['FPc4UQVOwC8',language==='en'?'Wall posture variation video':'靠牆姿勢變化影片'],
+      };
+      const wallSource=wallSources[exercise.id];
+      const sourceCount=(detail.match(/data-supplemental-video-source/g)||[]).length;
+      assert.equal(sourceCount,wallSource?1:0,'supplemental video source is scoped to the two original exercises');
+      for(const [id,[video]] of Object.entries(wallSources)) {
+        assert.equal(detail.includes('https://www.youtube.com/watch?v='+video),exercise.id===id,'exact external source is not leaked into another detail page');
+      }
+      if(wallSource){
+        const [video,label,note]=wallSource;
+        const sourceMarkup=detail.split('data-supplemental-video-source="true"')[1].split('</div>')[0];
+        assert(sourceMarkup.includes('href="https://www.youtube.com/watch?v='+video+'" target="_blank" rel="noopener noreferrer"'),'source opens the exact original video separately');
+        assert(sourceMarkup.includes(label)&&sourceMarkup.includes('@ReChilll_001'));
+        const newTabLabel=language==='en'?'(YouTube, new tab)':'（YouTube 新分頁）';
+        assert(sourceMarkup.includes(newTabLabel),'external/new-tab behavior is clearly identified in both languages');
+        if(note) {
+          const noteId='supplemental-video-note-'+exercise.id+'-0';
+          assert(sourceMarkup.includes('aria-describedby="'+noteId+'"'),'link is associated with its own safety note');
+          assert(sourceMarkup.includes('<p id="'+noteId+'"')&&sourceMarkup.includes(note),'deeper variation is not the prescribed range');
+          assert.equal(detail.split('id="'+noteId+'"').length-1,1,'note id is unique within the exercise detail');
+        } else {
+          assert(!sourceMarkup.includes('aria-describedby'),'no dangling note relation when no note is present');
+        }
+        assert(!detail.includes('https://www.youtube.com/embed/'+video),'supplemental links never replace or append iframe playback');
+      }
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';

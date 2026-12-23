@@ -487,7 +487,12 @@ export const exercises: Exercise[] = [
     equipment: ['wall'],
     youtubeEmbedUrl: '',
     youtubeSearchUrl: 'https://www.youtube.com/results?search_query=%E8%B2%BC%E7%89%86%E7%AB%99%E7%AB%8B%E5%A7%BF%E5%8B%A2%E7%9F%AF%E6%AD%A3+%E7%83%8F%E9%BE%9C%E9%A0%B8+%E7%89%A9%E7%90%86%E6%B2%BB%E7%99%82%E5%B8%AB',
-    sourceRef: 'shoulder_neck_rehab_elder_app_4.html'
+    supplementalVideoSources: [{
+      url: 'https://www.youtube.com/watch?v=FPc4UQVOwC8',
+      credit: '@ReChilll_001',
+      label: { 'zh-TW': '靠牆姿勢變化影片', en: 'Wall posture variation video' },
+    }],
+    sourceRef: 'shoulder_neck_rehab_elder_app_4.html; additional variation reference: @ReChilll_001, https://www.youtube.com/watch?v=FPc4UQVOwC8 (2026-12-23 partial original-site visual review); see docs/qa/wall-exercise-video-sources-502.md'
   },
   {
     id: 'shoulder-neck-thoracic-extension-chair',
@@ -655,7 +660,13 @@ export const exercises: Exercise[] = [
     avoidIfPainHigh: true,
     youtubeEmbedUrl: 'https://www.youtube.com/embed/j9BIE5Pfpzw',
     youtubeSearchUrl: 'https://www.youtube.com/results?search_query=wall+squat+knee+pain+physical+therapy',
-    sourceRef: 'Interactive Guide to Easing Knee Pain with Videos.txt'
+    supplementalVideoSources: [{
+      url: 'https://www.youtube.com/watch?v=2UeAYq2tOv0',
+      credit: '@ReChilll_001',
+      label: { 'zh-TW': '較深蹲姿影片', en: 'Deeper squat variation video' },
+      note: { 'zh-TW': '本頁仍以舒適、無痛的淺蹲為準。', en: 'Keep the App exercise shallow, comfortable and pain-free.' },
+    }],
+    sourceRef: 'Interactive Guide to Easing Knee Pain with Videos.txt; additional deeper variation reference: @ReChilll_001, https://www.youtube.com/watch?v=2UeAYq2tOv0 (2026-12-23 partial original-site visual review); see docs/qa/wall-exercise-video-sources-502.md'
   },
   {
     id: 'knee-hamstring-curl',

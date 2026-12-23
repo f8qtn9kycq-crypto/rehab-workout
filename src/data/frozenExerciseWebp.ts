@@ -1,5 +1,6 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp',
   'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp',
   'catalog-bench-press': '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp',
   'catalog-seated-row': '/exercise-visuals/detail/catalog-seated-row/frozen-equivalent.webp',
@@ -17,7 +18,7 @@ export function getFrozenExerciseWebp(id: string): string | undefined {
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
 }
 
-// Review-only opt-in: this one exercise uses the accepted representative
+// Explicit single-ID opt-in: this one exercise uses the accepted representative
 // presentation outside library/detail, without altering its canonical PNG.
 // Keep other frozen IDs explicitly scoped to their existing caller surfaces.
 export function getSharedFrozenExerciseWebp(id: string): string | undefined {

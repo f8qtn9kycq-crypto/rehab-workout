@@ -118,15 +118,15 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
    for(const [id,label]of [['catalog-pull-up',lang==='en'?'Reps':'次數'],['catalog-shoulder-press',lang==='en'?'Reps':'次數'],['catalog-dip',lang==='en'?'Reps':'次數'],['catalog-side-squat',lang==='en'?'Reps per side':'每側次數'],['neck-wall-posture',lang==='en'?'Hold time (seconds)':'停留時間（秒）']]){
     await ready(p,base+'/exercise/'+id+'#record');assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),label);
    }
-   for(const [id,equipment] of [['catalog-pull-up','bodyweight'],['catalog-shoulder-press','barbell'],['catalog-lat-pulldown','machine'],['catalog-leg-extension','machine']]){
+   for(const [id,equipment] of [['catalog-pull-up','bodyweight'],['catalog-shoulder-press','barbell'],['catalog-lat-pulldown','machine'],['catalog-leg-extension','machine'],['catalog-bench-press','dumbbell'],['catalog-squat','barbell'],['shoulder-neck-band-row-low','resistance_band'],['shoulder-neck-serratus-wall-push','wall'],['hip-sit-to-stand','chair'],['ankle-calf-raise','chair']]){
     const url=base+'/exercise/'+id+'#record';
     const assertDetails=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,id);assert.equal(e.repBasis,undefined);assert(e.sets.every(set=>set.holdSeconds===undefined&&set.durationSeconds===undefined));assert.deepEqual(values(e),want);assert.deepEqual(values(v.drafts.find(d=>d.id===v.history[0].id).exercises[0]),want);};
     await ready(p,url);assert.equal(await record(p).locator('a').getAttribute('href'),'/logs/new?exercise='+id+'&equipment='+equipment);
-    if(equipment==='machine'){
-     assert.equal(await p.locator('a[href="/session/'+id+'"]').count(),0);assert.equal(await basic(p).nth(1).inputValue(),'');
+    if(equipment==='machine'||id==='catalog-bench-press'||id==='catalog-squat'||id.startsWith('shoulder-neck-')||id==='hip-sit-to-stand'||id==='ankle-calf-raise'){
+     assert.equal(await p.locator('a[href="/session/'+id+'"]').count(),(id.startsWith('shoulder-neck-')||id==='hip-sit-to-stand'||id==='ankle-calf-raise')?1:0);assert.equal(await basic(p).nth(1).inputValue(),'');
      assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),lang==='en'?'Reps':'次數');
      const before=await state(o);await record(p).locator('a').click();await p.waitForURL('**/logs/new?*');
-     const equip=p.locator('select').filter({has:p.locator('option[value="machine"]')}).first();await equip.waitFor();assert.equal(await equip.inputValue(),'machine');assert.deepEqual(await state(o),before);
+     const equip=p.locator('select').filter({has:p.locator(`option[value="${equipment}"]`)}).first();await equip.waitFor();assert.equal(await equip.inputValue(),equipment);assert.deepEqual(await state(o),before);
      await ready(p,url);assert.equal(await basic(p).nth(1).inputValue(),'');
     }
 

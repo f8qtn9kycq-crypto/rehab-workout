@@ -5,7 +5,9 @@ const {chromium,webkit}=require(process.env.PW_PACKAGE||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=process.env.QA_DIST ? path.resolve(process.env.QA_DIST) : path.resolve(__dirname,'../dist');
 const oldNegative=process.env.QA_EXPECT_OLD==='1';
-if(oldNegative&&!process.env.QA_DIST)throw Error('Separate baseline dist required');
+const oldMachineFallback=process.env.QA_EXPECT_MACHINE_FALLBACK==='1';
+const baselineOnly=oldNegative||oldMachineFallback;
+if(baselineOnly&&!process.env.QA_DIST)throw Error('Separate baseline dist required');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
@@ -38,11 +40,23 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port, machineRow=base+'/exercise/catalog-seated-row#record';
  let profiles=0;
- try{for(const [engine,driver]of Object.entries({chromium,webkit})){if(oldNegative&&engine!=='chromium')continue;const browser=await driver.launch();try{for(const width of (oldNegative?[375]:[320,375,390]))for(const lang of (oldNegative?['en']:['en','zh-TW'])){
+ try{for(const [engine,driver]of Object.entries({chromium,webkit})){if(baselineOnly&&engine!=='chromium')continue;const browser=await driver.launch();try{for(const width of (baselineOnly?[375]:[320,375,390]))for(const lang of (baselineOnly?['en']:['en','zh-TW'])){
   const c=await browser.newContext({viewport:{width,height:844},locale:lang});
   try{
    await c.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
    const [o,p]=await Promise.all([c.newPage(),c.newPage()]);await o.goto(base+'/fixture.html');await o.evaluate(l=>{localStorage.setItem('rehab.language.v1',l);localStorage.setItem('rehab.onboardingSeen.v1','true')},lang);
+   if(oldMachineFallback){
+    for(const id of ['catalog-lat-pulldown','catalog-leg-extension']){
+     await p.goto(base+'/exercise/'+id+'#record');await record(p).locator('select').waitFor();
+     assert.equal(await record(p).locator('button[type=submit]').count(),0);assert.equal(await record(p).locator('select').inputValue(),'machine');
+     assert.equal(await record(p).locator('a').getAttribute('href'),'/logs/new?exercise='+id+'&equipment=machine');
+     assert.equal(await p.locator('a[href="/session/'+id+'"]').count(),0);
+     const before=await waitCount(o,0);await record(p).locator('a').click();await p.waitForURL('**/logs/new?*');
+     const equip=p.locator('select').filter({has:p.locator('option[value="machine"]')}).first();await equip.waitFor();assert.equal(await equip.inputValue(),'machine');assert.deepEqual(await state(o),before);
+     console.log('OLD FALLBACK PROOF',id,'machine setup and full form only; no quick save');
+    }
+    profiles++;continue;
+   }
    if(oldNegative){
     let n=0;
     for(const id of ['catalog-pull-up','catalog-shoulder-press']){
@@ -104,10 +118,18 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
    for(const [id,label]of [['catalog-pull-up',lang==='en'?'Reps':'次數'],['catalog-shoulder-press',lang==='en'?'Reps':'次數'],['catalog-dip',lang==='en'?'Reps':'次數'],['catalog-side-squat',lang==='en'?'Reps per side':'每側次數'],['neck-wall-posture',lang==='en'?'Hold time (seconds)':'停留時間（秒）']]){
     await ready(p,base+'/exercise/'+id+'#record');assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),label);
    }
-   for(const [id,equipment] of [['catalog-pull-up','bodyweight'],['catalog-shoulder-press','barbell']]){
+   for(const [id,equipment] of [['catalog-pull-up','bodyweight'],['catalog-shoulder-press','barbell'],['catalog-lat-pulldown','machine'],['catalog-leg-extension','machine']]){
     const url=base+'/exercise/'+id+'#record';
     const assertDetails=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,id);assert.equal(e.repBasis,undefined);assert(e.sets.every(set=>set.holdSeconds===undefined&&set.durationSeconds===undefined));assert.deepEqual(values(e),want);assert.deepEqual(values(v.drafts.find(d=>d.id===v.history[0].id).exercises[0]),want);};
     await ready(p,url);assert.equal(await record(p).locator('a').getAttribute('href'),'/logs/new?exercise='+id+'&equipment='+equipment);
+    if(equipment==='machine'){
+     assert.equal(await p.locator('a[href="/session/'+id+'"]').count(),0);assert.equal(await basic(p).nth(1).inputValue(),'');
+     assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),lang==='en'?'Reps':'次數');
+     const before=await state(o);await record(p).locator('a').click();await p.waitForURL('**/logs/new?*');
+     const equip=p.locator('select').filter({has:p.locator('option[value="machine"]')}).first();await equip.waitFor();assert.equal(await equip.inputValue(),'machine');assert.deepEqual(await state(o),before);
+     await ready(p,url);assert.equal(await basic(p).nth(1).inputValue(),'');
+    }
+
     await setBase(p,1,5);assertDetails(await save(p,o,++n),[[5,null,null,null]]);
     await ready(p,url);await setBase(p,3,5);await expand(p);
     assert.equal(await rows(p).first().locator('select').inputValue(),'');
@@ -147,5 +169,5 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
    assert.deepEqual(await o.evaluate(()=>[localStorage.getItem('rehab.manualWorkouts.v1'),localStorage.getItem('rehab.manualWorkoutDrafts.v1')]),[null,null]);
    console.log(engine,width,lang,'PASS total reps, fallback, collapse, hidden invalid, atomic failure/retry IDs, adjacent controls; native badInput',badRejected,'sanitized',sanitizedEmpty);profiles++;
   }finally{await c.close()}
- }}finally{await browser.close()}}assert.equal(profiles,oldNegative?1:12);console.log('ALL PASS',profiles)}finally{server.close()}
+ }}finally{await browser.close()}}assert.equal(profiles,baselineOnly?1:12);console.log('ALL PASS',profiles)}finally{server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

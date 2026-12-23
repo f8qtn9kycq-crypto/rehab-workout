@@ -16,3 +16,10 @@ export function getFrozenExerciseWebp(id: string): string | undefined {
   if (id === 'catalog-seated-row') return '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
 }
+
+// Review-only opt-in: this one exercise uses the accepted representative
+// presentation outside library/detail, without altering its canonical PNG.
+// Keep other frozen IDs explicitly scoped to their existing caller surfaces.
+export function getSharedFrozenExerciseWebp(id: string): string | undefined {
+  return id === 'knee-calf-raise' ? getFrozenExerciseWebp(id) : undefined;
+}

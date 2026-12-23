@@ -244,7 +244,15 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       } else {
         assert(!browse.includes('data-frozen-art-picture') && !detail.includes('data-frozen-art-picture'), 'other IDs do not opt in');
       }
-      assert(!card.includes('data-frozen-art-picture'), 'non-library card keeps original art');
+      const sharedApproved = exercise.id === 'knee-calf-raise';
+      function assertSharedPresentation(markup, surface) {
+        if (sharedApproved) {
+          assert(markup.includes('data-frozen-art-picture="shared"'), surface + ': scoped calf shared opt-in');
+          assert(markup.includes('<source type="image/webp" srcSet="' + reviewedPhaseSrc + '"'), surface + ': accepted shared asset');
+          assert(markup.includes('<img src="' + source + '"'), surface + ': unchanged canonical fallback');
+        } else assert(!markup.includes('data-frozen-art-picture'), surface + ': keep other non-library IDs canonical');
+      }
+      assertSharedPresentation(card, 'non-library card');
 
       assert.equal(browse.includes('data-caption-webp="catalog"'), captionedWebp !== null);
       assert.equal(detail.includes('data-caption-webp="detail"'), captionedWebp !== null);
@@ -327,6 +335,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       for(const compact of [false,true]) {
         const identity=app.renderIdentity(exercise,compact);
         assert.equal(identity.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`same image for ${exercise.id}, ${language}, compact=${compact}`);
+        assertSharedPresentation(identity, 'session identity');
         assert(!identity.includes('/hip-sit-to-stand.svg'),'legacy pose must not replace library art');
         if(exercise.id==='hip-sit-to-stand') {
           assert(identity.includes('/exercise-visuals/hip-sit-to-stand-muscles.svg'),'canonical pose retains supplemental muscle map');
@@ -367,6 +376,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       comparisons++;
       const record=app.renderLog(exercise);
       assert.equal(record.match(/<img[^>]*src="([^"]+)"/)?.[1],source,`saved log image for ${exercise.id}, ${language}`);
+      assertSharedPresentation(record, 'saved log');
       const title=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(title && record.includes(title),`saved log localized identity for ${exercise.id}, ${language}`);
       if(exercise.id==='hip-sit-to-stand') assert(record.includes('/exercise-visuals/hip-sit-to-stand-muscles.svg'),'saved log preserves supplemental muscle map');

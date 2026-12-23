@@ -88,15 +88,15 @@ export async function clearManualWorkoutData(): Promise<Record<'history' | 'draf
     try { window.localStorage.removeItem(key); return window.localStorage.getItem(key) === null; }
     catch { return false; }
   };
-  const removed = { history: remove(MANUAL_HISTORY_KEY), drafts: remove(MANUAL_DRAFTS_KEY) };
-  if (!removed.history || !removed.drafts) return removed;
-  // Legacy writes and migration must not proceed after a partially completed
-  // clear. Finalize only the reset generation whose raw deletion succeeded.
+  // Validate the pending reset and delete both raw keys inside the same IDB
+  // transaction used by guarded legacy saves. A suspended older clear cannot
+  // delete records written after another clear finalized a newer generation.
   const finalized = await transactManualWorkouts((raw, write) => {
     const current = raw as ManualWorkoutEnvelope | null;
-    if (current?.version !== 1 || current.epoch !== epoch || current.legacyDeletionPending !== true) return false;
-    write({ ...current, legacyDeletionPending: false });
-    return true;
+    if (current?.version !== 1 || current.epoch !== epoch || current.legacyDeletionPending !== true) return failure;
+    const removed = { history: remove(MANUAL_HISTORY_KEY), drafts: remove(MANUAL_DRAFTS_KEY) };
+    if (removed.history && removed.drafts) write({ ...current, legacyDeletionPending: false });
+    return removed;
   });
-  return finalized ? removed : failure;
+  return finalized ?? failure;
 }

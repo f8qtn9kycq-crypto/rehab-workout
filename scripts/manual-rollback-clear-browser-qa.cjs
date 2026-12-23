@@ -27,4 +27,34 @@ const hold=p=>p.evaluate(db=>new Promise((resolve,reject)=>{const q=indexedDB.op
  for(const type of ['unsupported','getter']){[c,o,p]=await fixture();if(type==='unsupported')await state(o,{future:true},2);else await p.addInitScript(()=>Object.defineProperty(window,'indexedDB',{configurable:true,get(){throw new DOMException('blocked','SecurityError')}}));await p.goto(base+'/logs');await clear(p);await waitStatus(p,'Some local data was cleared');assert.deepEqual((await legacy(o)).slice(0,2),[rh,rd]);assert.equal(await button(p).isEnabled(),true);if(type==='unsupported')assert.deepEqual(await state(o,undefined,2),{future:true});await c.close()}
  [c,o,p]=await fixture();await state(o,auth);await hold(o);await p.goto(base+'/logs');await clear(p);await waitStatus(p,'Clearing local data');assert.equal(await button(p).isEnabled(),false);let form=p.locator('#function-check-in form');assert.equal(await form.evaluate(f=>!!f.closest('[inert]')),true);await form.evaluate(f=>{f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))});assert.equal((await legacy(o))[2],null);assert.equal(await button(p).isEnabled(),false);await o.evaluate(()=>{window.releaseFixture=true});await waitStatus(p,'Local app data was cleared');assert.deepEqual(JSON.parse((await legacy(o))[2] || '[]'),[]);assert.equal((await state(o)).history.length,0);console.log(name,'pending content inert + synthetic direct submit refused, getter/version refusal partial');
  await c.close();
+ // Native overlapping clear: delay only A's callback after its transaction committed.
+ [c,o,p]=await fixture();const newerPage=await c.newPage(),savePage=await c.newPage();
+ await Promise.all([p.goto(base+'/logs'),newerPage.goto(base+'/logs')]);
+ await p.evaluate(db=>{
+   const pending=new WeakSet(), put=IDBObjectStore.prototype.put;
+   IDBObjectStore.prototype.put=function(v,...rest){
+     if(this.transaction.db.name===db&&v?.legacyDeletionPending===true)pending.add(this.transaction);
+     return put.call(this,v,...rest);
+   };
+   const d=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete');
+   Object.defineProperty(IDBTransaction.prototype,'oncomplete',{...d,set(handler){
+     return d.set.call(this,function(ev){
+       if(pending.has(this)&&!window.releaseOlderManualClear){
+         window.releaseOlderManualClear=()=>handler.call(this,ev);
+       }else handler.call(this,ev);
+     });
+   }});
+ },db);
+ await clear(p);await p.waitForFunction(()=>typeof window.releaseOlderManualClear==='function');
+ assert.equal((await state(o)).legacyDeletionPending,true);
+ await clear(newerPage);await waitStatus(newerPage,'Local app data was cleared');
+ const newest=await state(o);assert.equal(newest.legacyDeletionPending,false);
+ await savePage.goto(base+'/exercise/catalog-pull-up#record');
+ await savePage.locator('#record form > fieldset > div input').nth(1).fill('6');
+ await savePage.locator('#record form button[type=submit]').click();
+ await savePage.locator('#record form button[type=reset]').waitFor();
+ const savedRaw=(await legacy(o))[0];assert.equal(JSON.parse(savedRaw)[0].exercises[0].sets[0].reps,6);
+ await p.evaluate(()=>window.releaseOlderManualClear());await waitStatus(p,'Some local data was cleared');
+ assert.equal((await legacy(o))[0],savedRaw);assert.deepEqual(await state(o),newest);
+ console.log(name,'overlapping clear callback cannot delete newer acknowledged workout');await c.close();
  }finally{await browser.close()}}}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1})

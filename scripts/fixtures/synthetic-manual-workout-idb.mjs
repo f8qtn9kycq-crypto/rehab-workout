@@ -3,15 +3,23 @@ export function installManualWorkoutIdb() {
   let state;
   let queue = Promise.resolve();
   let pause = null;
+  let completion = null;
   const controls = { failOpen: false, failCommit: false, getState: () => structuredClone(state), reset: () => { state = undefined; }, corrupt: value => { state = value; }, pauseNext: () => {
     let release;
     pause = new Promise(resolve => { release = resolve; });
     return release;
+  }, holdNextCompletion: () => {
+    let release, committed;
+    const gate = new Promise(resolve => { release = resolve; });
+    const done = new Promise(resolve => { committed = resolve; });
+    completion = { gate, committed };
+    return { release, committed: done };
   } };
   const db = {
     close() {}, createObjectStore() {},
     transaction() {
       const previous = queue;
+      const completionGate = completion; completion = null;
       let release;
       queue = new Promise(resolve => { release = resolve; });
       let staged;
@@ -29,7 +37,10 @@ export function installManualWorkoutIdb() {
               if (aborted) return;
               if (controls.failCommit) { tx.abort(); return; }
               if (staged !== undefined) state = structuredClone(staged);
-              tx.oncomplete?.(); release();
+              if (completionGate) {
+                completionGate.committed(); release();
+                await completionGate.gate; tx.oncomplete?.();
+              } else { tx.oncomplete?.(); release(); }
             });
             return req;
           },

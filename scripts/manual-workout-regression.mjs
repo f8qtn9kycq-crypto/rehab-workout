@@ -280,6 +280,33 @@ assert.equal(values.has(storage.MANUAL_WORKOUT_KEY), false);
 assert.equal(clearIdb.getState().mode, 'legacy');
 clearIdb.restore();
 
+// A committed but suspended older clear must not delete a workout/draft saved after a newer clear.
+const { clearManualWorkoutData, MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY } = await loadModule('src/services/manualWorkoutPersistence.ts');
+const { guardLegacyManualWrite } = await loadModule('src/services/manualWorkoutRuntime.ts');
+const overlap = installManualWorkoutIdb();
+const suspension = overlap.holdNextCompletion();
+const olderClear = clearManualWorkoutData();
+await suspension.committed;
+assert.equal(overlap.getState().legacyDeletionPending, true);
+assert.deepEqual(await clearManualWorkoutData(), { history: true, drafts: true });
+const newest = overlap.getState();
+assert.equal(newest.mode, 'legacy');
+const newHistory = JSON.stringify([{ ...workout, id: 'post-newer-clear' }]);
+const newDrafts = '[{"id":"post-newer-clear-draft"}]';
+assert.equal(await guardLegacyManualWrite(newest.epoch, () => {
+  window.localStorage.setItem(MANUAL_HISTORY_KEY, newHistory);
+  window.localStorage.setItem(MANUAL_DRAFTS_KEY, newDrafts);
+  return 'ok';
+}), 'ok');
+suspension.release();
+assert.deepEqual(await olderClear, { history: false, drafts: false });
+assert.equal(values.get(MANUAL_HISTORY_KEY), newHistory, 'stale clear must preserve newer acknowledged history');
+assert.equal(values.get(MANUAL_DRAFTS_KEY), newDrafts, 'stale clear must preserve newer acknowledged draft');
+assert.deepEqual(overlap.getState(), newest);
+assert.deepEqual(await clearManualWorkoutData(), { history: true, drafts: true });
+overlap.restore();
+
+
 const dose = {...workout,id:'duration-only',cyclingMinutes:undefined,exercises:[{name:'Ankle mobility',exerciseId:'ankle-circles',equipment:'',sets:[{durationSeconds:60}]}]};
 assert.equal(storage.saveManualWorkout(dose),'ok','duration-only dose saves without fake reps');
 assert.deepEqual(storage.readManualWorkouts().workouts[0].exercises[0].sets,[{durationSeconds:60}]);

@@ -37,6 +37,23 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
     const before=JSON.stringify([...data]);
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
+      const wallSources={
+        'knee-wall-squat': ['2UeAYq2tOv0',language==='en'?'Deeper squat variation':'較深姿勢參考',language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'],
+        'neck-wall-posture': ['FPc4UQVOwC8',language==='en'?'Wall posture variation':'靠牆姿勢變化'],
+      };
+      const wallSource=wallSources[exercise.id];
+      const sourceCount=(detail.match(/data-supplemental-video-source/g)||[]).length;
+      assert.equal(sourceCount,wallSource?1:0,'supplemental video source is scoped to the two original exercises');
+      for(const [id,[video]] of Object.entries(wallSources)) {
+        assert.equal(detail.includes('https://www.youtube.com/watch?v='+video),exercise.id===id,'exact external source is not leaked into another detail page');
+      }
+      if(wallSource){
+        const [video,label,note]=wallSource;
+        assert(detail.includes('href="https://www.youtube.com/watch?v='+video+'" target="_blank" rel="noopener noreferrer"'),'source opens the exact original video separately');
+        assert(detail.includes(label)&&detail.includes('@ReChilll_001'));
+        if(note)assert(detail.includes(note),'deeper variation is not the prescribed range');
+        assert(!detail.includes('https://www.youtube.com/embed/'+video),'supplemental links never replace or append iframe playback');
+      }
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';

@@ -177,6 +177,14 @@ export default function ExerciseDetailPage() {
             ))}
           </>
         )}
+        {exercise.supplementalVideoSources?.map(({ url, credit, label, note }) => (
+          <div className="space-y-1" key={url} data-supplemental-video-source>
+            <a href={url} target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 w-full items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
+              {label[language]} · {credit}
+            </a>
+            {note && <p className="text-sm text-slate-600">{note[language]}</p>}
+          </div>
+        ))}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
           {showOverviewDetail && <p>{displayExercise.detail}</p>}
           <p className={showOverviewDetail ? "mt-3" : undefined}><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>

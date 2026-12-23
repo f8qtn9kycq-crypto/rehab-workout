@@ -37,48 +37,30 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
     const before=JSON.stringify([...data]);
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
-      const wallSources={
-        'knee-wall-squat': ['2UeAYq2tOv0',language==='en'?'Deeper squat variation video':'較深蹲姿影片',language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'],
-        'neck-wall-posture': ['FPc4UQVOwC8',language==='en'?'Wall posture variation video':'靠牆姿勢變化影片'],
-      };
-      const wallSource=wallSources[exercise.id];
-      const sourceCount=(detail.match(/data-supplemental-video-source/g)||[]).length;
-      assert.equal(sourceCount,wallSource?1:0,'supplemental video source is scoped to the two original exercises');
-      for(const [id,[video]] of Object.entries(wallSources)) {
-        assert.equal(detail.includes('https://www.youtube.com/watch?v='+video),exercise.id===id,'exact external source is not leaked into another detail page');
+      const overview = detail.split('<section id="overview"')[1].split('</section>')[0];
+      const steps = detail.split('<section id="steps"')[1].split('</section>')[0];
+      const adjustments = detail.split('<section id="adjustments"')[1].split('</section>')[0];
+      assert(!detail.includes('data-supplemental-video-source'), 'no redundant external rows for these sources');
+      if (exercise.id === 'knee-wall-squat') {
+        assert(overview.includes('data-wall-squat-primary-video="true"') && (overview.match(/<iframe\b/g)||[]).length===1);
+        assert(overview.includes('@ReChilll_001') && !overview.includes('j9BIE5Pfpzw'));
+        assert(!overview.includes(language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'));
+        assert(steps.includes(language==='en'?'90 degrees is not required':'不必蹲到 90 度'));
+        assert.equal((steps.match(/<li\b/g)||[]).length,4);
+        assert(adjustments.includes('data-wall-squat-alternate-video="true"') && adjustments.includes('data-wall-squat-shallow-steps="true"'));
+        assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1);
+        assert(adjustments.includes('Rehab My Patient') && adjustments.includes('vSrxia0hZiY') && adjustments.includes('0:00–0:42'));
+        const shallow=adjustments.split('data-wall-squat-shallow-steps="true"')[1].split('</ol>')[0];
+        assert.equal((shallow.match(/<li\b/g)||[]).length,4);
+        if(language==='zh-TW') for(const original of exercise.steps) assert(shallow.includes(original));
+        assert.equal(exercise.youtubeEmbedUrl,'https://www.youtube.com/embed/j9BIE5Pfpzw','archival canonical source not rewritten');
+      } else {
+        assert(!detail.includes('data-wall-squat-primary-video') && !detail.includes('data-wall-squat-alternate-video'));
+        if (exercise.id === 'neck-wall-posture') {
+          assert(overview.includes('data-wall-posture-primary-video="true"'));
+          assert(overview.includes('@ReChilll_001') && (overview.match(/<iframe\b/g)||[]).length===1);
+        } else assert(!detail.includes('data-wall-posture-primary-video'));
       }
-      if(wallSource){
-        const [video,label,note]=wallSource;
-        const sourceMarkup=detail.split('data-supplemental-video-source="true"')[1].split('</div>')[0];
-        assert(sourceMarkup.includes('href="https://www.youtube.com/watch?v='+video+'" target="_blank" rel="noopener noreferrer"'),'source opens the exact original video separately');
-        assert(sourceMarkup.includes(label)&&sourceMarkup.includes('@ReChilll_001'));
-        const newTabLabel=language==='en'?'(YouTube, new tab)':'（YouTube 新分頁）';
-        assert(sourceMarkup.includes(newTabLabel),'external/new-tab behavior is clearly identified in both languages');
-        if(note) {
-          const noteId='supplemental-video-note-'+exercise.id+'-0';
-          assert(sourceMarkup.includes('aria-describedby="'+noteId+'"'),'link is associated with its own safety note');
-          assert(sourceMarkup.includes('<p id="'+noteId+'"')&&sourceMarkup.includes(note),'deeper variation is not the prescribed range');
-          assert.equal(detail.split('id="'+noteId+'"').length-1,1,'note id is unique within the exercise detail');
-        } else {
-          assert(!sourceMarkup.includes('aria-describedby'),'no dangling note relation when no note is present');
-        }
-        if (exercise.id === 'knee-wall-squat') {
-          const overview = detail.split('<section id="overview"')[1].split('</section>')[0];
-          const adjustments = detail.split('<section id="adjustments"')[1].split('</section>')[0];
-          assert(overview.includes('data-wall-squat-primary-video="true"'));
-          assert.equal((overview.match(/<iframe\b/g)||[]).length,1,'one main demo');
-          assert(overview.includes(language==='en'?'Main demo (deeper squat)':'主要示範（較深蹲姿）'));
-          assert(adjustments.includes('data-wall-squat-alternate-video="true"'));
-          assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1,'one low-intensity demo separate from overview');
-          assert(adjustments.includes(language==='en'?'Original video (lower-intensity reference)':'原影片（低強度參考）'));
-          assert(adjustments.includes('href="https://www.youtube.com/watch?v=j9BIE5Pfpzw" target="_blank" rel="noopener noreferrer"'));
-          assert(!overview.includes('j9BIE5Pfpzw'));
-        } else {
-          assert(!detail.includes('data-wall-squat-primary-video')&&!detail.includes('data-wall-squat-alternate-video'));
-          assert(!detail.includes('https://www.youtube.com/embed/'+video),'posture variation remains external only');
-        }
-      }
-      if (exercise.id !== 'knee-wall-squat') assert(!detail.includes('data-wall-squat-primary-video')&&!detail.includes('data-wall-squat-alternate-video'),'wall video placement is scoped');
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';

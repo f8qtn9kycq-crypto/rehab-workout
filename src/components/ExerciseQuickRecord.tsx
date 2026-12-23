@@ -33,7 +33,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   const perSide = exerciseId === 'catalog-side-squat';
   const retainEnteredDetails = perSide || exerciseId === 'catalog-dip' || exerciseId === 'catalog-seated-row'
     || exerciseId === 'catalog-pull-up' || exerciseId === 'catalog-shoulder-press' || exerciseId === 'shoulder-wall-slide'
-    || exerciseId === 'catalog-lat-pulldown' || exerciseId === 'catalog-leg-extension';
+    || exerciseId === 'catalog-lat-pulldown' || exerciseId === 'catalog-leg-extension' || exerciseId === 'catalog-bench-press' || exerciseId === 'catalog-squat';
   const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
   const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;

@@ -9,6 +9,10 @@ const temporary = mkdtempSync(join(process.cwd(), '.ankle-inline-regression-'));
 const originalWindow = globalThis.window;
 assert.equal(createHash('sha256').update(readFileSync('public/assessment-visuals/ankle-mobility-standalone-stance.png')).digest('hex'),
   '4faec31ddd2e2cae437cc9b5dc9c6b7585da11a91327d5b2e9f3d57596acb502');
+assert.equal(createHash('sha256').update(readFileSync('public/assessment-visuals/ankle-mobility-standalone-stance.webp')).digest('hex'),
+  '21dfcd74ed25b0f090e0b4df9704b80c076008ceb812d468ea666ebbf2057c2c');
+assert.ok(readFileSync('public/assessment-visuals/ankle-mobility-standalone-stance.webp').length <
+  readFileSync('public/assessment-visuals/ankle-mobility-standalone-stance.png').length);
 try {
   const entry = join(temporary, 'entry.tsx');
   writeFileSync(entry, `
@@ -79,6 +83,7 @@ export function render(to) {
     assert.doesNotMatch(started, /id="none-of-above-label"/);
     assert.equal((started.match(/<form\b/g) ?? []).length, 1);
     assert.equal((started.match(/<img\b[^>]*src="\/assessment-visuals\/ankle-mobility-standalone-stance\.png"/g) ?? []).length, 1);
+    assert.match(started, /<picture\b[^>]*><source\b[^>]*srcSet="\/assessment-visuals\/ankle-mobility-standalone-stance\.webp"[^>]*type="image\/webp"[^>]*\/><img\b[^>]*src="\/assessment-visuals\/ankle-mobility-standalone-stance\.png"/);
     assert.match(started, /href="\/ankle-mobility#ankle-diagram"/);
     assert.match(started, /M1162 887 1300 816 M1602 887 1382 816/);
     assert.equal((started.match(/https:\/\/www.youtube.com\/watch\?v=-pwlbTaqawA/g) ?? []).length, 1);

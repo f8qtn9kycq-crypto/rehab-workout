@@ -73,6 +73,14 @@ export function AnkleMobilityLanding() {
   const navigate = useNavigate();
   const stage = hash === resultHash ? 'results' : hash === recordEntryHash ? 'measure' : hash === ANKLE_MOBILITY_CHECK_HASH || hash === '#ankle-method' ? 'prepare' : 'home';
   const tab = hash === '#ankle-why' || hash === '#ankle-references' ? 'why' : hash === '#ankle-next' ? 'next' : 'method';
+  // Only the Check navigation remembers the last visited Check step, in this
+  // mounted guide. Explicit anchors and browser history still define the stage.
+  const currentCheckDestination = isCheckHash(hash) || hash === '#ankle-method' || hash === '#ankle-diagram' ? hash : '#ankle-title';
+  const [lastCheckDestination, setLastCheckDestination] = useState(currentCheckDestination);
+  const checkTabDestination = tab === 'method' ? currentCheckDestination : lastCheckDestination;
+  useEffect(() => {
+    if (tab === 'method') setLastCheckDestination(currentCheckDestination);
+  }, [tab, currentCheckDestination]);
   const [editing, setEditing] = useState(false);
   const [started, setStarted] = useState(isCheckHash(hash));
   const [safety, setSafety] = useState(getSafetyStatus);
@@ -179,10 +187,10 @@ export function AnkleMobilityLanding() {
         onBlurCapture={(event) => setEditing(isEditingField(event.relatedTarget))}>
         <nav aria-label={t('ankleMobility.sectionNavigation')} className="ankle-guide-nav grid grid-cols-3 gap-1.5 rounded-2xl border border-calm-200 bg-white p-1.5 shadow-soft">
           {([
-            ['#ankle-title', 'method', 'ankle-panel-method', ClipboardCheck], ['#ankle-why', 'why', 'ankle-panel-why', BookOpen],
+            [checkTabDestination, 'method', 'ankle-panel-method', ClipboardCheck], ['#ankle-why', 'why', 'ankle-panel-why', BookOpen],
             ['#ankle-next', 'next', 'ankle-panel-next', ArrowRightCircle],
           ] as const).map(([destination, label, controls, Icon]) => (
-            <Link key={destination} to={destination} aria-controls={controls} aria-current={tab === label ? 'page' : undefined}
+            <Link key={label} to={destination} aria-controls={controls} aria-current={tab === label ? 'page' : undefined}
               className="focus-ring inline-flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-center text-xs font-semibold text-calm-700 aria-[current=page]:bg-calm-700 aria-[current=page]:text-white">
               <Icon size={19} aria-hidden="true" />{t(`ankleMobility.sections.${label}`)}
             </Link>

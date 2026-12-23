@@ -80,12 +80,12 @@ const assertDip=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'catalog-
    const after=await waitCount(o,++n);assertDip(after,[[9,'bodyweight','atomic retry',0]]);const d=after.drafts.find(d=>d.id===ids[0]);assert(d);
    assert.deepEqual([d.id,d.exercises[0].id,d.exercises[0].sets[0].id],ids);assert.equal(after.history.filter(h=>h.id===ids[0]).length,1);
    await record(p).locator('a[href*="/logs/new?draft="]').click();await p.waitForURL('**/logs/new?draft=*');assert.equal(new URL(p.url()).searchParams.get('draft'),ids[0]);
-   // Other supported exercises retain their scope, labels and existing collapsed behavior.
+   // Other supported exercises retain scope, labels, and entered details.
    for(const [id,label]of [['catalog-pull-up',lang==='en'?'Reps':'次數'],['catalog-shoulder-press',lang==='en'?'Reps':'次數'],['catalog-side-squat',lang==='en'?'Reps per side':'每側次數'],['neck-wall-posture',lang==='en'?'Hold time (seconds)':'停留時間（秒）']]){
     await ready(p,base+'/exercise/'+id+'#record');assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),label);
    }
-   await ready(p,base+'/exercise/catalog-pull-up#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'unchanged adjacent',weight:2});await collapse(p);
-   const adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,'catalog-pull-up');assert.deepEqual(values(adjacent),[[5,null,null,null]]);
+   await ready(p,base+'/exercise/catalog-pull-up#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'retained adjacent',weight:2});await collapse(p);
+   const adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,'catalog-pull-up');assert.deepEqual(values(adjacent),[[7,'bodyweight','retained adjacent',2]]);
    await ready(p,dip);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const button=await submit(p).boundingBox();assert(button&&button.height>=44);
    assert.deepEqual(await o.evaluate(()=>[localStorage.getItem('rehab.manualWorkouts.v1'),localStorage.getItem('rehab.manualWorkoutDrafts.v1')]),[null,null]);
    console.log(engine,width,lang,'PASS total reps, fallback, collapse, hidden invalid, atomic failure/retry IDs, adjacent controls; native badInput',badRejected,'sanitized',sanitizedEmpty);profiles++;

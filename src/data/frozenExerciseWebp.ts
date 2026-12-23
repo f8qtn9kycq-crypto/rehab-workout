@@ -1,5 +1,8 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp',
+  'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp',
+  'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp',
   'ankle-circles': '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp',
   'ankle-alphabet': '/exercise-visuals/detail/ankle-alphabet/breathing-style-v2.webp',
   'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/breathing-style-v2.webp',
@@ -17,4 +20,10 @@ export function getFrozenExerciseWebp(id: string): string | undefined {
   if (id === 'catalog-side-squat') return '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp';
   if (id === 'catalog-seated-row') return '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
+}
+
+// Scope reviewed ankle artwork to every existing movement-art consumer, while
+// preserving the canonical PNG and all unrelated frozen-art surface choices.
+export function getSharedFrozenExerciseWebp(id: string): string | undefined {
+  return ['ankle-circles', 'ankle-alphabet', 'ankle-calf-raise'].includes(id) ? getFrozenExerciseWebp(id) : undefined;
 }

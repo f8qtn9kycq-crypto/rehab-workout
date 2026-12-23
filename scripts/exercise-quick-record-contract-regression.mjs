@@ -50,7 +50,7 @@ try {
   const pullUpIdentity = { id: 'synthetic-pull-up', date, createdAt };
   const pullUp = rows => buildExerciseQuickDraft(pullUpIdentity, 'catalog-pull-up', '引體向上', rows);
   const before = store.get(key);
-  assert.equal(buildExerciseQuickDraft(pullUpIdentity, 'catalog-bench-press', '啞鈴胸推', [{ reps: 8 }]), null, 'other IDs cannot opt in');
+  assert.equal(buildExerciseQuickDraft(pullUpIdentity, 'catalog-rear-foot-elevated-split-squat', '後腳抬高蹲', [{ reps: 8 }]), null, 'other IDs cannot opt in');
   for (const rows of [[], [{ reps: 0 }], [{ reps: 1.2 }], [{ reps: 1001 }], [{ reps: 5, weightKg: -1 }]]) assert.equal(pullUp(rows), null);
   const pullUpDraft = pullUp([{ reps: 6, equipmentId: 'bodyweight', grip: ' overhand ' }, { reps: 4, weightKg: 2.5 }]);
   assert(pullUpDraft);
@@ -225,12 +225,12 @@ try {
   assert.equal(wallSlideExercise.sets[2].equipmentId, 'wall');
   assert.equal(wallSlideExercise.sets[2].grip, 'fixture grip');
   assert(wallSlideExercise.sets.every(row => !Object.hasOwn(row, 'holdSeconds') && !Object.hasOwn(row, 'durationSeconds')));
-  for (const [id,title] of [['catalog-lat-pulldown','滑輪下拉'],['catalog-leg-extension','機械膝伸']]) {
+  for (const [id,title,equipment] of [['catalog-lat-pulldown','滑輪下拉','machine'],['catalog-leg-extension','機械膝伸','machine'],['catalog-bench-press','啞鈴胸推','dumbbell'],['catalog-squat','負重深蹲','barbell'],['shoulder-neck-band-row-low','低位彈力帶划船','resistance_band'],['shoulder-neck-serratus-wall-push','牆面前鋸肌推牆','wall'],['hip-sit-to-stand','坐到站','chair'],['ankle-calf-raise','站姿小腿提踵','chair']]) {
     const identity = { id: `synthetic-${id}`, date, createdAt };
     const prepare = rows => buildExerciseQuickDraft(identity,id,title,rows);
     const before = store.get(key);
     for (const rows of [[],[{}],[{reps:0}],[{reps:1.2}],[{reps:1001}],[{reps:5,holdSeconds:1}],[{durationSeconds:10}],[{reps:5,durationSeconds:10}],[{reps:5,equipmentId:'unknown'}],...[-1,1000.1,NaN,Infinity].map(weightKg=>[{reps:5,weightKg}])]) assert.equal(prepare(rows),null);
-    const draft = prepare([{reps:6},{reps:5,weightKg:0},{reps:4,equipmentId:'machine',grip:' actual setup ',weightKg:12.5}]);
+    const draft = prepare([{reps:6},{reps:5,weightKg:0},{reps:4,equipmentId:equipment,grip:' actual setup ',weightKg:12.5}]);
     assert(draft);assert.equal(store.get(key),before);assert.equal(draft.exercises[0].doseMode,'reps');
     fail = key;assert.equal(await api.persistManualDraft(draft),'write-failed');assert.equal(store.get(key),before);
     assert(api.readManualDrafts().drafts.some(d=>d.id===identity.id));
@@ -239,14 +239,35 @@ try {
     assert.equal(saved.id,identity.id);assert.equal(e.exerciseId,id);assert.deepEqual(older,JSON.parse(before));
     assert.equal(Object.hasOwn(e,'repBasis'),false);assert.deepEqual(e.sets.map(set=>set.reps),[6,5,4]);
     assert.equal(Object.hasOwn(e.sets[0],'weightKg'),false);assert.equal(Object.hasOwn(e.sets[0],'equipmentId'),false);assert.equal(Object.hasOwn(e.sets[0],'grip'),false);
-    assert.equal(e.sets[1].weightKg,0);assert.equal(e.sets[2].weightKg,12.5);assert.equal(e.sets[2].equipmentId,'machine');assert.equal(e.sets[2].grip,'actual setup');
+    assert.equal(e.sets[1].weightKg,0);assert.equal(e.sets[2].weightKg,12.5);assert.equal(e.sets[2].equipmentId,equipment);assert.equal(e.sets[2].grip,'actual setup');
     assert(e.sets.every(set=>!Object.hasOwn(set,'holdSeconds')&&!Object.hasOwn(set,'durationSeconds')));
   }
+  const elapsedIdentity = { id: 'synthetic-elapsed', date, createdAt };
+  const elapsed = rows => buildExerciseQuickDraft(elapsedIdentity, 'shoulder-standing-arm-swings', '站姿擺臂', rows);
+  const beforeElapsed = store.get(key);
+  for (const rows of [[], [{}], [{ reps: 10 }], [{ holdSeconds: 30 }], [{ durationSeconds: 30, reps: 10 }],
+    [{ durationSeconds: 30, holdSeconds: 30 }], ...[-1,0,1.5,86401,NaN,Infinity].map(durationSeconds=>[{durationSeconds}]),
+    [{ durationSeconds: 30, equipmentId: 'bodyweight' }], [{ durationSeconds: 30, equipment: '' }],
+    [{ durationSeconds: 30, weightKg: 0 }], [{ durationSeconds: 30, grip: 'x' }]]) assert.equal(elapsed(rows),null);
+  const elapsedDraft = elapsed([{durationSeconds:1},{durationSeconds:47},{durationSeconds:86400}]);
+  assert(elapsedDraft);
+  assert.equal(store.get(key),beforeElapsed);
+  assert.equal(elapsedDraft.exercises[0].doseMode,'durationSeconds');
+  fail=key; assert.equal(await api.persistManualDraft(elapsedDraft),'write-failed'); assert.equal(store.get(key),beforeElapsed);
+  const elapsedRecovery=api.readManualDrafts().drafts.find(d=>d.id===elapsedIdentity.id);
+  assert.equal(elapsedRecovery.exercises[0].doseMode,'durationSeconds');
+  assert(elapsedRecovery.exercises[0].sets.every(s=>!Object.hasOwn(s,'reps')&&!Object.hasOwn(s,'holdSeconds')));
+  fail=undefined; assert.deepEqual(await Promise.all([api.persistManualDraft(elapsedDraft),api.persistManualDraft(elapsedDraft)]),['ok','ok']);
+  const [elapsedSaved,...olderElapsed]=JSON.parse(store.get(key));
+  assert.equal(elapsedSaved.id,elapsedIdentity.id); assert.deepEqual(olderElapsed,JSON.parse(beforeElapsed));
+  assert.deepEqual(elapsedSaved.exercises[0].sets.map(s=>s.durationSeconds),[1,47,86400]);
+  assert.equal(elapsedSaved.exercises[0].repBasis,undefined);
+  assert(elapsedSaved.exercises[0].sets.every(s=>!Object.hasOwn(s,'reps')&&!Object.hasOwn(s,'holdSeconds')&&!Object.hasOwn(s,'equipmentId')));
   const stableDrafts = store.get(api.MANUAL_DRAFT_KEY);
   store.set(key, '{unknown:broken');
   assert.equal(await api.persistManualDraft(pullUpDraft), 'corrupt');
   assert.equal(store.get(key), '{unknown:broken');
   assert.equal(store.get(api.MANUAL_DRAFT_KEY), stableDrafts);
   assert(calls.every(lockName => lockName === 'rehab.manualWorkout.write'));
-  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown and leg extension total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
+  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown, leg extension, bench press, squat, low band row serratus wall push, sit to stand and standing calf raise total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold and elapsed duration isolated, shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
 } finally { rmSync(temp, { recursive: true, force: true }); }

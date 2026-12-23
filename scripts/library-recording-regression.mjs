@@ -43,18 +43,32 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const shoulderPress = exercise.id === 'catalog-shoulder-press';
       const sideSquat = exercise.id === 'catalog-side-squat';
       const wallHold = exercise.id === 'neck-wall-posture';
+      const elapsed = exercise.id === 'shoulder-standing-arm-swings';
       const dip = exercise.id === 'catalog-dip';
       const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
       const loadedRepsEquipment = exercise.id === 'catalog-bench-press' ? 'dumbbell' : exercise.id === 'catalog-squat' ? 'barbell' : null;
       const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : ['hip-sit-to-stand','ankle-calf-raise'].includes(exercise.id) ? 'chair' : null;
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment) || Boolean(guidedRepsEquipment), 'only scoped exercises have same-page save');
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment) || Boolean(guidedRepsEquipment) || elapsed, 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
         assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'no reference reps prefilled');
         assert(recordMarkup.includes('/logs/new?exercise=catalog-dip&amp;equipment=bodyweight'), 'original fallback');
         assert(api.manual('?exercise=catalog-dip&equipment=bodyweight').includes('value="bodyweight" selected'));
+      }
+      if (elapsed) {
+        assert.equal(exercise.holdSeconds, 0);
+        assert.equal(exercise.reps, 10);
+        assert.equal(exercise.durationText, '30 到 60 秒');
+        assert(recordMarkup.includes(language === 'en' ? 'Duration per set (seconds)<input' : '每組持續時間（秒）<input'));
+        assert.match(recordMarkup, /input[^>]*min="1"[^>]*max="86400"[^>]*step="1"[^>]*value=""/);
+        assert(!recordMarkup.includes('<details'));
+        assert(!recordMarkup.includes('value="30"') && !recordMarkup.includes('value="60"') && !recordMarkup.includes('value="10"'));
+        assert(recordMarkup.includes('/logs/new?exercise=shoulder-standing-arm-swings&amp;equipment=bodyweight'));
+        const full = api.manual('?exercise=shoulder-standing-arm-swings&equipment=bodyweight');
+        assert(full.includes('value="durationSeconds"')); assert(full.includes('value="bodyweight" selected'));
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(full));
       }
       if (wallHold) {
         assert(recordMarkup.includes(language === 'en' ? 'Hold time (seconds)<input' : '停留時間（秒）<input'));
@@ -123,7 +137,7 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         assert(detail.includes('href="/session/shoulder-wall-slide"'), 'wall-slide keeps its existing guided Start');
       }
       if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
-      if (!wallHold) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
+      if (!wallHold && !elapsed) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
       assert.equal(detail.includes(`href="/session/${exercise.id}"`),!exercise.catalogOnly,'guided eligibility unchanged');
       assert(api.card(exercise).includes(`/exercise/${exercise.id}?mode=all#record`),'card keeps library context and points to setup');
     }

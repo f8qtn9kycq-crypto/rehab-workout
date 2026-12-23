@@ -242,11 +242,32 @@ try {
     assert.equal(e.sets[1].weightKg,0);assert.equal(e.sets[2].weightKg,12.5);assert.equal(e.sets[2].equipmentId,equipment);assert.equal(e.sets[2].grip,'actual setup');
     assert(e.sets.every(set=>!Object.hasOwn(set,'holdSeconds')&&!Object.hasOwn(set,'durationSeconds')));
   }
+  const elapsedIdentity = { id: 'synthetic-elapsed', date, createdAt };
+  const elapsed = rows => buildExerciseQuickDraft(elapsedIdentity, 'shoulder-standing-arm-swings', '站姿擺臂', rows);
+  const beforeElapsed = store.get(key);
+  for (const rows of [[], [{}], [{ reps: 10 }], [{ holdSeconds: 30 }], [{ durationSeconds: 30, reps: 10 }],
+    [{ durationSeconds: 30, holdSeconds: 30 }], ...[-1,0,1.5,86401,NaN,Infinity].map(durationSeconds=>[{durationSeconds}]),
+    [{ durationSeconds: 30, equipmentId: 'bodyweight' }], [{ durationSeconds: 30, equipment: '' }],
+    [{ durationSeconds: 30, weightKg: 0 }], [{ durationSeconds: 30, grip: 'x' }]]) assert.equal(elapsed(rows),null);
+  const elapsedDraft = elapsed([{durationSeconds:1},{durationSeconds:47},{durationSeconds:86400}]);
+  assert(elapsedDraft);
+  assert.equal(store.get(key),beforeElapsed);
+  assert.equal(elapsedDraft.exercises[0].doseMode,'durationSeconds');
+  fail=key; assert.equal(await api.persistManualDraft(elapsedDraft),'write-failed'); assert.equal(store.get(key),beforeElapsed);
+  const elapsedRecovery=api.readManualDrafts().drafts.find(d=>d.id===elapsedIdentity.id);
+  assert.equal(elapsedRecovery.exercises[0].doseMode,'durationSeconds');
+  assert(elapsedRecovery.exercises[0].sets.every(s=>!Object.hasOwn(s,'reps')&&!Object.hasOwn(s,'holdSeconds')));
+  fail=undefined; assert.deepEqual(await Promise.all([api.persistManualDraft(elapsedDraft),api.persistManualDraft(elapsedDraft)]),['ok','ok']);
+  const [elapsedSaved,...olderElapsed]=JSON.parse(store.get(key));
+  assert.equal(elapsedSaved.id,elapsedIdentity.id); assert.deepEqual(olderElapsed,JSON.parse(beforeElapsed));
+  assert.deepEqual(elapsedSaved.exercises[0].sets.map(s=>s.durationSeconds),[1,47,86400]);
+  assert.equal(elapsedSaved.exercises[0].repBasis,undefined);
+  assert(elapsedSaved.exercises[0].sets.every(s=>!Object.hasOwn(s,'reps')&&!Object.hasOwn(s,'holdSeconds')&&!Object.hasOwn(s,'equipmentId')));
   const stableDrafts = store.get(api.MANUAL_DRAFT_KEY);
   store.set(key, '{unknown:broken');
   assert.equal(await api.persistManualDraft(pullUpDraft), 'corrupt');
   assert.equal(store.get(key), '{unknown:broken');
   assert.equal(store.get(api.MANUAL_DRAFT_KEY), stableDrafts);
   assert(calls.every(lockName => lockName === 'rehab.manualWorkout.write'));
-  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown, leg extension, bench press, squat, low band row serratus wall push, sit to stand and standing calf raise total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
+  console.log('Quick record contract passed: pull-up, shoulder press, dip, seated row, wall slide, lat pulldown, leg extension, bench press, squat, low band row serratus wall push, sit to stand and standing calf raise total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold and elapsed duration isolated, shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
 } finally { rmSync(temp, { recursive: true, force: true }); }

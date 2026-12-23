@@ -2,15 +2,15 @@ import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { draftExercise, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
 import { validManualWorkout, type ManualSet } from '../services/manualWorkoutStorage';
 
-export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press' | 'neck-wall-posture' | 'catalog-dip' | 'catalog-seated-row' | 'shoulder-wall-slide' | 'catalog-lat-pulldown' | 'catalog-leg-extension' | 'catalog-bench-press' | 'catalog-squat' | 'shoulder-neck-band-row-low' | 'shoulder-neck-serratus-wall-push' | 'hip-sit-to-stand' | 'ankle-calf-raise';
+export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press' | 'neck-wall-posture' | 'catalog-dip' | 'catalog-seated-row' | 'shoulder-wall-slide' | 'catalog-lat-pulldown' | 'catalog-leg-extension' | 'catalog-bench-press' | 'catalog-squat' | 'shoulder-neck-band-row-low' | 'shoulder-neck-serratus-wall-push' | 'hip-sit-to-stand' | 'ankle-calf-raise' | 'shoulder-standing-arm-swings';
 export function isExerciseQuickRecordId(id: string): id is ExerciseQuickRecordId {
-  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press' || id === 'neck-wall-posture' || id === 'catalog-dip' || id === 'catalog-seated-row' || id === 'shoulder-wall-slide' || id === 'catalog-lat-pulldown' || id === 'catalog-leg-extension' || id === 'catalog-bench-press' || id === 'catalog-squat' || id === 'shoulder-neck-band-row-low' || id === 'shoulder-neck-serratus-wall-push' || id === 'hip-sit-to-stand' || id === 'ankle-calf-raise';
+  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press' || id === 'neck-wall-posture' || id === 'catalog-dip' || id === 'catalog-seated-row' || id === 'shoulder-wall-slide' || id === 'catalog-lat-pulldown' || id === 'catalog-leg-extension' || id === 'catalog-bench-press' || id === 'catalog-squat' || id === 'shoulder-neck-band-row-low' || id === 'shoulder-neck-serratus-wall-push' || id === 'hip-sit-to-stand' || id === 'ankle-calf-raise' || id === 'shoulder-standing-arm-swings';
 }
 
 interface ExerciseQuickSet {
   reps?: number;
   holdSeconds?: number;
-  durationSeconds?: never;
+  durationSeconds?: number;
   equipmentId?: string;
   equipment?: string;
   grip?: string;
@@ -27,6 +27,12 @@ export function buildExerciseQuickDraft(
   if (!isExerciseQuickRecordId(exerciseId)) return null;
   const sets: ManualSet[] = [];
   for (const { reps, holdSeconds, durationSeconds, equipmentId, equipment, grip, weightKg } of rows) {
+    if (exerciseId === 'shoulder-standing-arm-swings') {
+      if (durationSeconds === undefined || reps !== undefined || holdSeconds !== undefined ||
+        equipmentId !== undefined || equipment !== undefined || grip !== undefined || weightKg !== undefined) return null;
+      sets.push({ durationSeconds });
+      continue;
+    }
     if (durationSeconds !== undefined) return null;
     if (exerciseId === 'neck-wall-posture') {
       if (holdSeconds === undefined || reps !== undefined || equipmentId !== undefined ||

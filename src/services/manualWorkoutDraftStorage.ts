@@ -1,3 +1,4 @@
+import { getManualRuntimeSnapshot, guardLegacyManualWrite, notifyManualRuntimeChanged } from './manualWorkoutRuntime';
 import { localDate } from './activityStorage';
 import { safeSetItem } from './localStorageService';
 import { manualWorkoutId, snapshotSetEquipment, readManualWorkouts, validManualInstanceId, validManualWorkout, type ManualExercise, type ManualSet, type ManualWorkout, type ManualWorkoutSaveResult, MANUAL_WORKOUT_KEY } from './manualWorkoutStorage';
@@ -36,6 +37,9 @@ function validCompletedExercise(exercise: ManualExercise): boolean {
     && (!exercise.exerciseId?.startsWith('custom-') || exercise.recordOnly === true);
 }
 export function readManualDrafts(): { drafts: ManualWorkoutDraft[]; error: boolean } {
+  const runtime = getManualRuntimeSnapshot();
+  if (runtime?.mode === 'authoritative') return { drafts: runtime.drafts, error: false };
+  if (runtime?.mode === 'unavailable' || runtime?.mode === 'loading') return { drafts: [], error: true };
   try {
     const raw = window.localStorage.getItem(MANUAL_DRAFT_KEY);
     if (raw === null) return { drafts: [], error: false };
@@ -75,7 +79,17 @@ function persistUnlocked(draft: ManualWorkoutDraft): ManualWorkoutSaveResult | '
 }
 
 /** Serialize the complete two-key update across tabs. IndexedDB is the Safari fallback. */
-export async function persistManualDraft(draft: ManualWorkoutDraft): Promise<ManualWorkoutSaveResult | 'conflict'> {
+export async function persistManualDraft(draft: ManualWorkoutDraft, epoch?: string): Promise<ManualWorkoutSaveResult | 'conflict'> {
+  const runtime = getManualRuntimeSnapshot();
+  // The rollback reader can display authoritative records but must never use the obsolete writer.
+  if (runtime && runtime.mode !== 'legacy') return runtime.mode === 'authoritative' ? 'conflict' : 'write-failed';
+  if (runtime) {
+    const guarded = () => guardLegacyManualWrite(epoch, () => persistUnlocked(draft));
+    const result = typeof navigator !== 'undefined' && navigator.locks
+      ? await navigator.locks.request('rehab.manualWorkout.write', guarded) : await guarded();
+    notifyManualRuntimeChanged();
+    return result;
+  }
   if (typeof navigator !== 'undefined' && navigator.locks) {
     return navigator.locks.request('rehab.manualWorkout.write', () => persistUnlocked(draft));
   }

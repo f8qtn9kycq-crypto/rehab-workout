@@ -194,7 +194,7 @@ assertOtherKeys();
 assert.ok(getAppStorageKeys().includes(s.SORENESS_KEY));
 assert.ok(getAppStorageKeys().includes(s.SORENESS_V2_KEY));
 const cleared = await clearRehabLocalData();
-assert.deepEqual(cleared.failedKeys, ['rehab.functionalTests.v1'], 'fixture lacks IndexedDB; all unrelated keys still clear');
+assert.deepEqual(cleared.failedKeys, ['rehab.functionalTests.v1', 'rehab.manualWorkouts.v1', 'rehab.manualWorkoutDrafts.v1'], 'fixture lacks IndexedDB; all unrelated keys still clear');
 assert.equal(data.has(s.SORENESS_KEY), false);
 assert.equal(data.has(s.SORENESS_V2_KEY), false);
 assert.equal(data.get('other-app'), 'leave-me');
@@ -212,7 +212,7 @@ try {
   data.set('rehab.functionalTests.v1', legacyAnkleRaw);
   const restricted = await clearRehabLocalData();
   assert.equal(accessAttempted, true);
-  assert.deepEqual(restricted.failedKeys, ['rehab.functionalTests.v1']);
+  assert.deepEqual(restricted.failedKeys, ['rehab.functionalTests.v1', 'rehab.manualWorkouts.v1', 'rehab.manualWorkoutDrafts.v1']);
   assert.equal(data.get('rehab.functionalTests.v1'), legacyAnkleRaw);
   assert.equal(data.has(s.SORENESS_KEY), false);
   assert.equal(data.has(s.SORENESS_V2_KEY), false);

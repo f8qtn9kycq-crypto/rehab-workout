@@ -1,3 +1,5 @@
+import { notifyManualRuntimeChanged, refreshManualRuntime } from './manualWorkoutRuntime';
+import { clearManualWorkoutData, MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY } from './manualWorkoutPersistence';
 import { clearFunctionalTestData, FUNCTIONAL_TEST_KEY } from './functionalTestPersistence';
 
 const APP_STORAGE_KEYS = [
@@ -7,8 +9,8 @@ const APP_STORAGE_KEYS = [
   'rehab.favoriteExercises.v1',
   'rehab.trainingGoals.v1',
   'rehab.customExercises.v1',
-  'rehab.manualWorkouts.v1',
-  'rehab.manualWorkoutDrafts.v1',
+  MANUAL_HISTORY_KEY,
+  MANUAL_DRAFTS_KEY,
   'rehab.activities.v1',
   'rehab.weeklyActivityPlan.v1',
   'rehab.trainingLogs.v1',
@@ -73,7 +75,7 @@ export function safeReadJson<T>(key: string, fallback: T): T {
 }
 
 export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
-  const result = getAppStorageKeys().filter(key => key !== FUNCTIONAL_TEST_KEY).reduce<ClearLocalDataResult>(
+  const result = getAppStorageKeys().filter(key => key !== FUNCTIONAL_TEST_KEY && key !== MANUAL_HISTORY_KEY && key !== MANUAL_DRAFTS_KEY).reduce<ClearLocalDataResult>(
     (result, key) => {
       if (safeRemoveItem(key)) {
         result.clearedKeys.push(key);
@@ -85,9 +87,14 @@ export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
     },
     { clearedKeys: [], failedKeys: [] },
   );
-  try {
-    if (await clearFunctionalTestData()) result.clearedKeys.push(FUNCTIONAL_TEST_KEY);
-    else result.failedKeys.push(FUNCTIONAL_TEST_KEY);
-  } catch { result.failedKeys.push(FUNCTIONAL_TEST_KEY); }
+  const [ankle, manual] = await Promise.all([
+    clearFunctionalTestData().catch(() => false),
+    clearManualWorkoutData().catch(() => ({ history: false, drafts: false })),
+  ]);
+  (ankle ? result.clearedKeys : result.failedKeys).push(FUNCTIONAL_TEST_KEY);
+  (manual.history ? result.clearedKeys : result.failedKeys).push(MANUAL_HISTORY_KEY);
+  (manual.drafts ? result.clearedKeys : result.failedKeys).push(MANUAL_DRAFTS_KEY);
+  await refreshManualRuntime();
+  notifyManualRuntimeChanged();
   return result;
 }

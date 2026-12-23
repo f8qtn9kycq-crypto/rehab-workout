@@ -976,7 +976,6 @@ export default {
     wallVideoWatchSource: 'Watch the original on YouTube',
     wallSquatPrimaryVideo: 'Main demo (deeper squat)',
     wallSquatShallowVideo: 'Lower intensity: shallow wall squat',
-    wallSquatShallowVideoOpen: 'Watch demo',
     wallSquatStep1: 'Stand with your back against the wall, feet slightly forward of the wall, hip- or shoulder-width apart, toes facing forward.',
     wallSquatStep2: 'Keep knees tracking toward toes and weight toward the heels.',
     wallSquatStep3: 'Slide down slowly to a comfortable, controlled, pain-free depth; 90 degrees is not required.',

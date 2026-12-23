@@ -60,7 +60,10 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         assert.equal((steps.match(/<li\b/g)||[]).length,4);
         assert(adjustments.includes('data-wall-squat-alternate-video="true"') && adjustments.includes('data-wall-squat-shallow-steps="true"'));
         assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1);
-        assert(adjustments.includes('Rehab My Patient') && adjustments.includes('vSrxia0hZiY') && adjustments.includes('0:00–0:42'));
+        assert(adjustments.includes('Rehab My Patient') && adjustments.includes('https://www.youtube.com/watch?v=vSrxia0hZiY'));
+        assert(!adjustments.includes('0:00–0:42') && !adjustments.includes('vSrxia0hZiY&amp;t=0s'), 'no redundant start-at-zero timestamp label or link');
+        const alternateDisclosure=adjustments.match(/<details[^>]*data-wall-video-help[^>]*>/);
+        assert(alternateDisclosure && !/\bopen(?:=|\s|>)/.test(alternateDisclosure[0]), 'alternate recovery collapsed by default');
         const shallow=adjustments.split('data-wall-squat-shallow-steps="true"')[1].split('</ol>')[0];
         assert.equal((shallow.match(/<li\b/g)||[]).length,4);
         if(language==='zh-TW') for(const original of exercise.steps) assert(shallow.includes(original));

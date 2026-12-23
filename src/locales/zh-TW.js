@@ -976,7 +976,6 @@ export default {
     wallVideoWatchSource: '到 YouTube 觀看原影片',
     wallSquatPrimaryVideo: '主要示範（較深蹲姿）',
     wallSquatShallowVideo: '調整強度：較淺半蹲',
-    wallSquatShallowVideoOpen: '觀看示範',
     wallSquatStep1: '背靠牆站立，雙腳離牆一小步，與髖或肩同寬，腳尖朝前。',
     wallSquatStep2: '膝蓋朝腳尖方向，重心放在腳跟。',
     wallSquatStep3: '沿牆慢慢下蹲至舒適、可控制且無痛的深度，不必蹲到 90 度。',

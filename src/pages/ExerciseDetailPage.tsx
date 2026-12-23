@@ -254,8 +254,7 @@ export default function ExerciseDetailPage() {
                   <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
                 ))}
               </ol>
-              <YouTubeEmbed title={`${wallSquatShallowVideo.label[language]} · ${wallSquatShallowVideo.credit}`} url={wallSquatShallowVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
-              <a href="https://www.youtube.com/watch?v=vSrxia0hZiY&t=0s" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">{wallSquatShallowVideo.credit} · {t('detail.wallSquatShallowVideoOpen')} 0:00–0:42 {t('detail.supplementalVideoNewTab')}</a>
+              <WallExerciseVideo title={`${wallSquatShallowVideo.label[language]} · ${wallSquatShallowVideo.credit}`} url={wallSquatShallowVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
             </div>
           )}
         </div>

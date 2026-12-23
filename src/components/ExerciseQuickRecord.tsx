@@ -31,11 +31,13 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   const readOnly = runtime !== undefined && (runtime.mode !== 'authoritative' || runtime.lateLegacy);
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
+  // The brief prescribed pause is cadence only; quick entry measures actual reps, never seconds.
+  const cadenceRepsOnly = exerciseId === 'knee-calf-raise' || exerciseId === 'ankle-seated-soleus-raise';
   const retainEnteredDetails = perSide || exerciseId === 'catalog-dip' || exerciseId === 'catalog-seated-row'
     || exerciseId === 'catalog-pull-up' || exerciseId === 'catalog-shoulder-press' || exerciseId === 'shoulder-wall-slide'
     || exerciseId === 'catalog-lat-pulldown' || exerciseId === 'catalog-leg-extension' || exerciseId === 'catalog-bench-press' || exerciseId === 'catalog-squat'
     || exerciseId === 'shoulder-neck-band-row-low' || exerciseId === 'shoulder-neck-serratus-wall-push'
-    || exerciseId === 'hip-sit-to-stand' || exerciseId === 'ankle-calf-raise';
+    || exerciseId === 'hip-sit-to-stand' || exerciseId === 'ankle-calf-raise' || cadenceRepsOnly;
   const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
   const isElapsed = exerciseId === 'shoulder-standing-arm-swings';
@@ -66,6 +68,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
       <h2 id={headingId} className="text-xl font-bold text-ink">{copy('title')}</h2>
       <p className="text-sm text-slate-600">{perSide ? copy('sideSquatHint') : copy('hint', { exercise: title })}</p>
       {isElapsed && <p className="text-sm text-slate-600">{copy('elapsedHint')}</p>}
+      {cadenceRepsOnly && <p className="text-sm text-slate-600">{copy('cadenceRepsHint')}</p>}
       {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' && runtime.lateLegacy ? 'manualPersistence.lateLegacy' : 'manualWorkout.storageError')}</p>}
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault();

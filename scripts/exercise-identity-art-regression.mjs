@@ -36,12 +36,15 @@ try {
   assert.equal(createHash('sha256').update(readFileSync('public' + benchAlternateSrc)).digest('hex'), '58f6c03f03a6c98fff0d22ea8c2b8338d5da2447d82d39f94152859305307ba3', 'optional bench angle remains the pixel-equivalent reviewed source');
   assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
   const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
+  const approvedNeckArt = {"neck-heat-relax":"/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp","neck-wall-posture":"/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp"};
+  assert.equal(createHash('sha256').update(readFileSync('public' + approvedNeckArt['neck-heat-relax'])).digest('hex'), '50c0bb56027b0e8c3e873b884feaffb308240f1fd8d07f441094e170bf900220');
+  assert.equal(createHash('sha256').update(readFileSync('public' + approvedNeckArt['neck-wall-posture'])).digest('hex'), '2fc3778ca7ee64e4737685f546ac7f7d8e4076961e62e436561f91a0e7fbe129');
   const reviewedPhaseSrc = '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp';
   assert.equal(createHash('sha256').update(readFileSync('public' + reviewedPhaseSrc)).digest('hex'), 'b28e02bee4bf8b8a63075747b4555c9d9b524d8f911f0a6d1b194769a4ac9fdc', 'human-reviewed reusable phase art');
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp')).digest('hex'), '1c3a3cc82df90dcc44b7ceeb20ebc6e9fdeb7d0a18dd70f273fe61315c7519c2', 'wall squat adjustment remains the exact shallow option');
   const reviewedCalfSrc = '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp';
   assert.equal(createHash('sha256').update(readFileSync('public' + reviewedCalfSrc)).digest('hex'), '9cbcf4a1744259a33df9a971c2bd3ebccf2d03ce3cf6b5145892bb46f12700dd', 'human-reviewed reusable phase art');
-  const frozenDisplaySrc = id => id === 'knee-wall-squat' ? reviewedPhaseSrc : id === 'knee-calf-raise' ? reviewedCalfSrc : id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  const frozenDisplaySrc = id => Object.hasOwn(approvedNeckArt, id) ? approvedNeckArt[id] : id === 'knee-wall-squat' ? reviewedPhaseSrc : id === 'knee-calf-raise' ? reviewedCalfSrc : id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
   assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
@@ -204,7 +207,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const browse = app.renderLibraryCard(exercise);
       const images = [...browse.matchAll(/<img[^>]*src="([^"]+)"/g)].map(item => item[1]);
       const losslessBridge = ['shoulder-flexion', 'hip-abduction', 'shoulder-external-rotation-band', 'shoulder-standing-arm-swings', 'shoulder-internal-rotation-band', 'knee-straight-leg-raise', 'knee-hamstring-curl', 'hip-flexion-seated', 'glute-bridge', 'ankle-single-leg-stand', 'ankle-calf-raise', 'ankle-single-leg-reach', 'upper-trap-stretch', 'neck-rotation-stretch', 'shoulder-wall-slide', 'shoulder-neck-band-row-low', 'catalog-rear-foot-elevated-split-squat', 'catalog-worlds-greatest-stretch'].includes(exercise.id) ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
-      const captionedWebp = Object.hasOwn(captionLabels, exercise.id)
+      const captionedWebp = Object.hasOwn(captionLabels, exercise.id) && !Object.hasOwn(approvedNeckArt, exercise.id)
         ? '/exercise-visuals/detail/' + exercise.id + '/legacy.webp' : null;
       const approvedFrames = exercise.id === 'hip-sit-to-stand'
         ? ['sit.webp', 'stand.webp'].map(name => '/exercise-visuals/detail/hip-sit-to-stand/' + name)
@@ -233,10 +236,10 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
           assert(!markup.includes(benchAlternateSrc), surface + ': oblique view cannot request before opt-in');
         }
       }
-      const frozen = ['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id) ? [exercise.id] : exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
+      const frozen = Object.hasOwn(approvedNeckArt, exercise.id) ? [exercise.id] : ['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id) ? [exercise.id] : exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');
-        if (['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id)) assert(!exercise.catalogOnly, 'approved art must not switch the existing guided exercise to catalog-only');
+        if (Object.hasOwn(approvedNeckArt, exercise.id) || ['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id)) assert(!exercise.catalogOnly, 'approved art must not switch the existing guided exercise to catalog-only');
         else assert(exercise.catalogOnly, 'pilot remains a reference/recording exercise');
         for (const [html, surface] of [[browse, 'catalog'], [detail, 'detail']]) {
           assert.equal((html.match(/<picture /g) ?? []).length, 1);
@@ -260,7 +263,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(browse.includes('data-caption-webp="catalog"'), captionedWebp !== null);
       assert.equal(detail.includes('data-caption-webp="detail"'), captionedWebp !== null);
       assert(!card.includes('data-caption-webp'), 'other card routes never opt into captioned WebP');
-      if (captionedWebp) {
+      if (captionedWebp || (Object.hasOwn(approvedNeckArt, exercise.id) && Object.hasOwn(captionLabels, exercise.id))) {
         const labels = captionLabels[exercise.id][language];
         for (const markup of [card, browse, detail]) {
           let previous = -1;

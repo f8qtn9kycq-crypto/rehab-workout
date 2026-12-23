@@ -80,7 +80,7 @@ export interface Exercise {
   youtubeEmbedUrl: string;
   youtubeSearchUrl: string;
   alternateVideos?: { url: string; credit: string }[];
-  /** External source links, not alternate App demonstrations. */
+  /** Attributed references; explicit approved detail-only placements may use players. */
   supplementalVideoSources?: {
     url: string;
     credit: string;

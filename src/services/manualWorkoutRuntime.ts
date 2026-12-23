@@ -4,7 +4,7 @@ import type { ManualWorkoutDraft } from './manualWorkoutDraftStorage';
 
 export type ManualRuntimeSnapshot =
   | { mode: 'legacy'; epoch: string }
-  | { mode: 'authoritative'; epoch: string; history: ManualWorkout[]; drafts: ManualWorkoutDraft[]; lateLegacy: boolean }
+  | { mode: 'authoritative'; epoch: string; history: ManualWorkout[]; drafts: ManualWorkoutDraft[]; lateLegacy: boolean; recoveryDraftIds?: string[] }
   | { mode: 'unavailable' | 'loading'; epoch: '' };
 let snapshot: ManualRuntimeSnapshot | undefined;
 const listeners = new Set<() => void>();

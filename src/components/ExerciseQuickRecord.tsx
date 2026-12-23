@@ -28,7 +28,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
 }) {
   const { t } = useI18n();
   const runtime = useManualRuntime();
-  const readOnly = runtime !== undefined && runtime.mode !== 'legacy';
+  const readOnly = runtime !== undefined && (runtime.mode !== 'authoritative' || runtime.lateLegacy);
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
   const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
@@ -59,7 +59,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
     <section id="record" aria-labelledby={headingId} className="card scroll-mt-60 space-y-3 p-4">
       <h2 id={headingId} className="text-xl font-bold text-ink">{copy('title')}</h2>
       <p className="text-sm text-slate-600">{perSide ? copy('sideSquatHint') : copy('hint', { exercise: title })}</p>
-      {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' ? 'manualPersistence.readOnly' : 'manualWorkout.storageError')}</p>}
+      {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' && runtime.lateLegacy ? 'manualPersistence.lateLegacy' : 'manualWorkout.storageError')}</p>}
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault();
         if (pending.current || saved || readOnly) return;
@@ -87,7 +87,13 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
             grip: row.grip || undefined, weightKg: row.weight ? Number(row.weight) : undefined };
         }));
         if (!draft) { setError(invalid); setAdvanced(true); return; }
-        if (previous) draft.revision = previous.revision;
+        if (previous) {
+          draft.revision = previous.revision;
+          // A retry must preserve nested IDs as well as the workout ID.
+          const priorExercise = previous.exercises[0];
+          draft.exercises[0].id = priorExercise.id;
+          draft.exercises[0].sets.forEach((set, i) => { if (priorExercise.sets[i]) set.id = priorExercise.sets[i].id; });
+        }
         draftRef.current = draft;
         pending.current = true;
         setSaving(true);

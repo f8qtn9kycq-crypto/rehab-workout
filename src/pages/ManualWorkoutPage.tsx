@@ -49,7 +49,7 @@ export default function ManualWorkoutPage() {
 function ReadyManualWorkoutPage() {
   const { t, language } = useI18n();
   const runtime = useManualRuntime();
-  const readOnly = runtime !== undefined && runtime.mode !== 'legacy';
+  const readOnly = runtime !== undefined && (runtime.mode !== 'authoritative' || runtime.lateLegacy);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [draftState] = useState(readManualDrafts);
@@ -202,7 +202,7 @@ function ReadyManualWorkoutPage() {
     {!resumed && !source && draftState.drafts.filter(d => d.date === localDate()).map(d => <Link key={d.id} className="focus-ring block min-h-11 font-bold text-calm-800 underline" to={`/logs/new?draft=${encodeURIComponent(d.id)}`} reloadDocument>{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
     {(draftState.error || missingResume) && <p role="alert">{t('manualWorkout.storageError')}</p>}
     <p role="status" className={saveStatus ? undefined : 'invisible'}>{t('manualWorkout.draftSaved')}</p>
-    {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' ? 'manualPersistence.readOnly' : 'manualWorkout.storageError')}</p>}
+    {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' && runtime.lateLegacy ? 'manualPersistence.lateLegacy' : 'manualWorkout.storageError')}</p>}
     <form inert={readOnly} onBlur={() => persist()} onSubmit={save} className="space-y-5">
       <label className="block font-bold">{t('manualWorkout.date')}<input className={control} type="date" required max={localDate()} value={date} onChange={event => setDate(event.target.value)} /></label>
       {exercises.map((exercise, index) => {

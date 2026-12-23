@@ -181,7 +181,7 @@ export default function LogsPage() {
         </Link>
       </div>
 
-      {manualRuntime?.mode === 'authoritative' && <p role="status">{t('manualPersistence.readOnly')}</p>}
+      {manualRuntime?.mode === 'authoritative' && Boolean(manualRuntime.recoveryDraftIds?.length) && <p role="alert">{t('manualPersistence.recovery')}</p>}
       {manualRuntime?.mode === 'authoritative' && manualRuntime.lateLegacy && <p role="alert">{t('manualPersistence.lateLegacy')}</p>}
       {(draftState.error || readManualWorkouts().error) && <p role="alert">{t('manualWorkout.storageError')}</p>}
       {draftState.drafts.map(d => <Link key={d.id} to={`/logs/new?draft=${encodeURIComponent(d.id)}`} className="focus-ring block min-h-11 font-bold text-calm-800 underline">{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}

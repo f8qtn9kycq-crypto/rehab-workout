@@ -16,4 +16,18 @@ The old-build mode verifies false-clear of a seeded hypothetical future state (n
 ## Reader compatibility stage
 A subsequent build enables the conditional reader without enabling the authoritative writer. No-authority/legacy mode retains the current read/write behavior, with a DB-state+generation guard inside each legacy save. Activated authoritative envelopes are validated with the existing validators and displayed consistently from an async snapshot. Both quick and full-form saves are refused in reader-only mode; other app functions remain available. The already-loaded reader-compatible legacy form cannot write after authoritative activation or reset because the same transaction checks current mode/epoch. It remains read-only until the writer build is restored. On unavailable store, manual saves fail closed; loading is scoped to manual UI rather than blocking app startup.
 
+## Writer stage
+The writer build uses the same native transaction for first valid legacy import and all draft/history updates. Two legacy keys are retained byte-for-byte; malformed or divergent sources are preserved and writes refuse rather than silently overwrite. Completed but missing/different historical projections remain visible as related drafts for deliberate recovery, not automatic reconstruction. The transaction checks reset epoch, revision and unchanged legacy pair; only a committed transaction advances the caller revision and reports success. A same-ID identical retry is idempotent; quick retries preserve nested IDs.
+
+The reader-compatible release must precede writer activation. Already-running pre-reader releases are outside the enforceable generation/transaction boundary: close/reload them, treat raw changes after activation as conflict, and never restore pre-reader builds. No promise of old-version write interoperability. Existing soreness-only transfer is not a manual record backup; no export scope change. Unavailable/corrupt storage retains bytes; no automatic reset.
+
+Writer UI/browser tests:
+```sh
+npm run build && npm test
+PW_PACKAGE=/absolute/path/to/playwright node scripts/manual-atomic-browser-qa.cjs
+READER_DIST=/absolute/path/to/compatible/reader/dist PW_PACKAGE=/absolute/path/to/playwright node scripts/manual-writer-rollback-browser-qa.cjs
+```
+The second command exercises actual writer save, compatible reader-only rollback, forward restore, reader explicit clear and restored writer re-save on one disposable browser origin. The reader-only QA above belongs to the staged reader build; do not expect the active writer to stay in legacy mode.
 A reset generation is pending until both raw keys are deleted and an exact-generation finalization commits. While pending, a legacy reader/old-compatible writer refuses changes and the future writer must refuse activation; otherwise a partial pre-activation legacy clear could be mistaken for valid migration input. Authoritative clear remains authoritative even while pending.
+
+Optional native obsolete-tab check: set `PRE_FLOOR_DIST` to a verified pre-reader static build when running the writer rollback script. It opens that build before activation, then performs an actual old quick save after activation. The old page can acknowledge its legacy-only save because its already-loaded code has no transaction guard. The current writer detects the changed raw pair, refuses new edits, and retains both authoritative state and the updated legacy bytes. Reconciliation is a deliberate recovery task; closing/reloading old tabs prevents further obsolete writes but cannot silently merge divergent records. No automatic deletion or migration is attempted on divergence.

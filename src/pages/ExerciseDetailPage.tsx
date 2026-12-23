@@ -5,7 +5,7 @@ import ExerciseQuickRecord from '../components/ExerciseQuickRecord';
 import { isExerciseQuickRecordId } from '../utils/exerciseQuickRecording';
 import { libraryRecordingUrl } from '../utils/libraryRecording';
 import { ChevronDown, Clock, MapPin } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
@@ -28,6 +28,7 @@ export default function ExerciseDetailPage() {
   const location = useLocation();
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
+  const [wallSquatShallowFailed, setWallSquatShallowFailed] = useState(false);
   const origin = new URLSearchParams(location.search).get('from');
   const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
   const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
@@ -48,6 +49,7 @@ export default function ExerciseDetailPage() {
   const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const captionedWebp = getCaptionedExerciseWebp(exercise.id);
   const frozenWebp = getFrozenExerciseWebp(exercise.id);
+  const showWallSquatOptions = exercise.id === 'knee-wall-squat' && Boolean(frozenWebp);
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
@@ -143,6 +145,7 @@ export default function ExerciseDetailPage() {
                     : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
+        {showWallSquatOptions && <p className="text-sm text-slate-700">{t('detail.wallSquatIllustrationCue')}</p>}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
         <div className="space-y-2">
           <ExercisePurposeBadges exerciseId={exercise.id}>
@@ -212,6 +215,19 @@ export default function ExerciseDetailPage() {
           <ul className="mt-2 space-y-1 text-slate-700">
             {regressions.map((regression) => <li key={regression}>- {regression}</li>)}
           </ul>
+          {showWallSquatOptions && !wallSquatShallowFailed && (
+            <figure className="mx-auto mt-3 w-full max-w-sm">
+              <img
+                src="/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp"
+                alt={t('detail.wallSquatShallowArtAlt')}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full rounded-lg"
+                onError={() => setWallSquatShallowFailed(true)}
+              />
+              <figcaption className="mt-1 text-sm text-slate-700">{t('detail.wallSquatShallowArtCaption')}</figcaption>
+            </figure>
+          )}
         </div>
         {progressions.length > 0 ? (
           <div>

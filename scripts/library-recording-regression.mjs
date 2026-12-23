@@ -70,7 +70,7 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
           assert(overview.includes(language==='en'?'Main demo (deeper squat)':'主要示範（較深蹲姿）'));
           assert(adjustments.includes('data-wall-squat-alternate-video="true"'));
           assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1,'one low-intensity demo separate from overview');
-          assert(adjustments.includes(language==='en'?'Lower-intensity video (original demo)':'低強度版本影片（原示範）'));
+          assert(adjustments.includes(language==='en'?'Original video (lower-intensity reference)':'原影片（低強度參考）'));
           assert(adjustments.includes('href="https://www.youtube.com/watch?v=j9BIE5Pfpzw" target="_blank" rel="noopener noreferrer"'));
           assert(!overview.includes('j9BIE5Pfpzw'));
         } else {

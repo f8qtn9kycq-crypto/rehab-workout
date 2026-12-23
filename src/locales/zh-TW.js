@@ -973,7 +973,7 @@ export default {
     safetyCautions: '安全提醒',
     stopRules: '停止規則',
     wallSquatPrimaryVideo: '主要示範（較深蹲姿）',
-    wallSquatShallowVideo: '低強度版本影片（原示範）',
+    wallSquatShallowVideo: '原影片（低強度參考）',
     wallSquatShallowVideoOpen: '開啟原示範',
     regressions: '較簡單版本',
     progressions: '進階選項',

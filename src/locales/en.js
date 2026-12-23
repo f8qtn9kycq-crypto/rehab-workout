@@ -973,7 +973,7 @@ export default {
     safetyCautions: 'Safety cautions',
     stopRules: 'Stop rules',
     wallSquatPrimaryVideo: 'Main demo (deeper squat)',
-    wallSquatShallowVideo: 'Lower-intensity video (original demo)',
+    wallSquatShallowVideo: 'Original video (lower-intensity reference)',
     wallSquatShallowVideoOpen: 'Open original demo',
     regressions: 'Easier option',
     progressions: 'Progressions',

@@ -88,16 +88,32 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
       const shoulderPress = exercise.id === 'catalog-shoulder-press';
       const sideSquat = exercise.id === 'catalog-side-squat';
       const wallHold = exercise.id === 'neck-wall-posture';
+      const elapsed = exercise.id === 'shoulder-standing-arm-swings';
       const dip = exercise.id === 'catalog-dip';
       const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide, 'only scoped exercises have same-page save');
+      const loadedRepsEquipment = exercise.id === 'catalog-bench-press' ? 'dumbbell' : exercise.id === 'catalog-squat' ? 'barbell' : null;
+      const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : ['hip-sit-to-stand','ankle-calf-raise'].includes(exercise.id) ? 'chair' : null;
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment) || Boolean(guidedRepsEquipment) || elapsed, 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
         assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'no reference reps prefilled');
         assert(recordMarkup.includes('/logs/new?exercise=catalog-dip&amp;equipment=bodyweight'), 'original fallback');
         assert(api.manual('?exercise=catalog-dip&equipment=bodyweight').includes('value="bodyweight" selected'));
+      }
+      if (elapsed) {
+        assert.equal(exercise.holdSeconds, 0);
+        assert.equal(exercise.reps, 10);
+        assert.equal(exercise.durationText, '30 到 60 秒');
+        assert(recordMarkup.includes(language === 'en' ? 'Duration per set (seconds)<input' : '每組持續時間（秒）<input'));
+        assert.match(recordMarkup, /input[^>]*min="1"[^>]*max="86400"[^>]*step="1"[^>]*value=""/);
+        assert(!recordMarkup.includes('<details'));
+        assert(!recordMarkup.includes('value="30"') && !recordMarkup.includes('value="60"') && !recordMarkup.includes('value="10"'));
+        assert(recordMarkup.includes('/logs/new?exercise=shoulder-standing-arm-swings&amp;equipment=bodyweight'));
+        const full = api.manual('?exercise=shoulder-standing-arm-swings&equipment=bodyweight');
+        assert(full.includes('value="durationSeconds"')); assert(full.includes('value="bodyweight" selected'));
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(full));
       }
       if (wallHold) {
         assert(recordMarkup.includes(language === 'en' ? 'Hold time (seconds)<input' : '停留時間（秒）<input'));
@@ -132,6 +148,28 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         assert(machineForm.includes('value="machine" selected'), 'existing full form keeps machine default');
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(machineForm), 'fallback never fabricates actual dose');
       }
+      if (loadedRepsEquipment) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=${loadedRepsEquipment}`));
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/);
+        assert(!recordMarkup.includes('value="8"'));
+        const fallback = api.manual(`?exercise=${exercise.id}&equipment=${loadedRepsEquipment}`);
+        assert(fallback.includes(`value="${loadedRepsEquipment}" selected`));
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
+      }
+      if (guidedRepsEquipment) {
+        assert.equal(exercise.catalogOnly, undefined, 'existing guided eligibility');
+        assert.equal(exercise.reps, exercise.id === 'ankle-calf-raise' ? 20 : 8); assert.equal(exercise.holdSeconds, 1, 'cadence metadata unchanged');
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=${guidedRepsEquipment}`));
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/);
+        assert(!recordMarkup.includes(`value="${exercise.reps}"`));
+        const fallback = api.manual(`?exercise=${exercise.id}&equipment=${guidedRepsEquipment}`);
+        assert(fallback.includes(`value="${guidedRepsEquipment}" selected`));
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
+      }
       if (wallSlide) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
@@ -144,11 +182,11 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         assert(detail.includes('href="/session/shoulder-wall-slide"'), 'wall-slide keeps its existing guided Start');
       }
       if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
-      if (!wallHold) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
+      if (!wallHold && !elapsed) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
       assert.equal(detail.includes(`href="/session/${exercise.id}"`),!exercise.catalogOnly,'guided eligibility unchanged');
       assert(api.card(exercise).includes(`/exercise/${exercise.id}?mode=all#record`),'card keeps library context and points to setup');
     }
-    assert(api.detail('hip-sit-to-stand').includes('value="chair" selected'),'required chair wins over globally sorted optional bodyweight');
+    assert(api.detail('hip-sit-to-stand').includes('/logs/new?exercise=hip-sit-to-stand&amp;equipment=chair'),'required chair wins over globally sorted optional bodyweight');
     assert(api.detail('catalog-rear-foot-elevated-split-squat').includes('value="chair" selected'),'required support wins over optional loaded progressions');
     const markup=api.manual(url.slice(url.indexOf('?')));
     assert(markup.includes('value="V 握把 &amp; &lt;test&gt;"'),'grip is escaped and copied');

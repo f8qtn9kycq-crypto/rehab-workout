@@ -957,6 +957,7 @@ export default {
     backToLibrary: '← Back to library',
     alternateVideo: 'Alternate demo: {credit}',
     originalVideo: 'Original demo',
+    supplementalVideoNewTab: '(YouTube, new tab)',
     ytwReferenceVideo: 'Supplementary reference: {credit}',
     ytwReferenceDose: 'Any sets or reps in this video are not app recommendations.',
     sectionNavLabel: 'Exercise detail sections',

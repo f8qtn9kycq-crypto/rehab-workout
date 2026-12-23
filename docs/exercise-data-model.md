@@ -31,10 +31,18 @@ Every exercise should follow this shape:
   equipment,
   youtubeEmbedUrl,
   youtubeSearchUrl,
-  sourceRef
+  alternateVideos?, // ordered alternate App demonstrations
+  supplementalVideoSources?, // external reference links, not App demonstrations
+  sourceRef,
   catalogOnly? // searchable in All exercises; excluded from recommendations
 }
 ```
+
+### Supplemental video sources
+
+`supplementalVideoSources` is optional. Each entry contains the original normalized HTTPS YouTube watch `url`, `credit`, a bilingual `label: { 'zh-TW', en }`, and an optional bilingual `note: { 'zh-TW', en }` when a material difference from the App's prescribed movement needs clarification. The exercise detail page presents these as clearly labeled external links opening a new tab (`noopener noreferrer`), and associates each optional note with its corresponding link for assistive technology.
+
+Unlike `alternateVideos`, supplemental sources do not affect primary video order, embed or search fallback. They are references, not replacement steps, dose, recommendation, safety, or record eligibility. Keep the source verification and limitations in `sourceRef` and linked QA records.
 
 ## Body Area IDs
 

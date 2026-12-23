@@ -49,9 +49,19 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       }
       if(wallSource){
         const [video,label,note]=wallSource;
-        assert(detail.includes('href="https://www.youtube.com/watch?v='+video+'" target="_blank" rel="noopener noreferrer"'),'source opens the exact original video separately');
-        assert(detail.includes(label)&&detail.includes('@ReChilll_001'));
-        if(note)assert(detail.includes(note),'deeper variation is not the prescribed range');
+        const sourceMarkup=detail.split('data-supplemental-video-source="true"')[1].split('</div>')[0];
+        assert(sourceMarkup.includes('href="https://www.youtube.com/watch?v='+video+'" target="_blank" rel="noopener noreferrer"'),'source opens the exact original video separately');
+        assert(sourceMarkup.includes(label)&&sourceMarkup.includes('@ReChilll_001'));
+        const newTabLabel=language==='en'?'(YouTube, new tab)':'（YouTube 新分頁）';
+        assert(sourceMarkup.includes(newTabLabel),'external/new-tab behavior is clearly identified in both languages');
+        if(note) {
+          const noteId='supplemental-video-note-'+exercise.id+'-0';
+          assert(sourceMarkup.includes('aria-describedby="'+noteId+'"'),'link is associated with its own safety note');
+          assert(sourceMarkup.includes('<p id="'+noteId+'"')&&sourceMarkup.includes(note),'deeper variation is not the prescribed range');
+          assert.equal(detail.split('id="'+noteId+'"').length-1,1,'note id is unique within the exercise detail');
+        } else {
+          assert(!sourceMarkup.includes('aria-describedby'),'no dangling note relation when no note is present');
+        }
         assert(!detail.includes('https://www.youtube.com/embed/'+video),'supplemental links never replace or append iframe playback');
       }
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');

@@ -93,7 +93,7 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
       const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
       const loadedRepsEquipment = exercise.id === 'catalog-bench-press' ? 'dumbbell' : exercise.id === 'catalog-squat' ? 'barbell' : null;
-      const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : ['hip-sit-to-stand','ankle-calf-raise'].includes(exercise.id) ? 'chair' : null;
+      const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : ['hip-sit-to-stand','ankle-calf-raise','knee-calf-raise','ankle-seated-soleus-raise'].includes(exercise.id) ? 'chair' : null;
       assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment) || Boolean(guidedRepsEquipment) || elapsed, 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
@@ -160,7 +160,7 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
       }
       if (guidedRepsEquipment) {
         assert.equal(exercise.catalogOnly, undefined, 'existing guided eligibility');
-        assert.equal(exercise.reps, exercise.id === 'ankle-calf-raise' ? 20 : 8); assert.equal(exercise.holdSeconds, 1, 'cadence metadata unchanged');
+        assert.equal(exercise.reps, {'ankle-calf-raise':20,'knee-calf-raise':12,'ankle-seated-soleus-raise':10}[exercise.id] ?? 8); assert.equal(exercise.holdSeconds, 1, 'cadence metadata unchanged');
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
         assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=${guidedRepsEquipment}`));
@@ -169,6 +169,16 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         const fallback = api.manual(`?exercise=${exercise.id}&equipment=${guidedRepsEquipment}`);
         assert(fallback.includes(`value="${guidedRepsEquipment}" selected`));
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
+      }
+      const cadenceOnly = ['knee-calf-raise','ankle-seated-soleus-raise'].includes(exercise.id);
+      const cadenceHint = language === 'en' ? 'Quick record logs reps, not hold time. To record hold time instead, select Hold time in the full form.' : '快速紀錄只記次數，不記停留時間。若要記停留時間，請在完整表單改選停留時間。';
+      assert.equal(recordMarkup.includes(cadenceHint), cadenceOnly, 'only new cadence IDs explain reps-only record');
+      if (cadenceOnly) {
+        assert(!recordMarkup.includes('max="86400"'), 'quick form never offers or infers hold or elapsed actual seconds');
+        assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'actual reps always explicit');
+        const full = api.manual('?exercise='+exercise.id+'&equipment=chair');
+        assert(full.includes('value="holdSeconds"'), 'full form keeps separately selectable Hold mode');
+        assert(full.includes('value="reps" selected'), 'full form remains single selected mode; reps default blank');
       }
       if (wallSlide) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));

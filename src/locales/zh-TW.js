@@ -1124,6 +1124,7 @@ export default {
     invalid: "請確認組數、次數與其他輸入。",
     elapsedPerSet: "每組持續時間（秒）",
     elapsedHint: "若各組時間不同，請使用完整紀錄表單並選擇持續時間。",
+    cadenceRepsHint: "快速紀錄只記次數，不記停留時間。若要記停留時間，請在完整表單改選停留時間。",
     invalidElapsed: "請確認組數與每組持續時間。",
     invalidHold: "請確認組數與停留時間。",
     invalidPerSide: "請確認組數、每側次數與其他輸入。",

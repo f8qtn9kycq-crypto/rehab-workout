@@ -1124,6 +1124,7 @@ export default {
     invalid: "Check the number of sets, reps, and the other entries.",
     elapsedPerSet: "Duration per set (seconds)",
     elapsedHint: "If sets differ in duration, use the full recording form and select Duration.",
+    cadenceRepsHint: "Quick record logs reps, not hold time. To record hold time instead, select Hold time in the full form.",
     invalidElapsed: "Check the number of sets and duration per set.",
     invalidHold: "Check the number of sets and hold time.",
     invalidPerSide: "Check the number of sets, reps per side, and the other entries.",

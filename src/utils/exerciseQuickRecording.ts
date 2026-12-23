@@ -2,9 +2,9 @@ import { equipmentChoiceIds } from '../data/manualWorkoutOptions';
 import { draftExercise, type ManualWorkoutDraft } from '../services/manualWorkoutDraftStorage';
 import { validManualWorkout, type ManualSet } from '../services/manualWorkoutStorage';
 
-export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press' | 'neck-wall-posture' | 'catalog-dip' | 'catalog-seated-row' | 'shoulder-wall-slide' | 'catalog-lat-pulldown' | 'catalog-leg-extension' | 'catalog-bench-press' | 'catalog-squat' | 'shoulder-neck-band-row-low' | 'shoulder-neck-serratus-wall-push';
+export type ExerciseQuickRecordId = 'catalog-side-squat' | 'catalog-pull-up' | 'catalog-shoulder-press' | 'neck-wall-posture' | 'catalog-dip' | 'catalog-seated-row' | 'shoulder-wall-slide' | 'catalog-lat-pulldown' | 'catalog-leg-extension' | 'catalog-bench-press' | 'catalog-squat' | 'shoulder-neck-band-row-low' | 'shoulder-neck-serratus-wall-push' | 'hip-sit-to-stand' | 'ankle-calf-raise';
 export function isExerciseQuickRecordId(id: string): id is ExerciseQuickRecordId {
-  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press' || id === 'neck-wall-posture' || id === 'catalog-dip' || id === 'catalog-seated-row' || id === 'shoulder-wall-slide' || id === 'catalog-lat-pulldown' || id === 'catalog-leg-extension' || id === 'catalog-bench-press' || id === 'catalog-squat' || id === 'shoulder-neck-band-row-low' || id === 'shoulder-neck-serratus-wall-push';
+  return id === 'catalog-side-squat' || id === 'catalog-pull-up' || id === 'catalog-shoulder-press' || id === 'neck-wall-posture' || id === 'catalog-dip' || id === 'catalog-seated-row' || id === 'shoulder-wall-slide' || id === 'catalog-lat-pulldown' || id === 'catalog-leg-extension' || id === 'catalog-bench-press' || id === 'catalog-squat' || id === 'shoulder-neck-band-row-low' || id === 'shoulder-neck-serratus-wall-push' || id === 'hip-sit-to-stand' || id === 'ankle-calf-raise';
 }
 
 interface ExerciseQuickSet {

@@ -64,6 +64,7 @@ export default {
     "examSource": "考選部物理治療師考題第 62 題：量腳趾到牆",
     "kneelingSource": "歐峻邑物理治療師：跪姿快篩",
     "sprainResearchSource": "輔英科大：腳踝扭傷後的平衡研究摘要",
+    "kineticChainSource": "啾C物理治療師｜腳踝動力鏈",
     "videoSource": "啾C物理治療師：腳踝活動度",
     "videoSourceNote": "影片介紹活動度練習，不是本頁量測示範，也不是本 App 的訓練劑量建議。",
     "originalCoachSource": "楊浚泯教練｜Instagram 貼文",
@@ -89,11 +90,11 @@ export default {
     "jumpToRecord": "前往安全確認與記錄",
     "mechanismSteps": {
       "movement": "深蹲下降時，腳掌踩穩，小腿會向前移動。",
-      "factor": "踝關節活動度是影響深蹲的因素之一。",
+      "factor": "踝關節背屈受限可能讓深蹲時小腿難以向前移動，但這只是影響深蹲的因素之一。",
       "scope": "這項測量用來追蹤自己的變化，不能判定深蹲受限的原因。"
     },
     "nextCards": {
-      "retest": { "title": "用同一方法複測" },
+      "retest": { "title": "用同一方法複測", "warmupGuidance": "先在暖身前量測基準。若選擇進行腳踝活動度練習，再用相同條件複測。", "warmupSource": "林勁瑋｜深蹲前腳踝暖身（影片）" },
       "incomplete": { "title": "沒量完可以下次再測", "body": "不必補填距離，也不要把未完成記成 0。" },
       "symptoms": { "title": "疼痛持續或反覆出現", "body": "建議由醫師或物理治療師評估。" }
     },

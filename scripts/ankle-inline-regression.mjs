@@ -98,13 +98,13 @@ export function renderEmbeddedReferences() {
       '這項測量用來追蹤自己的變化，不能判定深蹲受限的原因。',
       '啾C物理治療師｜腳踝動力鏈',
       '先在暖身前量測基準。若選擇進行腳踝活動度練習，再用相同條件複測。',
-      '林勁瑋｜深蹲前腳踝暖身（影片）',
+      '林勁瑋｜深蹲前腳踝暖身',
     ] : [
       'Limited ankle dorsiflexion may restrict forward shin travel during a squat, but it is only one contributing factor.',
       'This check helps you track your own changes, not identify why your squat is limited.',
       'Physical therapist Juice · Ankle kinetic chain',
       'Record a baseline before warming up. If you choose to do ankle mobility exercises, retest under the same conditions.',
-      'Coach Lin Jin-wei · Pre-squat ankle warm-up (video)',
+      'Coach Lin Jin-wei · Pre-squat ankle warm-up',
     ];
     for (const phrase of expected.slice(0, 3)) assert.ok(whyPanel.includes(phrase));
     for (const phrase of expected.slice(3)) assert.ok(nextPanel.includes(phrase));

@@ -94,7 +94,7 @@ export default {
       "scope": "This check helps you track your own changes, not identify why your squat is limited."
     },
     "nextCards": {
-      "retest": { "title": "Retest the same way", "warmupGuidance": "Record a baseline before warming up. If you choose to do ankle mobility exercises, retest under the same conditions.", "warmupSource": "Coach Lin Jin-wei · Pre-squat ankle warm-up (video)" },
+      "retest": { "title": "Retest the same way", "warmupGuidance": "Record a baseline before warming up. If you choose to do ankle mobility exercises, retest under the same conditions.", "warmupSource": "Coach Lin Jin-wei · Pre-squat ankle warm-up" },
       "incomplete": { "title": "Try again another time", "body": "Leave an incomplete distance blank, not zero." },
       "symptoms": { "title": "If pain persists or returns", "body": "Consider an assessment by a doctor or physical therapist." }
     },

@@ -46,7 +46,8 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const dip = exercise.id === 'catalog-dip';
       const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide, 'only scoped exercises have same-page save');
+      const loadedRepsEquipment = exercise.id === 'catalog-bench-press' ? 'dumbbell' : exercise.id === 'catalog-squat' ? 'barbell' : null;
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment), 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
@@ -86,6 +87,16 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         const machineForm = api.manual(`?exercise=${exercise.id}&equipment=machine`);
         assert(machineForm.includes('value="machine" selected'), 'existing full form keeps machine default');
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(machineForm), 'fallback never fabricates actual dose');
+      }
+      if (loadedRepsEquipment) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=${loadedRepsEquipment}`));
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/);
+        assert(!recordMarkup.includes('value="8"'));
+        const fallback = api.manual(`?exercise=${exercise.id}&equipment=${loadedRepsEquipment}`);
+        assert(fallback.includes(`value="${loadedRepsEquipment}" selected`));
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
       }
       if (wallSlide) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));

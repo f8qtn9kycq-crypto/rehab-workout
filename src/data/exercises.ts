@@ -665,8 +665,12 @@ export const exercises: Exercise[] = [
       credit: '@ReChilll_001',
       label: { 'zh-TW': '較深蹲姿影片', en: 'Deeper squat variation video' },
       note: { 'zh-TW': '本頁仍以舒適、無痛的淺蹲為準。', en: 'Keep the App exercise shallow, comfortable and pain-free.' },
+    }, {
+      url: 'https://www.youtube.com/watch?v=vSrxia0hZiY',
+      credit: 'Rehab My Patient',
+      label: { 'zh-TW': '較淺半蹲示範', en: 'Half wall squat demo' },
     }],
-    sourceRef: 'Interactive Guide to Easing Knee Pain with Videos.txt; additional deeper variation reference: @ReChilll_001, https://www.youtube.com/watch?v=2UeAYq2tOv0 (2026-12-23 partial original-site visual review); see docs/qa/wall-exercise-video-sources-502.md'
+    sourceRef: 'Interactive Guide to Easing Knee Pain with Videos.txt; main demonstration: @ReChilll_001, https://www.youtube.com/watch?v=2UeAYq2tOv0; shallow option: Rehab My Patient, https://www.youtube.com/watch?v=vSrxia0hZiY, 0:00–0:42 (2026-12-23 partial original-site visual review); archival former source: j9BIE5Pfpzw, not a wall-squat demonstration; see docs/qa/wall-exercise-video-sources-502.md'
   },
   {
     id: 'knee-hamstring-curl',

@@ -52,6 +52,15 @@ export default function ExerciseDetailPage() {
   const wallSquatPrimaryVideo = exercise.id === 'knee-wall-squat'
     ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=2UeAYq2tOv0')
     : undefined;
+  const wallSquatShallowVideo = exercise.id === 'knee-wall-squat'
+    ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=vSrxia0hZiY')
+    : undefined;
+  const wallPostureVideo = exercise.id === 'neck-wall-posture'
+    ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=FPc4UQVOwC8')
+    : undefined;
+  const detailSteps = wallSquatPrimaryVideo
+    ? [t('detail.wallSquatStep1'), t('detail.wallSquatStep2'), t('detail.wallSquatStep3'), t('detail.wallSquatStep4')]
+    : displayExercise.steps;
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
@@ -166,6 +175,10 @@ export default function ExerciseDetailPage() {
             <h2 className="text-lg font-bold text-ink">{t('detail.wallSquatPrimaryVideo')}</h2>
             <YouTubeEmbed title={`${wallSquatPrimaryVideo.label[language]} · ${wallSquatPrimaryVideo.credit}`} url={wallSquatPrimaryVideo.url} fallbackUrl={wallSquatPrimaryVideo.url} />
           </div>
+         ) : wallPostureVideo ? (
+          <div data-wall-posture-primary-video>
+            <YouTubeEmbed title={`${wallPostureVideo.label[language]} · ${wallPostureVideo.credit}`} url={wallPostureVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
+          </div>
         ) : alternate && supplementaryVideos.length === 0 ? (
           <div className="space-y-3">
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
@@ -186,7 +199,7 @@ export default function ExerciseDetailPage() {
             ))}
           </>
         )}
-        {exercise.supplementalVideoSources?.map(({ url, credit, label, note }, index) => {
+        {!wallSquatPrimaryVideo && !wallPostureVideo && exercise.supplementalVideoSources?.map(({ url, credit, label, note }, index) => {
           const noteId = `supplemental-video-note-${exercise.id}-${index}`;
           return (
             <div className="space-y-1" key={url} data-supplemental-video-source>
@@ -198,14 +211,14 @@ export default function ExerciseDetailPage() {
           );
         })}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
-          {showOverviewDetail && <p>{displayExercise.detail}</p>}
-          <p className={showOverviewDetail ? "mt-3" : undefined}><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
+          {showOverviewDetail && !wallSquatPrimaryVideo && <p>{displayExercise.detail}</p>}
+          <p className={showOverviewDetail && !wallSquatPrimaryVideo ? "mt-3" : undefined}><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
         </div>
       </section>
       <section id="steps" className="card scroll-mt-36 md:scroll-mt-56 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSteps')}</h2>
         <ol className="mt-3 space-y-2">
-          {displayExercise.steps.map((step, index) => (
+          {detailSteps.map((step, index) => (
             <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
           ))}
         </ol>
@@ -232,11 +245,16 @@ export default function ExerciseDetailPage() {
           <ul className="mt-2 space-y-1 text-slate-700">
             {regressions.map((regression) => <li key={regression}>- {regression}</li>)}
           </ul>
-          {wallSquatPrimaryVideo && (
+          {wallSquatShallowVideo && (
             <div className="mt-3 space-y-2" data-wall-squat-alternate-video>
               <h4 className="font-bold text-slate-900">{t('detail.wallSquatShallowVideo')}</h4>
-              <YouTubeEmbed title={t('detail.wallSquatShallowVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
-              <a href="https://www.youtube.com/watch?v=j9BIE5Pfpzw" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">{t('detail.wallSquatShallowVideoOpen')} {t('detail.supplementalVideoNewTab')}</a>
+              <ol className="space-y-2" data-wall-squat-shallow-steps>
+                {displayExercise.steps.map((step, index) => (
+                  <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
+                ))}
+              </ol>
+              <YouTubeEmbed title={`${wallSquatShallowVideo.label[language]} · ${wallSquatShallowVideo.credit}`} url={wallSquatShallowVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
+              <a href="https://www.youtube.com/watch?v=vSrxia0hZiY&t=0s" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">{wallSquatShallowVideo.credit} · {t('detail.wallSquatShallowVideoOpen')} 0:00–0:42 {t('detail.supplementalVideoNewTab')}</a>
             </div>
           )}
         </div>

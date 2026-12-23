@@ -25,6 +25,8 @@ Read [references/visual-contract.md](references/visual-contract.md) before gener
 
 Select the approved style profile before opening an image editor. The legacy frozen-sheet defaults below are for legacy registry artwork. For a new exercise explicitly assigned the muted Breathing style, follow [the Breathing paired-art protocol](references/breathing-paired-art.md) for source assets, frame geometry and evidence. Do not silently migrate existing registry art or apply the two profiles at once.
 
+For new or revised exercise art, default to one view when there is no visible phase to distinguish and two same-view poses (left start, right finish) when there is. Two is a default, not a maximum: add a view only when it makes a meaningful phase, angle, support contact, or movement direction clearer. Follow the [phase and view selection protocol](references/breathing-paired-art.md#3-show-motion-not-two-unrelated-pictures) without changing frozen layouts or mappings.
+
 Use `docs/visual-qa/approved-style-baseline.json` as the frozen visual reference: the original eight quick images, their catalog mappings, source sheet and SHA-256 values. Preserve these images and mappings. Treat the user's approval as style approval only; review movement semantics separately. Never remove a mapping or use a text-only fallback to resolve a content discrepancy. Record that discrepancy for content review while preserving the requested images.
 
 ## Choose the lowest-drift source

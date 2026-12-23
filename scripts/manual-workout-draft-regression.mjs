@@ -56,3 +56,120 @@ assert.equal(await api.persistManualDraft(incomplete),'write-failed');assert.equ
 failKey='';data.set(api.MANUAL_DRAFT_KEY,'corrupt');
 assert.equal(await api.persistManualDraft(draft),'corrupt');assert.equal(data.get(api.MANUAL_DRAFT_KEY),'corrupt');
 console.log('Draft persistence passed: partial input, stable IDs, completed-only history, revisions, cycling confirmation, quota failure, reconciliation, no duplicates and corrupt preservation.');
+
+// The pre-instanceId projection contract was introduced in eed70ab200c8c60fb33b2b1c991b42373d199db8.
+// Historical records without that ID compare without writes; all other values, including explicit IDs, remain significant.
+const atomicResult = await build({configFile:false,logLevel:'silent',build:{write:false,lib:{entry:'src/services/manualWorkoutAtomic.ts',formats:['es']},rollupOptions:{output:{inlineDynamicImports:true}}}});
+const atomicCode = (Array.isArray(atomicResult)?atomicResult[0]:atomicResult).output.find(c=>c.type==='chunk').code;
+const { recoveryDraftIds, recoveryConfirmationFor } = await import(`data:text/javascript;base64,${Buffer.from(atomicCode).toString('base64')}`);
+const historicDraft = {id:'old-workout',date,createdAt:new Date().toISOString(),revision:2,cyclingConfirmed:false,
+  exercises:[{id:'old-ex1',name:'Exercise',equipment:'',doseMode:'reps',legacy:false,sets:[{id:'old-set1',equipment:'',reps:5,completed:true}]},
+    {id:'old-ex2',name:'Exercise two',equipment:'',doseMode:'reps',legacy:false,sets:[{id:'old-set2',equipment:'',reps:6,completed:true}]}]};
+const modernHistory = api.projectManualDraft(historicDraft);
+const oldHistory = structuredClone(modernHistory); oldHistory.exercises.forEach(e=>delete e.instanceId);
+const recovery = history => recoveryDraftIds({history,drafts:[historicDraft]});
+assert.deepEqual(recovery([oldHistory]), []);
+assert.deepEqual(recovery([modernHistory]), []);
+const mixed = structuredClone(modernHistory); delete mixed.exercises[0].instanceId;
+assert.deepEqual(recovery([mixed]), []);
+mixed.exercises[1].instanceId='other-id';
+assert.deepEqual(recovery([mixed]), [historicDraft.id]);
+const explicitUndefined=structuredClone(oldHistory); explicitUndefined.exercises[0].instanceId=undefined;
+assert.deepEqual(recovery([explicitUndefined]), [historicDraft.id]);
+const changed=structuredClone(oldHistory); changed.exercises[0].sets[0].reps=9;
+assert.deepEqual(recovery([changed]), [historicDraft.id]);
+const reordered=structuredClone(oldHistory); reordered.exercises.reverse();
+assert.deepEqual(recovery([reordered]), [historicDraft.id]);
+assert.deepEqual(recovery([]),[historicDraft.id]);
+const uncompleted=structuredClone(historicDraft); uncompleted.exercises.forEach(e=>e.sets.forEach(s=>s.completed=false));
+assert.deepEqual(recoveryDraftIds({history:[oldHistory],drafts:[uncompleted]}),[historicDraft.id]);
+assert.deepEqual(recoveryDraftIds({history:[],drafts:[uncompleted]}),[]);
+console.log('Recovery projection passed: historical absent IDs, mixed shape, explicit mismatch, true content/order mismatch, missing history, interrupted last uncheck.');
+
+
+const changedHistory = structuredClone(oldHistory); changedHistory.exercises[0].sets[0].reps = 12;
+const proposed = recoveryConfirmationFor(historicDraft, changedHistory, historicDraft, 'fixture-epoch');
+assert.deepEqual(proposed, {status:'confirmation-required', epoch:'fixture-epoch', draftId:historicDraft.id,
+  revision:historicDraft.revision, saved:changedHistory, projected:modernHistory});
+assert.equal(recoveryConfirmationFor(historicDraft, oldHistory, historicDraft, 'fixture-epoch'), null, 'matching old projection never prompts');
+const ordinaryEdit = structuredClone(historicDraft); ordinaryEdit.exercises[0].sets[0].reps=8;
+assert.equal(recoveryConfirmationFor(historicDraft, oldHistory, ordinaryEdit, 'fixture-epoch'), null, 'ordinary edit retains existing write flow');
+assert.equal(recoveryConfirmationFor(historicDraft, undefined, historicDraft, 'fixture-epoch'), null, 'new or missing history does not prompt');
+const corrected = structuredClone(historicDraft); corrected.exercises[0].sets[0].reps=12;
+assert.equal(recoveryConfirmationFor(historicDraft, changedHistory, corrected, 'fixture-epoch'), null, 'proposal matching saved history does not replace content');
+const removal = recoveryConfirmationFor(uncompleted, oldHistory, uncompleted, 'fixture-epoch');
+assert.equal(removal?.projected, null, 'interrupted last-set removal requires confirmation');
+assert.deepEqual(removal?.saved, oldHistory);
+assert.equal(recoveryConfirmationFor(undefined, oldHistory, uncompleted, 'fixture-epoch'), null, 'no existing draft cannot authorize history replacement');
+console.log('Recovery confirmation classification passed: exact prior history, proposal, revision and epoch; replacement/removal only for actual divergence.');
+
+// Dependency-free transaction harness exercises the exact atomic decision
+// callback with a synthetic envelope; native browser QA covers actual IDB.
+const fixtureAtomic = await build({configFile:false,logLevel:'silent',plugins:[{
+  name:'manual-atomic-fixture', enforce:'pre',
+  resolveId(source){if(source==='./manualWorkoutPersistence')return '\0manual-atomic-fixture';},
+  load(id){if(id==='\0manual-atomic-fixture')return `
+    export const MANUAL_HISTORY_KEY='rehab.manualWorkouts.v1';
+    export const MANUAL_DRAFTS_KEY='rehab.manualWorkoutDrafts.v1';
+    export function clearManualWorkoutData(){throw Error('clear must not be called by confirmation');}
+    export async function transactManualWorkouts(operation) {
+      return operation(structuredClone(globalThis.__manualAtomicFixture.state), value=>{
+        globalThis.__manualAtomicFixture.state=structuredClone(value);
+        globalThis.__manualAtomicFixture.writes++;
+      });
+    }
+  `;}
+}],build:{write:false,lib:{entry:'src/services/manualWorkoutAtomic.ts',formats:['es']},rollupOptions:{output:{inlineDynamicImports:true}}}});
+const fixtureCode=(Array.isArray(fixtureAtomic)?fixtureAtomic[0]:fixtureAtomic).output.find(c=>c.type==='chunk').code;
+assert.ok(fixtureCode.includes('__manualAtomicFixture'), 'transaction fixture must replace IndexedDB boundary');
+const {persistManualAtomic}=await import(`data:text/javascript;base64,${Buffer.from(fixtureCode).toString('base64')}`);
+const originalPair={rawHistory:JSON.stringify([changedHistory]),rawDrafts:JSON.stringify([historicDraft])};
+let livePair=originalPair;
+globalThis.localStorage={getItem:key=>key===HISTORY?livePair.rawHistory:key===api.MANUAL_DRAFT_KEY?livePair.rawDrafts:null};
+const originalEnvelope={version:1,mode:'authoritative',epoch:'fixture-epoch',history:[changedHistory],drafts:[historicDraft],cleared:false,...originalPair};
+globalThis.__manualAtomicFixture={state:structuredClone(originalEnvelope),writes:0};
+const attempted=structuredClone(historicDraft);
+const initial=await persistManualAtomic(attempted,'fixture-epoch');
+assert.equal(initial.status,'confirmation-required',JSON.stringify(initial));
+assert.equal(globalThis.__manualAtomicFixture.writes,0);assert.deepEqual(globalThis.__manualAtomicFixture.state,originalEnvelope);
+assert.equal(attempted.revision,historicDraft.revision);
+const staleConsent=structuredClone(initial);staleConsent.projected.exercises[0].sets[0].reps=99;
+assert.equal(await persistManualAtomic(attempted,'fixture-epoch',staleConsent),'conflict');
+assert.equal(globalThis.__manualAtomicFixture.writes,0);assert.deepEqual(globalThis.__manualAtomicFixture.state,originalEnvelope);
+assert.equal(await persistManualAtomic(attempted,'fixture-epoch',initial),'ok');
+assert.equal(globalThis.__manualAtomicFixture.writes,1);
+assert.equal(globalThis.__manualAtomicFixture.state.drafts[0].revision,historicDraft.revision+1);
+assert.deepEqual(globalThis.__manualAtomicFixture.state.history,[modernHistory]);
+assert.equal(globalThis.__manualAtomicFixture.state.rawHistory,originalPair.rawHistory);
+assert.equal(globalThis.__manualAtomicFixture.state.rawDrafts,originalPair.rawDrafts);
+assert.equal(await persistManualAtomic(structuredClone(historicDraft),'fixture-epoch',initial),'conflict');
+assert.equal(globalThis.__manualAtomicFixture.writes,1,'stale consent must never repeat a write');
+globalThis.__manualAtomicFixture={state:{...structuredClone(originalEnvelope),drafts:[uncompleted]},writes:0};
+const attemptRemove=structuredClone(uncompleted);
+const confirmRemove=await persistManualAtomic(attemptRemove,'fixture-epoch');
+assert.equal(confirmRemove.status,'confirmation-required');assert.equal(confirmRemove.projected,null);
+assert.equal(globalThis.__manualAtomicFixture.writes,0);
+globalThis.__manualAtomicFixture.state.epoch='other-epoch';
+assert.equal(await persistManualAtomic(attemptRemove,'fixture-epoch',confirmRemove),'conflict');
+assert.equal(globalThis.__manualAtomicFixture.writes,0);
+globalThis.__manualAtomicFixture.state.epoch='fixture-epoch';
+assert.equal(await persistManualAtomic(attemptRemove,'fixture-epoch',confirmRemove),'ok');
+assert.equal(globalThis.__manualAtomicFixture.writes,1);assert.deepEqual(globalThis.__manualAtomicFixture.state.history,[]);
+assert.equal(globalThis.__manualAtomicFixture.state.rawHistory,originalPair.rawHistory);
+assert.equal(globalThis.__manualAtomicFixture.state.rawDrafts,originalPair.rawDrafts);
+// A late raw-source change invalidates a formerly valid preview, even
+// if the authoritative revision has not changed.
+globalThis.__manualAtomicFixture={state:structuredClone(originalEnvelope),writes:0};
+livePair={...originalPair,rawHistory:'late-raw-change'};
+assert.equal(await persistManualAtomic(structuredClone(historicDraft),'fixture-epoch',initial),'conflict');
+assert.deepEqual(globalThis.__manualAtomicFixture.state,originalEnvelope);assert.equal(globalThis.__manualAtomicFixture.writes,0);
+livePair=originalPair;
+globalThis.__manualAtomicFixture={state:{...structuredClone(originalEnvelope),history:[oldHistory]},writes:0};
+assert.equal(await persistManualAtomic(structuredClone(ordinaryEdit),'fixture-epoch'),'ok','matching editor still saves without confirmation');
+assert.equal(globalThis.__manualAtomicFixture.writes,1);
+globalThis.__manualAtomicFixture={state:{...structuredClone(originalEnvelope),history:[],drafts:[]},writes:0};
+const newDraft={...structuredClone(historicDraft),id:'new-fixture-workout',revision:0};
+assert.equal(await persistManualAtomic(newDraft,'fixture-epoch'),'ok','new quick/manual draft still saves without confirmation');
+assert.equal(globalThis.__manualAtomicFixture.writes,1);
+delete globalThis.__manualAtomicFixture;delete globalThis.localStorage;
+console.log('Atomic recovery confirmation harness passed: no write without consent, immutable proposal, stale revision/epoch refusal, one intentional replacement/removal and retained raw bytes.');

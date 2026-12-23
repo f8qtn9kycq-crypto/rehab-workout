@@ -1,3 +1,4 @@
+import { useManualRuntime } from '../services/useManualRuntime';
 import { Link } from 'react-router-dom';
 import { revealWeeklyScheduleEditor } from './ActivityPlan';
 import { useState } from 'react';
@@ -10,6 +11,7 @@ import { buildRecordsPresentation } from '../utils/recordsPresentation';
 import { buildTodayPlan } from '../utils/todayPlan';
 
 export default function TodayGoalPlan() {
+  useManualRuntime();
   const { t } = useI18n();
   const [state, setState] = useState(readTrainingGoals);
   const [draft, setDraft] = useState(state.goals);

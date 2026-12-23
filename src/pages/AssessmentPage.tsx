@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin } from 'lucide-react';
+import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
 import BodyMapSelector from '../components/BodyMapSelector';
 import PainScale from '../components/PainScale';
 import PracticeCategoryLinks from '../components/PracticeCategoryLinks';
@@ -60,8 +61,7 @@ export default function AssessmentPage() {
 
         {step === 'condition' && <PracticeCategoryLinks headingId="assessment-practice-options" />}
 
-        {step === 'condition' ? (
-          <>
+        <div hidden={step !== 'condition'} className="space-y-5">
             {showBodyAreaPicker ? (
               <div className="space-y-3">
                 <h2 className="text-lg font-bold text-slate-800">{t('assessment.bodyAreaLabel')}</h2>
@@ -87,8 +87,10 @@ export default function AssessmentPage() {
               </div>
             )}
 
+            {bodyArea === 'ankle' ? <AnkleMobilityCheckIn /> : null}
+
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
-              <h2 ref={stepHeading} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>
+              <h2 ref={step === 'condition' ? stepHeading : undefined} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>
               <PainScale usePainBands label={t('assessment.painLabel')} value={pain} onChange={setPain} />
               <PainScale label={t('assessment.confidenceLabel')} value={confidence} onChange={setConfidence} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`assessment.confidenceLevels.${value}`)]))} />
               <PainScale label={t('assessment.functionalLabel')} value={functionalBaseline} onChange={setFunctionalBaseline} levelDescriptions={Object.fromEntries(Array.from({ length: 11 }, (_, value) => [value, t(`outcomes.scoreLabels.${value}`)]))} />
@@ -98,8 +100,8 @@ export default function AssessmentPage() {
               {t('assessment.continueToSettings')}
               <ArrowRight size={20} aria-hidden="true" />
             </button>
-          </>
-        ) : (
+        </div>
+        {step === 'settings' ? (
           <>
             <div>
               <h2 ref={stepHeading} tabIndex={-1} className="text-lg font-bold text-slate-800">{t('assessment.settingsTitle')}</h2>
@@ -153,7 +155,7 @@ export default function AssessmentPage() {
               </Link>
             </div>
           </>
-        )}
+        ) : null}
       </section>
     </div>
   );

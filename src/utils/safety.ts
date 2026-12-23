@@ -72,4 +72,8 @@ export function canEnterSession(status: SafetyStatus): boolean {
   return isSafetyGateCurrentForToday(status) && !status.blocked;
 }
 
+export function canRecordAnkleMobility(status = getSafetyStatus()): boolean {
+  return canEnterSession(status) && status.redFlags.length === 0;
+}
+
 export { shouldStopForPain, shouldUseRecoveryMode };

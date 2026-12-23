@@ -43,7 +43,17 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const shoulderPress = exercise.id === 'catalog-shoulder-press';
       const sideSquat = exercise.id === 'catalog-side-squat';
       const wallHold = exercise.id === 'neck-wall-posture';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold, 'only scoped exercises have same-page save');
+      const dip = exercise.id === 'catalog-dip';
+      const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
+      const wallSlide = exercise.id === 'shoulder-wall-slide';
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide, 'only scoped exercises have same-page save');
+      if (dip) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'no reference reps prefilled');
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-dip&amp;equipment=bodyweight'), 'original fallback');
+        assert(api.manual('?exercise=catalog-dip&equipment=bodyweight').includes('value="bodyweight" selected'));
+      }
       if (wallHold) {
         assert(recordMarkup.includes(language === 'en' ? 'Hold time (seconds)<input' : '停留時間（秒）<input'));
         assert.match(recordMarkup, /input[^>]*min="1"[^>]*max="86400"[^>]*step="1"[^>]*value=""/, 'empty static hold uses full-form boundaries');
@@ -66,6 +76,27 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
         assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
         if (language === 'zh-TW') assert(recordMarkup.includes('填寫這次實際完成的槓鈴肩推。'), 'accurate same-page context');
+      }
+      if (machineReps) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=machine`), 'machine default stays on full-form link');
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
+        assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
+        const machineForm = api.manual(`?exercise=${exercise.id}&equipment=machine`);
+        assert(machineForm.includes('value="machine" selected'), 'existing full form keeps machine default');
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(machineForm), 'fallback never fabricates actual dose');
+      }
+      if (wallSlide) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=shoulder-wall-slide&amp;equipment=wall'), 'wall default stays on full-form link');
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
+        assert(!recordMarkup.includes('value="10"'), 'reference reps are never prefilled');
+        const wallSlideForm = api.manual('?exercise=shoulder-wall-slide&equipment=wall');
+        assert(wallSlideForm.includes('value="wall" selected'), 'existing full form keeps wall default');
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(wallSlideForm), 'fallback never fabricates actual dose');
+        assert(detail.includes('href="/session/shoulder-wall-slide"'), 'wall-slide keeps its existing guided Start');
       }
       if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
       if (!wallHold) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);

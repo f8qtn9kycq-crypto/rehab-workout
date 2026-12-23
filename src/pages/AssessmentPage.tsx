@@ -87,7 +87,7 @@ export default function AssessmentPage() {
               </div>
             )}
 
-            {bodyArea === 'ankle' ? <AnkleMobilityCheckIn /> : null}
+            {bodyArea === 'ankle' ? <AnkleMobilityCheckIn measurementActive={step === 'condition'} /> : null}
 
             <div className="space-y-5" aria-labelledby="assessment-condition-title">
               <h2 ref={step === 'condition' ? stepHeading : undefined} tabIndex={-1} id="assessment-condition-title" className="text-lg font-bold text-slate-800">{t('assessment.conditionTitle')}</h2>

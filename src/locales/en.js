@@ -974,7 +974,7 @@ export default {
     stopRules: 'Stop rules',
     wallSquatIllustrationCue: 'The image shows a deeper bend for illustration. Follow the steps below: a shallow, controlled, pain-free bend is enough.',
     wallSquatPrimaryVideo: 'Main demo (deeper squat)',
-    wallSquatShallowVideo: 'Lower-intensity video (original demo)',
+    wallSquatShallowVideo: 'Original video (lower-intensity reference)',
     wallSquatShallowVideoOpen: 'Open original demo',
     wallSquatShallowArtCaption: 'Lower-intensity option',
     wallSquatShallowArtAlt: 'Wall squat with a smaller bend: standing on the left, shallow squat on the right.',

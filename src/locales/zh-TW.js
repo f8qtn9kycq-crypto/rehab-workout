@@ -974,7 +974,7 @@ export default {
     stopRules: '停止規則',
     wallSquatIllustrationCue: '圖片用較深的蹲姿示意動作。請依下方步驟，以可控制、無痛的淺蹲為主。',
     wallSquatPrimaryVideo: '主要示範（較深蹲姿）',
-    wallSquatShallowVideo: '低強度版本影片（原示範）',
+    wallSquatShallowVideo: '原影片（低強度參考）',
     wallSquatShallowVideoOpen: '開啟原示範',
     wallSquatShallowArtCaption: '低強度版本',
     wallSquatShallowArtAlt: '較淺的靠牆半蹲：左圖站立，右圖小幅下蹲。',

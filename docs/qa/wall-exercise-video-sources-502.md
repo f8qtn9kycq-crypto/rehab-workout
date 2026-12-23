@@ -25,3 +25,7 @@ The optional `supplementalVideoSources` field is separate from `alternateVideos`
 - Same-head CI, required Codex/Claude/PM reviews, Preview and production checks: pending until formal review/publishing. Clinical/human validation and physical-device playback not claimed.
 
 No merge/deploy initiated in this implementation step.
+
+## Review-only integrated preview follow-up (2026-12-23, 19:30 Taipei)
+
+The owner's later feedback accepted the previously reviewed artwork, requested the supplied deeper wall-squat demonstration as the main video and the existing `j9BIE5Pfpzw` demonstration as the lower-intensity alternative. This *review-only composition* places one supplied main player in overview, preserves its credited direct source and warning, and moves the original player below the accepted shallow image in adjustments with the original search fallback plus direct watch link. The canonical source IDs, 2×8 / 5-second hold / 45-second rest, comfortable pain-free shallow instructions and safety rules are unchanged. The supplied wall-posture variation remains a supplemental external source, not a replacement for the static hold or its existing search fallback. This review-only integration is not a release PR, clinical acceptance, or permission to merge.

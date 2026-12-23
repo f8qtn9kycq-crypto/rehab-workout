@@ -48,6 +48,10 @@ export default function ExerciseDetailPage() {
   const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const captionedWebp = getCaptionedExerciseWebp(exercise.id);
   const frozenWebp = getFrozenExerciseWebp(exercise.id);
+  // The primary and original video placement is independent of approved artwork.
+  const wallSquatPrimaryVideo = exercise.id === 'knee-wall-squat'
+    ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=2UeAYq2tOv0')
+    : undefined;
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
@@ -157,7 +161,12 @@ export default function ExerciseDetailPage() {
             ))}
           </div>
         </div>
-        {alternate && supplementaryVideos.length === 0 ? (
+        {wallSquatPrimaryVideo ? (
+          <div className="space-y-2" data-wall-squat-primary-video>
+            <h2 className="text-lg font-bold text-ink">{t('detail.wallSquatPrimaryVideo')}</h2>
+            <YouTubeEmbed title={`${wallSquatPrimaryVideo.label[language]} · ${wallSquatPrimaryVideo.credit}`} url={wallSquatPrimaryVideo.url} fallbackUrl={wallSquatPrimaryVideo.url} />
+          </div>
+        ) : alternate && supplementaryVideos.length === 0 ? (
           <div className="space-y-3">
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
             <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
@@ -223,6 +232,13 @@ export default function ExerciseDetailPage() {
           <ul className="mt-2 space-y-1 text-slate-700">
             {regressions.map((regression) => <li key={regression}>- {regression}</li>)}
           </ul>
+          {wallSquatPrimaryVideo && (
+            <div className="mt-3 space-y-2" data-wall-squat-alternate-video>
+              <h4 className="font-bold text-slate-900">{t('detail.wallSquatShallowVideo')}</h4>
+              <YouTubeEmbed title={t('detail.wallSquatShallowVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+              <a href="https://www.youtube.com/watch?v=j9BIE5Pfpzw" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">{t('detail.wallSquatShallowVideoOpen')} {t('detail.supplementalVideoNewTab')}</a>
+            </div>
+          )}
         </div>
         {progressions.length > 0 ? (
           <div>

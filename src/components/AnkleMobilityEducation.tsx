@@ -1,12 +1,15 @@
 import { useI18n } from '../services/i18n';
 
-export function AnkleMobilityMethod() {
+export function AnkleMobilityMethod({ standalone = false }: { standalone?: boolean } = {}) {
   const { t } = useI18n();
   return (
     <>
-      <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
-        {(['setup', 'touch', 'adjust', 'read'] as const).map((step) => (
-          <li key={step}>{t(`ankleMobility.guide.${step}`)}</li>
+      <ol className={standalone ? "grid gap-3 text-sm leading-6 text-slate-700" : "list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700"}>
+        {(['setup', 'touch', 'adjust', 'read'] as const).map((step, index) => (
+          <li key={step} className={standalone ? 'card flex items-start gap-3 p-3' : undefined}>
+            {standalone && <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-calm-100 font-bold text-calm-700">{index + 1}</span>}
+            <span>{t(`ankleMobility.guide.${step}`)}</span>
+          </li>
         ))}
       </ol>
       <p className="text-sm font-semibold leading-6 text-slate-800">{t('ankleMobility.stop')}</p>
@@ -14,11 +17,9 @@ export function AnkleMobilityMethod() {
   );
 }
 
-export function AnkleMobilityReferences() {
+export function AnkleMobilityReferences({ standalone = false }: { standalone?: boolean } = {}) {
   const { t } = useI18n();
-  return (
-    <details className="border-t border-calm-200">
-      <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.sources')}</summary>
+  const content = <>
       <div className="flex flex-wrap gap-x-3">
         {[
           ['https://pubmed.ncbi.nlm.nih.gov/11676731/', 'source'],
@@ -41,6 +42,12 @@ export function AnkleMobilityReferences() {
         {t('ankleMobility.videoSource')}
       </a>
       <p id="ankle-mobility-video-note" className="pb-2 text-sm leading-6 text-slate-700">{t('ankleMobility.videoSourceNote')}</p>
+  </>;
+  if (standalone) return <div className="card p-4">{content}</div>;
+  return (
+    <details className="border-t border-calm-200">
+      <summary className="focus-ring min-h-11 cursor-pointer rounded-md py-3 text-sm font-semibold text-calm-800">{t('ankleMobility.sources')}</summary>
+      {content}
     </details>
   );
 }

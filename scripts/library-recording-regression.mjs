@@ -43,8 +43,16 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const shoulderPress = exercise.id === 'catalog-shoulder-press';
       const sideSquat = exercise.id === 'catalog-side-squat';
       const wallHold = exercise.id === 'neck-wall-posture';
+      const dip = exercise.id === 'catalog-dip';
       const seatedRow = exercise.id === 'catalog-seated-row';
-      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || seatedRow, 'only scoped exercises have same-page save');
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || seatedRow, 'only scoped exercises have same-page save');
+      if (dip) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'no reference reps prefilled');
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-dip&amp;equipment=bodyweight'), 'original fallback');
+        assert(api.manual('?exercise=catalog-dip&equipment=bodyweight').includes('value="bodyweight" selected'));
+      }
       if (wallHold) {
         assert(recordMarkup.includes(language === 'en' ? 'Hold time (seconds)<input' : '停留時間（秒）<input'));
         assert.match(recordMarkup, /input[^>]*min="1"[^>]*max="86400"[^>]*step="1"[^>]*value=""/, 'empty static hold uses full-form boundaries');

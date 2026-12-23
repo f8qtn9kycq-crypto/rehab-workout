@@ -10,6 +10,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
+import WallExerciseVideo from '../components/WallExerciseVideo';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
@@ -177,11 +178,11 @@ export default function ExerciseDetailPage() {
         {wallSquatPrimaryVideo ? (
           <div className="space-y-2" data-wall-squat-primary-video>
             <h2 className="text-lg font-bold text-ink">{t('detail.wallSquatPrimaryVideo')}</h2>
-            <YouTubeEmbed title={`${wallSquatPrimaryVideo.label[language]} · ${wallSquatPrimaryVideo.credit}`} url={wallSquatPrimaryVideo.url} fallbackUrl={wallSquatPrimaryVideo.url} />
+            <WallExerciseVideo title={`${wallSquatPrimaryVideo.label[language]} · ${wallSquatPrimaryVideo.credit}`} url={wallSquatPrimaryVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
           </div>
          ) : wallPostureVideo ? (
           <div data-wall-posture-primary-video>
-            <YouTubeEmbed title={`${wallPostureVideo.label[language]} · ${wallPostureVideo.credit}`} url={wallPostureVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
+            <WallExerciseVideo title={`${wallPostureVideo.label[language]} · ${wallPostureVideo.credit}`} url={wallPostureVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
           </div>
         ) : alternate && supplementaryVideos.length === 0 ? (
           <div className="space-y-3">
@@ -270,8 +271,7 @@ export default function ExerciseDetailPage() {
                   <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
                 ))}
               </ol>
-              <YouTubeEmbed title={`${wallSquatShallowVideo.label[language]} · ${wallSquatShallowVideo.credit}`} url={wallSquatShallowVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
-              <a href="https://www.youtube.com/watch?v=vSrxia0hZiY&t=0s" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">{wallSquatShallowVideo.credit} · {t('detail.wallSquatShallowVideoOpen')} 0:00–0:42 {t('detail.supplementalVideoNewTab')}</a>
+              <WallExerciseVideo title={`${wallSquatShallowVideo.label[language]} · ${wallSquatShallowVideo.credit}`} url={wallSquatShallowVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
             </div>
           )}
         </div>

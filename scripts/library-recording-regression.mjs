@@ -12,6 +12,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 import ExerciseCard from '../src/components/ExerciseCard';
+import WallExerciseVideo from '../src/components/WallExerciseVideo';
 import ManualWorkoutPage from '../src/pages/ManualWorkoutPage';
 export { readLibraryRecordingSelection, libraryRecordingUrl } from '../src/utils/libraryRecording';
 export { exercises } from '../src/data/exercises';
@@ -19,6 +20,7 @@ export { equipmentChoiceIds } from '../src/data/manualWorkoutOptions';
 export function detail(id) {return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>);}
 export function card(exercise) {return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercises?mode=all']}><I18nProvider><ExerciseCard exercise={exercise}/></I18nProvider></MemoryRouter>);}
 export function manual(search) {return renderToStaticMarkup(<MemoryRouter initialEntries={['/logs/new'+search]}><I18nProvider><ManualWorkoutPage/></I18nProvider></MemoryRouter>);}
+export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallExerciseVideo title="Wall demo" url={url} fallbackUrl="https://www.youtube.com/results?search_query=wall+squat"/></I18nProvider>);}
 `);
   const result = await build({configFile:false,logLevel:'silent',esbuild:{jsx:'automatic'},build:{ssr:entry,write:false}});
   const chunks=Array.isArray(result)?result[0].output:result.output;
@@ -35,6 +37,13 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
   for(const language of ['zh-TW','en']) {
     data.set('rehab.language.v1',language);
     const before=JSON.stringify([...data]);
+    for (const invalid of ['', 'https://www.youtube.com/watch?v=bad']) {
+      const markup=api.wallVideo(invalid);
+      assert(!markup.includes('<iframe'), 'no invalid embed');
+      assert(!markup.includes('data-wall-video-help'), 'no fabricated original source');
+      assert(markup.includes('https://www.youtube.com/results?search_query=wall+squat'), 'invalid/missing URL preserves actual search fallback');
+    }
+
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
       const overview = detail.split('<section id="overview"')[1].split('</section>')[0];
@@ -44,12 +53,17 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       if (exercise.id === 'knee-wall-squat') {
         assert(overview.includes('data-wall-squat-primary-video="true"') && (overview.match(/<iframe\b/g)||[]).length===1);
         assert(overview.includes('@ReChilll_001') && !overview.includes('j9BIE5Pfpzw'));
+        assert(steps.includes(language==='en'?'feet slightly forward of the wall':'雙腳離牆一小步'));
+        assert(overview.includes('https://www.youtube.com/watch?v=2UeAYq2tOv0'));
         assert(!overview.includes(language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'));
         assert(steps.includes(language==='en'?'90 degrees is not required':'不必蹲到 90 度'));
         assert.equal((steps.match(/<li\b/g)||[]).length,4);
         assert(adjustments.includes('data-wall-squat-alternate-video="true"') && adjustments.includes('data-wall-squat-shallow-steps="true"'));
         assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1);
-        assert(adjustments.includes('Rehab My Patient') && adjustments.includes('vSrxia0hZiY') && adjustments.includes('0:00–0:42'));
+        assert(adjustments.includes('Rehab My Patient') && adjustments.includes('https://www.youtube.com/watch?v=vSrxia0hZiY'));
+        assert(!adjustments.includes('0:00–0:42') && !adjustments.includes('vSrxia0hZiY&amp;t=0s'), 'no redundant start-at-zero timestamp label or link');
+        const alternateDisclosure=adjustments.match(/<details[^>]*data-wall-video-help[^>]*>/);
+        assert(alternateDisclosure && !/\bopen(?:=|\s|>)/.test(alternateDisclosure[0]), 'alternate recovery collapsed by default');
         const shallow=adjustments.split('data-wall-squat-shallow-steps="true"')[1].split('</ol>')[0];
         assert.equal((shallow.match(/<li\b/g)||[]).length,4);
         if(language==='zh-TW') for(const original of exercise.steps) assert(shallow.includes(original));
@@ -59,8 +73,15 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         if (exercise.id === 'neck-wall-posture') {
           assert(overview.includes('data-wall-posture-primary-video="true"'));
           assert(overview.includes('@ReChilll_001') && (overview.match(/<iframe\b/g)||[]).length===1);
+          assert(overview.includes('https://www.youtube.com/watch?v=FPc4UQVOwC8'));
         } else assert(!detail.includes('data-wall-posture-primary-video'));
       }
+      if (['knee-wall-squat','neck-wall-posture'].includes(exercise.id)) {
+        const disclosure = overview.match(/<details[^>]*data-wall-video-help[^>]*>/);
+        assert(disclosure && !/\bopen(?:=|\s|>)/.test(disclosure[0]), 'playback help collapsed by default');
+        assert(overview.includes(language==='en'?'Video not playing?':'影片無法播放？'));
+        assert(overview.includes('rel="noopener noreferrer"'));
+      } else assert(!detail.includes('data-wall-video-help'), 'no other exercise receives wall recovery controls');
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';

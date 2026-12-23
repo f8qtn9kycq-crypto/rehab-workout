@@ -62,8 +62,22 @@ export async function readOrActivateManualRuntime(): Promise<ManualRuntimeSnapsh
   });
   return result ?? { mode: 'unavailable', epoch: '' };
 }
-type AtomicResult = { status: 'ok'; revision: number } | { status: 'conflict' | 'invalid' | 'corrupt' | 'write-failed' };
-export async function persistManualAtomic(draft: ManualWorkoutDraft, epoch: string | undefined): Promise<AtomicResult['status']> {
+export type RecoveryConfirmation = {
+  status: 'confirmation-required'; epoch: string; draftId: string; revision: number;
+  saved: ManualWorkout; projected: ManualWorkout | null;
+};
+export function recoveryConfirmationFor(previous: ManualWorkoutDraft | undefined, saved: ManualWorkout | undefined,
+  draft: ManualWorkoutDraft, epoch: string): RecoveryConfirmation | null {
+  if (!saved || !previous) return null;
+  const previousProjection = projectManualDraft(previous);
+  const projected = projectManualDraft(draft);
+  if (previousProjection && sameRecoveryProjection(previousProjection, saved)) return null;
+  if (projected && sameRecoveryProjection(projected, saved)) return null;
+  return { status: 'confirmation-required', epoch, draftId: draft.id, revision: draft.revision, saved, projected };
+}
+type AtomicFailure = 'conflict' | 'invalid' | 'corrupt' | 'write-failed';
+type AtomicResult = { status: 'ok'; revision: number } | { status: AtomicFailure } | RecoveryConfirmation;
+export async function persistManualAtomic(draft: ManualWorkoutDraft, epoch: string | undefined, confirmation?: RecoveryConfirmation): Promise<'ok' | AtomicFailure | RecoveryConfirmation> {
   const result = await transactManualWorkouts<AtomicResult>((raw, write) => {
     if (!validateAuthoritative(raw)) return { status: 'corrupt' };
     if (raw.epoch !== epoch || legacyChanged(raw)) return { status: 'conflict' };
@@ -72,12 +86,21 @@ export async function persistManualAtomic(draft: ManualWorkoutDraft, epoch: stri
     const saved = raw.history.find(h => h.id === draft.id);
     const next = { ...draft, revision: draft.revision + 1 };
     if (previous && previous.revision !== draft.revision) {
-      if (previous.revision === next.revision && same(previous, next)) return { status: 'ok', revision: next.revision };
+      if (!confirmation && previous.revision === next.revision && same(previous, next)) return { status: 'ok', revision: next.revision };
       return { status: 'conflict' };
     }
     if (!previous && (saved || draft.revision !== 0)) return { status: 'conflict' };
     const projected = projectManualDraft(next);
     if (projected && !validManualWorkout(projected)) return { status: 'invalid' };
+    // Only a genuinely divergent existing draft that would affect saved history
+    // needs a confirmation. Matching/new drafts retain the existing writer path.
+    const request = recoveryConfirmationFor(previous, saved, draft, raw.epoch);
+    if (request) {
+      if (!confirmation) return request;
+      // The preview is bound to this exact history, proposed projection, revision
+      // and epoch inside the same transaction. Stale or unrelated consent is refused.
+      if (!same(confirmation, request)) return { status: 'conflict' };
+    } else if (confirmation) return { status: 'conflict' };
     const others = raw.history.filter(h => h.id !== draft.id);
     write({ ...raw, drafts: [next, ...raw.drafts.filter(d => d.id !== draft.id)], history: projected ? [projected, ...others] : others });
     return { status: 'ok', revision: next.revision };
@@ -86,5 +109,5 @@ export async function persistManualAtomic(draft: ManualWorkoutDraft, epoch: stri
   if (result.status === 'ok') draft.revision = result.revision;
   await refreshManualRuntime();
   notifyManualRuntimeChanged();
-  return result.status;
+  return result.status === 'confirmation-required' ? result : result.status;
 }

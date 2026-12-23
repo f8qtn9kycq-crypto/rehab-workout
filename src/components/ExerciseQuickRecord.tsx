@@ -31,7 +31,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   const readOnly = runtime !== undefined && (runtime.mode !== 'authoritative' || runtime.lateLegacy);
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
-  const retainEnteredDetails = perSide || exerciseId === 'catalog-dip';
+  const retainEnteredDetails = perSide || exerciseId === 'catalog-dip' || exerciseId === 'catalog-seated-row';
   const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
   const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;
@@ -76,7 +76,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
         const previous = draftRef.current;
         const current = new Date();
         const identity = previous ?? { id: manualWorkoutId(), date: localDate(current), createdAt: current.toISOString() };
-        // For side squat and dip, collapsing optional details changes visibility, not the entered record.
+        // For the reviewed recorders, collapsing optional details changes visibility, not the entered record.
         // Empty/unvisited rows still fall back to the explicit basic dose; other quick recorders
         // retain their existing collapsed-panel semantics pending their own review.
         const submittedDetails = (retainEnteredDetails || advancedPanel.current?.open) ? details : {};

@@ -153,11 +153,47 @@ try {
   assert.equal(dipExercise.exerciseId, 'catalog-dip');
   assert.equal(Object.hasOwn(dipExercise, 'repBasis'), false);
   assert.deepEqual(dipExercise.sets, [{ reps: 7, equipment: '' }, { reps: 5, equipmentId: 'bodyweight', grip: 'demo', weightKg: 0 }]);
+  const rowIdentity = { id: 'synthetic-seated-row', date, createdAt };
+  const seatedRow = rows => buildExerciseQuickDraft(rowIdentity, 'catalog-seated-row', '機械坐姿划船', rows);
+  const beforeRow = store.get(key);
+  for (const rows of [[], [{}], [{ reps: 0 }], [{ reps: 1.2 }], [{ reps: 1001 }], [{ reps: 6, holdSeconds: 10 }],
+    [{ durationSeconds: 10 }], [{ reps: 6, durationSeconds: 10 }], [{ reps: 6, equipmentId: 'unknown' }],
+    ...[-1, 1000.1, NaN, Infinity].map(weightKg => [{ reps: 6, weightKg }])]) {
+    assert.equal(seatedRow(rows), null, 'reject invalid or alternative dose modes for bilateral machine row');
+  }
+  const machineDraft = seatedRow([{ reps: 6 }, { reps: 5, weightKg: 0 },
+    { reps: 4, weightKg: 12.5, equipmentId: 'machine', grip: ' neutral handle ' }]);
+  assert(machineDraft);
+  assert.equal(store.get(key), beforeRow);
+  assert.equal(machineDraft.exercises[0].doseMode, 'reps');
+  assert.equal(Object.hasOwn(machineDraft.exercises[0], 'repBasis'), false);
+  fail = key;
+  assert.equal(await api.persistManualDraft(machineDraft), 'write-failed');
+  assert.equal(store.get(key), beforeRow);
+  const recoveredRow = api.readManualDrafts().drafts.find(d => d.id === rowIdentity.id);
+  assert.equal(recoveredRow.exercises[0].exerciseId, 'catalog-seated-row');
+  assert.equal(recoveredRow.exercises[0].doseMode, 'reps');
+  fail = undefined;
+  assert.deepEqual(await Promise.all([api.persistManualDraft(machineDraft), api.persistManualDraft(machineDraft)]), ['ok', 'ok']);
+  const [rowRecord, ...unchangedOnRowSave] = JSON.parse(store.get(key));
+  assert.equal(rowRecord.id, rowIdentity.id);
+  assert.deepEqual(unchangedOnRowSave, JSON.parse(beforeRow), 'older rows, including previous quick modes, stay unchanged');
+  const rowExercise = rowRecord.exercises[0];
+  assert.equal(rowExercise.exerciseId, 'catalog-seated-row');
+  assert.equal(Object.hasOwn(rowExercise, 'repBasis'), false);
+  assert.deepEqual(rowExercise.sets.map(row => row.reps), [6, 5, 4]);
+  assert.equal(Object.hasOwn(rowExercise.sets[0], 'weightKg'), false);
+  assert.equal(Object.hasOwn(rowExercise.sets[0], 'equipmentId'), false, 'required machine is a fallback form default, not a recorded value');
+  assert.equal(rowExercise.sets[1].weightKg, 0);
+  assert.equal(rowExercise.sets[2].weightKg, 12.5);
+  assert.equal(rowExercise.sets[2].equipmentId, 'machine');
+  assert.equal(rowExercise.sets[2].grip, 'neutral handle');
+  assert(rowExercise.sets.every(row => !Object.hasOwn(row, 'holdSeconds') && !Object.hasOwn(row, 'durationSeconds')));
   const stableDrafts = store.get(api.MANUAL_DRAFT_KEY);
   store.set(key, '{unknown:broken');
   assert.equal(await api.persistManualDraft(pullUpDraft), 'corrupt');
   assert.equal(store.get(key), '{unknown:broken');
   assert.equal(store.get(api.MANUAL_DRAFT_KEY), stableDrafts);
   assert(calls.every(lockName => lockName === 'rehab.manualWorkout.write'));
-  console.log('Quick record contract passed: pull-up, shoulder press and dip total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
+  console.log('Quick record contract passed: pull-up, shoulder press, dip and seated row total reps, weighted blank/zero/decimal, side squat per-side unchanged, static integer hold (not reps or elapsed duration), shared lock, quota/retry/dedup and untouched legacy/corrupt data.');
 } finally { rmSync(temp, { recursive: true, force: true }); }

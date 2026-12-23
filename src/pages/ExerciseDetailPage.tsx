@@ -1,13 +1,14 @@
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
-import SideSquatQuickRecord from '../components/SideSquatQuickRecord';
-import { ChevronDown, Clock, MapPin, PlayCircle } from 'lucide-react';
+import ExerciseQuickRecord from '../components/ExerciseQuickRecord';
+import { isExerciseQuickRecordId } from '../utils/exerciseQuickRecording';
+import { libraryRecordingUrl } from '../utils/libraryRecording';
+import { ChevronDown, Clock, MapPin } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
-import ExerciseDetailModal from '../components/ExerciseDetailModal';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
@@ -18,7 +19,7 @@ import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback
 import { getCaptionedExerciseWebp, getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
 import { getFrozenExerciseWebp } from '../data/frozenExerciseWebp';
 import { useI18n } from '../services/i18n';
-import { getExerciseById, getExerciseEquipment } from '../utils/exerciseModel';
+import { getExerciseById, getExerciseEquipment, getRequiredEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
 import { isBreathingGuideRelated, matchesBrowseArea } from '../data/exerciseBrowseMembership';
 
@@ -27,7 +28,6 @@ export default function ExerciseDetailPage() {
   const location = useLocation();
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
-  const [modalOpen, setModalOpen] = useState(false);
   const [wallSquatShallowFailed, setWallSquatShallowFailed] = useState(false);
   const origin = new URLSearchParams(location.search).get('from');
   const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
@@ -59,20 +59,22 @@ export default function ExerciseDetailPage() {
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
-  // Keep the original Y/T/W demonstration and its enlarge control primary.
+  // Keep the original Y/T/W demonstration first.
   const supplementaryVideos = exercise.id === 'catalog-prone-ytw' ? (exercise.alternateVideos ?? []) : [];
   const [alternate, ...additionalVideos] = exercise.alternateVideos ?? [];
-  const hasQuickRecord = exercise.id === 'catalog-side-squat';
+  const quickRecordId = isExerciseQuickRecordId(exercise.id) ? exercise.id : null;
+  const requiredRecordingEquipment = quickRecordId && quickRecordId !== 'catalog-side-squat' ? getRequiredEquipment(exercise) : [];
+  const primaryQuickRecord = quickRecordId !== null && quickRecordId !== 'neck-wall-posture';
   const primarySectionLinks = [
     ['steps', t('detail.sectionSteps')],
     ['safety', t('detail.sectionSafety')],
     ...(!exercise.catalogOnly ? [['start', t('detail.sectionStart')] as const] : []),
-    ...(hasQuickRecord ? [['record', t('detail.recordSectionTitle')] as const] : []),
+    ...(primaryQuickRecord ? [['record', t('detail.recordSectionTitle')] as const] : []),
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
     ['adjustments', t('detail.sectionAdjustments')],
-    ...(!hasQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
+    ...(!primaryQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
   const showOverviewDetail = exercise.id !== 'catalog-side-squat';
@@ -167,10 +169,6 @@ export default function ExerciseDetailPage() {
         ) : (
           <>
             <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
-            <button onClick={(event) => { event.currentTarget.focus(); setModalOpen(true); }} className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-4 font-bold text-slate-800">
-              <PlayCircle size={20} />
-              {t('detail.enlargeVideo')}
-            </button>
             {supplementaryVideos.map(({ url, credit }) => (
               <div className="space-y-2" key={url} data-ytw-video-reference>
                 <p className="text-sm text-slate-700">
@@ -259,8 +257,10 @@ export default function ExerciseDetailPage() {
           {t('detail.startSession')}
         </Link>
       </section>}
-      {hasQuickRecord ? <SideSquatQuickRecord /> : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
-      <ExerciseDetailModal exercise={exercise} isOpen={modalOpen} onClose={() => setModalOpen(false)} />
+      {quickRecordId ? <ExerciseQuickRecord key={quickRecordId} exerciseId={quickRecordId} title={displayExercise.title}
+        fullRecordingUrl={libraryRecordingUrl({ exerciseId: quickRecordId,
+          equipmentId: requiredRecordingEquipment.length === 1 ? requiredRecordingEquipment[0] : undefined })} />
+        : <ExerciseRecordingSetup key={exercise.id} exercise={exercise} />}
     </div>
   );
 }

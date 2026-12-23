@@ -61,7 +61,7 @@ git diff --check
 
 - 名稱／身份或隔離變更：用有意義回歸驗證雙語搜尋、舊資料不被改寫、記錄行為與 catalog-only 隔離；不為單純網址替換增加只比對常數的測試。
 - 圖像／mapping 變更另外執行 movement-art 與 source audits、重建及視覺證據流程；無圖像變更不重新生成資產。
-- 頁面檢查中英文名稱、器材、指引、影片 ID、實際 fallback 行為及 catalog-only 提示。針對變更在 320／375／390px 檢查可讀性與溢出；共用影片彈窗有變更時才套用 `docs/video-dialog-qa.md` 的焦點／關閉測試。
+- 頁面檢查中英文名稱、器材、指引、影片 ID、實際 fallback 行為及 catalog-only 提示。針對變更在 320／375／390px 檢查可讀性與溢出；影片呈現有變更時，使用 `docs/video-dialog-qa.md` 的內嵌、原生全螢幕許可與備援驗收。
 - 依 [來源與 QA 紀錄範本](references/evidence-template.md) 建立任務紀錄；填實際結果，不照抄過去 coverage 數字或 Pass。分開記本機、CI、瀏覽器、真人、真機、production 與影片播放證據。
 - 在授權範圍內建立／更新 PR，使用目前 template。審查路由、exact-head、請求去重與 Draft／Ready 統一依同一契約的 `risk_tiers`、`review_policy`、`control_plane` 與 `pull_request_state_policy`。
 - head 改變後重查 checks、review threads、requested changes 與必要證據；在 PR 留可追溯結果。若需要真人檢查，附對應 head 的 Preview、操作步驟與回報格式，不替真人回報。

@@ -56,3 +56,32 @@ assert.equal(await api.persistManualDraft(incomplete),'write-failed');assert.equ
 failKey='';data.set(api.MANUAL_DRAFT_KEY,'corrupt');
 assert.equal(await api.persistManualDraft(draft),'corrupt');assert.equal(data.get(api.MANUAL_DRAFT_KEY),'corrupt');
 console.log('Draft persistence passed: partial input, stable IDs, completed-only history, revisions, cycling confirmation, quota failure, reconciliation, no duplicates and corrupt preservation.');
+
+// The pre-instanceId projection contract was introduced in eed70ab200c8c60fb33b2b1c991b42373d199db8.
+// Historical records without that ID compare without writes; all other values, including explicit IDs, remain significant.
+const atomicResult = await build({configFile:false,logLevel:'silent',build:{write:false,lib:{entry:'src/services/manualWorkoutAtomic.ts',formats:['es']},rollupOptions:{output:{inlineDynamicImports:true}}}});
+const atomicCode = (Array.isArray(atomicResult)?atomicResult[0]:atomicResult).output.find(c=>c.type==='chunk').code;
+const { recoveryDraftIds } = await import(`data:text/javascript;base64,${Buffer.from(atomicCode).toString('base64')}`);
+const historicDraft = {id:'old-workout',date,createdAt:new Date().toISOString(),revision:2,cyclingConfirmed:false,
+  exercises:[{id:'old-ex1',name:'Exercise',equipment:'',doseMode:'reps',legacy:false,sets:[{id:'old-set1',equipment:'',reps:5,completed:true}]},
+    {id:'old-ex2',name:'Exercise two',equipment:'',doseMode:'reps',legacy:false,sets:[{id:'old-set2',equipment:'',reps:6,completed:true}]}]};
+const modernHistory = api.projectManualDraft(historicDraft);
+const oldHistory = structuredClone(modernHistory); oldHistory.exercises.forEach(e=>delete e.instanceId);
+const recovery = history => recoveryDraftIds({history,drafts:[historicDraft]});
+assert.deepEqual(recovery([oldHistory]), []);
+assert.deepEqual(recovery([modernHistory]), []);
+const mixed = structuredClone(modernHistory); delete mixed.exercises[0].instanceId;
+assert.deepEqual(recovery([mixed]), []);
+mixed.exercises[1].instanceId='other-id';
+assert.deepEqual(recovery([mixed]), [historicDraft.id]);
+const explicitUndefined=structuredClone(oldHistory); explicitUndefined.exercises[0].instanceId=undefined;
+assert.deepEqual(recovery([explicitUndefined]), [historicDraft.id]);
+const changed=structuredClone(oldHistory); changed.exercises[0].sets[0].reps=9;
+assert.deepEqual(recovery([changed]), [historicDraft.id]);
+const reordered=structuredClone(oldHistory); reordered.exercises.reverse();
+assert.deepEqual(recovery([reordered]), [historicDraft.id]);
+assert.deepEqual(recovery([]),[historicDraft.id]);
+const uncompleted=structuredClone(historicDraft); uncompleted.exercises.forEach(e=>e.sets.forEach(s=>s.completed=false));
+assert.deepEqual(recoveryDraftIds({history:[oldHistory],drafts:[uncompleted]}),[historicDraft.id]);
+assert.deepEqual(recoveryDraftIds({history:[],drafts:[uncompleted]}),[]);
+console.log('Recovery projection passed: historical absent IDs, mixed shape, explicit mismatch, true content/order mismatch, missing history, interrupted last uncheck.');

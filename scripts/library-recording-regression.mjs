@@ -38,7 +38,56 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
-      for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
+      const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
+      const pullUp = exercise.id === 'catalog-pull-up';
+      const shoulderPress = exercise.id === 'catalog-shoulder-press';
+      const sideSquat = exercise.id === 'catalog-side-squat';
+      const wallHold = exercise.id === 'neck-wall-posture';
+      const dip = exercise.id === 'catalog-dip';
+      const seatedRow = exercise.id === 'catalog-seated-row';
+      assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || seatedRow, 'only scoped exercises have same-page save');
+      if (dip) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'no reference reps prefilled');
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-dip&amp;equipment=bodyweight'), 'original fallback');
+        assert(api.manual('?exercise=catalog-dip&equipment=bodyweight').includes('value="bodyweight" selected'));
+      }
+      if (wallHold) {
+        assert(recordMarkup.includes(language === 'en' ? 'Hold time (seconds)<input' : '停留時間（秒）<input'));
+        assert.match(recordMarkup, /input[^>]*min="1"[^>]*max="86400"[^>]*step="1"[^>]*value=""/, 'empty static hold uses full-form boundaries');
+        assert(!recordMarkup.includes('<details'), 'no unrelated optional weight/reps controls on Hold');
+        assert(recordMarkup.includes('/logs/new?exercise=neck-wall-posture&amp;equipment=wall'), 'original fallback');
+        const wallForm = api.manual('?exercise=neck-wall-posture&equipment=wall');
+        assert(wallForm.includes('value="wall" selected'));
+        assert(wallForm.includes('value="holdSeconds"'), 'existing full form offers Hold');
+      }
+      if (pullUp) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-pull-up&amp;equipment=bodyweight'), 'full-form link retains original default equipment');
+        assert(!recordMarkup.includes('value="3"'), 'reference reps are never prefilled');
+      }
+      if (shoulderPress) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-shoulder-press&amp;equipment=barbell'), 'original barbell default stays on full-form link');
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
+        assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
+        if (language === 'zh-TW') assert(recordMarkup.includes('填寫這次實際完成的槓鈴肩推。'), 'accurate same-page context');
+      }
+      if (seatedRow) {
+        assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
+        assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+        assert(recordMarkup.includes('/logs/new?exercise=catalog-seated-row&amp;equipment=machine'), 'machine default stays on full-form link');
+        assert.match(recordMarkup, /input[^>]*inputMode="decimal"[^>]*value=""/, 'advanced weight is optional and blank by default');
+        assert(!recordMarkup.includes('value="8"'), 'reference reps are never prefilled');
+        const machineForm = api.manual('?exercise=catalog-seated-row&equipment=machine');
+        assert(machineForm.includes('value="machine" selected'), 'existing full form keeps machine default');
+        assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(machineForm), 'fallback never fabricates actual dose');
+      }
+      if (sideSquat) assert(recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
+      if (!wallHold) for(const id of api.equipmentChoiceIds) assert(detail.includes('value="'+id+'"'),`shared equipment ${id}`);
       assert.equal(detail.includes(`href="/session/${exercise.id}"`),!exercise.catalogOnly,'guided eligibility unchanged');
       assert(api.card(exercise).includes(`/exercise/${exercise.id}?mode=all#record`),'card keeps library context and points to setup');
     }

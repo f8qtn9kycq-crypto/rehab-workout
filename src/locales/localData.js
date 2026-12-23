@@ -1,6 +1,6 @@
 export default {
   en: {
-    manualPersistence: { loading: 'Loading workout records…', readOnly: 'This version can read your workout records but cannot safely save changes. Reload the current version to continue.', lateLegacy: 'Older workout storage changed. The stored bytes are retained; reload the latest version and reconcile them before editing.' },
+    manualPersistence: { loading: 'Loading workout records…', readOnly: 'This version can read your workout records but cannot safely save changes. Reload the current version to continue.', recovery: 'Some legacy workout drafts differ from saved history. The original history and drafts are retained. Resume the affected drafts to check them.', lateLegacy: 'Older workout storage changed. The stored bytes are retained; reload the latest version and reconcile them before editing.' },
     logs: {
       clearLocalDataTitle: 'Clear local app data',
       clearLocalDataBody: 'Use this only for troubleshooting or starting fresh on this device. This clears training, breathing and body-response records, function check-ins, assessment, onboarding, safety check state, and language preference from this browser.',
@@ -12,7 +12,7 @@ export default {
     },
   },
   'zh-TW': {
-    manualPersistence: { loading: '正在讀取訓練紀錄…', readOnly: '此版本可讀取訓練紀錄，但無法安全儲存變更。重新載入目前版本後再繼續。', lateLegacy: '舊版訓練儲存資料已變更。原始資料已保留，請重新載入最新版本並核對後再編輯。' },
+    manualPersistence: { loading: '正在讀取訓練紀錄…', readOnly: '此版本可讀取訓練紀錄，但無法安全儲存變更。重新載入目前版本後再繼續。', recovery: '部分舊版訓練草稿與已儲存紀錄不同。原始紀錄及草稿已保留，請繼續相關草稿核對。', lateLegacy: '舊版訓練儲存資料已變更。原始資料已保留，請重新載入最新版本並核對後再編輯。' },
     logs: {
       clearLocalDataTitle: '清除本機資料',
       clearLocalDataBody: '僅在疑難排解或想重新開始時使用。這會清除這台瀏覽器中的訓練、呼吸、身體反應、功能確認、評估、首次導覽、安全確認狀態與語言偏好。',

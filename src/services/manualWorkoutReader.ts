@@ -1,3 +1,4 @@
+import { readOrActivateManualRuntime } from './manualWorkoutAtomic';
 import { MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY, transactManualWorkouts } from './manualWorkoutPersistence';
 import { validManualWorkout } from './manualWorkoutStorage';
 import { validDraft } from './manualWorkoutDraftStorage';
@@ -20,7 +21,7 @@ export async function readManualRuntime(): Promise<ManualRuntimeSnapshot> {
 }
 let refreshQueue = Promise.resolve();
 function refresh(): Promise<void> {
-  refreshQueue = refreshQueue.then(async () => { publishManualRuntime(await readManualRuntime()); });
+  refreshQueue = refreshQueue.then(async () => { publishManualRuntime(await readOrActivateManualRuntime()); });
   return refreshQueue;
 }
 export async function initializeManualReader(): Promise<void> {

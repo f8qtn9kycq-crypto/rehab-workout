@@ -1,3 +1,4 @@
+import { persistManualAtomic } from './manualWorkoutAtomic';
 import { getManualRuntimeSnapshot, guardLegacyManualWrite, notifyManualRuntimeChanged } from './manualWorkoutRuntime';
 import { localDate } from './activityStorage';
 import { safeSetItem } from './localStorageService';
@@ -82,7 +83,8 @@ function persistUnlocked(draft: ManualWorkoutDraft): ManualWorkoutSaveResult | '
 export async function persistManualDraft(draft: ManualWorkoutDraft, epoch?: string): Promise<ManualWorkoutSaveResult | 'conflict'> {
   const runtime = getManualRuntimeSnapshot();
   // The rollback reader can display authoritative records but must never use the obsolete writer.
-  if (runtime && runtime.mode !== 'legacy') return runtime.mode === 'authoritative' ? 'conflict' : 'write-failed';
+  if (runtime?.mode === 'authoritative') return persistManualAtomic(draft, epoch);
+  if (runtime && runtime.mode !== 'legacy') return 'write-failed';
   if (runtime) {
     const guarded = () => guardLegacyManualWrite(epoch, () => persistUnlocked(draft));
     const result = typeof navigator !== 'undefined' && navigator.locks

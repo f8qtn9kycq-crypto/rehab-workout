@@ -124,6 +124,17 @@ export function renderEmbeddedReferences() {
     const measuring = as(allowed, route + '#ankle-record-entry');
     assert.doesNotMatch(measuring, /<section hidden="" id="ankle-check"/);
     const result = as(allowed, route + '#ankle-result');
+    // Direct Check anchors keep their own step; a newly mounted education-only
+    // deep link has no prior Check step and therefore points back to the hero.
+    for (const [markup, destination] of [
+      [as(allowed, route), '#ankle-title'], [started, '#ankle-check'], [measuring, '#ankle-record-entry'],
+      [result, '#ankle-result'], [as(allowed, route + '#ankle-diagram'), '#ankle-diagram'],
+      [as(allowed, route + '#ankle-method'), '#ankle-method'],
+      [as(allowed, route + '#ankle-why'), '#ankle-title'], [as(allowed, route + '#ankle-next'), '#ankle-title'],
+    ]) {
+      const link = markup.match(/<a[^>]*aria-controls="ankle-panel-method"[^>]*>/)?.[0] ?? '';
+      assert(link.includes('href="/ankle-mobility' + destination + '"'), 'Check tab preserves direct anchors without inventing a prior step');
+    }
     assert.match(result, /<section hidden="" aria-labelledby="ankle-record"/);
     assert.match(started, /id="ankle-cm-left"/);
     assert.match(started, /id="ankle-cm-right"/);

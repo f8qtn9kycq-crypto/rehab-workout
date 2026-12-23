@@ -29,7 +29,10 @@ export function AnkleMobilityReferences({ standalone = false }: { standalone?: b
           ['https://www.bodytalkether.com/posts/ankle-mobility-squat-back-pain', 'kneelingSource'],
           ['https://www.tpta.org.tw/images/news/202603110509069EBFB2/%E7%89%A9%E7%90%86%E6%B2%BB%E7%99%8291-51%282%29-00%20%E8%AB%96%E6%96%87%E6%91%98%E8%A6%81%201.pdf#page=41', 'sprainResearchSource'],
           ['https://www.instagram.com/p/Dg9CIFhAvaA/', 'originalCoachSource'],
-          ...(standalone ? [['https://www.youtube.com/watch?v=7tW0vIeTggs', 'kineticChainSource']] : []),
+          ...(standalone ? [
+            ['https://www.youtube.com/watch?v=7tW0vIeTggs', 'kineticChainSource'],
+            ['https://www.youtube.com/watch?v=IP_VZPjDUQE', 'nextCards.retest.warmupSource'],
+          ] : []),
         ].map(([href, key]) => (
           <a key={href} href={href} target="_blank" rel="noreferrer"
             className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">

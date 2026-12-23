@@ -3,7 +3,9 @@
 // PW_PACKAGE=/absolute/path/to/playwright node scripts/seated-row-quick-atomic-browser-qa.cjs
 const {chromium,webkit}=require(process.env.PW_PACKAGE||'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const root=path.resolve(__dirname,'../dist');
+const root=process.env.QA_DIST ? path.resolve(process.env.QA_DIST) : path.resolve(__dirname,'../dist');
+const oldNegative=process.env.QA_EXPECT_OLD==='1';
+if(oldNegative&&!process.env.QA_DIST)throw Error('Separate baseline dist required');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
@@ -36,11 +38,20 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port, machineRow=base+'/exercise/catalog-seated-row#record';
  let profiles=0;
- try{for(const [engine,driver]of Object.entries({chromium,webkit})){const browser=await driver.launch();try{for(const width of [320,375,390])for(const lang of ['en','zh-TW']){
+ try{for(const [engine,driver]of Object.entries({chromium,webkit})){if(oldNegative&&engine!=='chromium')continue;const browser=await driver.launch();try{for(const width of (oldNegative?[375]:[320,375,390]))for(const lang of (oldNegative?['en']:['en','zh-TW'])){
   const c=await browser.newContext({viewport:{width,height:844},locale:lang});
   try{
    await c.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
    const [o,p]=await Promise.all([c.newPage(),c.newPage()]);await o.goto(base+'/fixture.html');await o.evaluate(l=>{localStorage.setItem('rehab.language.v1',l);localStorage.setItem('rehab.onboardingSeen.v1','true')},lang);
+   if(oldNegative){
+    let n=0;
+    for(const id of ['catalog-pull-up','catalog-shoulder-press']){
+     await ready(p,base+'/exercise/'+id+'#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'lost prior details',weight:2});await collapse(p);
+     const e=latest(await save(p,o,++n));assert.equal(e.exerciseId,id);assert.deepEqual(values(e),[[5,null,null,null]]);
+     console.log('OLD NEGATIVE PROOF',id,'collapsed fields discarded');
+    }
+    profiles++;continue;
+   }
    await ready(p,machineRow);assert.equal(await basic(p).nth(1).inputValue(),'');assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),lang==='en'?'Reps':'次數');
    assert.equal(await p.locator('a[href="/session/catalog-seated-row"]').count(),0);assert.equal(await record(p).locator('a').getAttribute('href'),'/logs/new?exercise=catalog-seated-row&equipment=machine');
    const empty=await waitCount(o,0);assert.equal(empty.drafts.length,0);
@@ -89,13 +100,42 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
    const after=await waitCount(o,++n);assertMachineRow(after,[[9,'machine','atomic retry',0]]);const d=after.drafts.find(d=>d.id===ids[0]);assert(d);
    assert.deepEqual([d.id,d.exercises[0].id,d.exercises[0].sets[0].id],ids);assert.equal(after.history.filter(h=>h.id===ids[0]).length,1);
    await record(p).locator('a[href*="/logs/new?draft="]').click();await p.waitForURL('**/logs/new?draft=*');assert.equal(new URL(p.url()).searchParams.get('draft'),ids[0]);
-   // Other supported exercises retain their scope, labels and existing collapsed behavior.
+   // Other supported exercises retain scope and labels, with parity for two existing total-rep recorders.
    for(const [id,label]of [['catalog-pull-up',lang==='en'?'Reps':'次數'],['catalog-shoulder-press',lang==='en'?'Reps':'次數'],['catalog-dip',lang==='en'?'Reps':'次數'],['catalog-side-squat',lang==='en'?'Reps per side':'每側次數'],['neck-wall-posture',lang==='en'?'Hold time (seconds)':'停留時間（秒）']]){
     await ready(p,base+'/exercise/'+id+'#record');assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),label);
    }
-   for(const id of ['catalog-pull-up','catalog-shoulder-press']){
-    await ready(p,base+'/exercise/'+id+'#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'unchanged adjacent',weight:2});await collapse(p);
-    const adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,id);assert.deepEqual(values(adjacent),[[5,null,null,null]]);
+   for(const [id,equipment] of [['catalog-pull-up','bodyweight'],['catalog-shoulder-press','barbell']]){
+    const url=base+'/exercise/'+id+'#record';
+    const assertDetails=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,id);assert.equal(e.repBasis,undefined);assert(e.sets.every(set=>set.holdSeconds===undefined&&set.durationSeconds===undefined));assert.deepEqual(values(e),want);assert.deepEqual(values(v.drafts.find(d=>d.id===v.history[0].id).exercises[0]),want);};
+    await ready(p,url);assert.equal(await record(p).locator('a').getAttribute('href'),'/logs/new?exercise='+id+'&equipment='+equipment);
+    await setBase(p,1,5);assertDetails(await save(p,o,++n),[[5,null,null,null]]);
+    await ready(p,url);await setBase(p,3,5);await expand(p);
+    assert.equal(await rows(p).first().locator('select').inputValue(),'');
+    await setRow(rows(p).nth(0),{reps:7,equipment,grip:'retained details',weight:0});
+    await setRow(rows(p).nth(1),{reps:8,equipment,grip:'clear',weight:2.5});
+    await rows(p).nth(1).locator('select').selectOption('');await rows(p).nth(1).locator('input[maxlength="40"]').fill('');
+    await collapse(p);assertDetails(await save(p,o,++n),[[7,equipment,'retained details',0],[8,null,null,2.5],[5,null,null,null]]);
+    // A hidden invalid override must not degrade to the basic dose or write a draft.
+    await ready(p,url);await setBase(p,1,5);await expand(p);
+    const hidden=rows(p).first().locator('input[type=number]').first();await hidden.fill('1.5');await collapse(p);
+    prior=await state(o);await submit(p).click();await record(p).locator('[role=alert]').waitFor();assert.deepEqual(await state(o),prior);assert.equal(await hidden.isVisible(),true);
+    await hidden.fill('');await collapse(p);assertDetails(await save(p,o,++n),[[5,null,null,null]]);
+    for(const pos of [0,1])for(const token of ['-','1e']){
+     await ready(p,url);await setBase(p,1,5);await expand(p);const input=rows(p).first().locator('input[type=number]').nth(pos);
+     await input.pressSequentially(token);const before=await input.evaluate(e=>({value:e.value,bad:e.validity.badInput}));await collapse(p);
+     const after=await input.evaluate(e=>({value:e.value,bad:e.validity.badInput}));assert.equal(after.value,'');if(engine==='webkit')assert.equal(after.bad,true);
+     if(after.bad){prior=await state(o);await submit(p).click();await record(p).locator('[role=alert]').waitFor();assert.deepEqual(await state(o),prior);assert.equal(await input.isVisible(),true);await input.fill('');await collapse(p)}else assert.equal(before.bad,false);
+     assertDetails(await save(p,o,++n),[[5,null,null,null]]);
+    }
+    await ready(p,url);await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:9,equipment,grip:'parity retry',weight:0});await collapse(p);
+    prior=await state(o);await p.evaluate(()=>{const native=IDBObjectStore.prototype.put;window.failParity=true;IDBObjectStore.prototype.put=function(...args){const r=native.apply(this,args);if(window.failParity&&this.name==='records'){const d=args[0].drafts[0];window.parityIds=[d.id,d.exercises[0].id,d.exercises[0].sets[0].id];const tx=this.transaction;r.addEventListener('success',()=>tx.abort(),{once:true})}return r}});
+    await submit(p).click();await record(p).locator('[role=alert]').waitFor();assert.deepEqual(await state(o),prior);
+    const parityIds=await p.evaluate(()=>window.parityIds);assert(parityIds.every(Boolean));
+    await p.evaluate(()=>{window.failParity=false;const f=document.querySelector('#record form');f.requestSubmit();f.requestSubmit()});await record(p).locator('button[type=reset]').waitFor();
+    const savedParity=await waitCount(o,++n);assertDetails(savedParity,[[9,equipment,'parity retry',0]]);
+    const persisted=savedParity.drafts.find(d=>d.id===parityIds[0]);assert.deepEqual([persisted.id,persisted.exercises[0].id,persisted.exercises[0].sets[0].id],parityIds);assert.equal(savedParity.history.filter(h=>h.id===parityIds[0]).length,1);
+    await ready(p,url);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const button=await submit(p).boundingBox();assert(button&&button.height>=44);
+    console.log(engine,width,lang,id,'PASS retained details, invalid/clear, blank/zero, failure/retry IDs');
    }
    await ready(p,base+'/exercise/catalog-dip#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'dip retained',weight:0});await collapse(p);
    let adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,'catalog-dip');assert.deepEqual(values(adjacent),[[7,'bodyweight','dip retained',0]]);
@@ -107,5 +147,5 @@ const assertMachineRow=(v,want)=>{const e=latest(v);assert.equal(e.exerciseId,'c
    assert.deepEqual(await o.evaluate(()=>[localStorage.getItem('rehab.manualWorkouts.v1'),localStorage.getItem('rehab.manualWorkoutDrafts.v1')]),[null,null]);
    console.log(engine,width,lang,'PASS total reps, fallback, collapse, hidden invalid, atomic failure/retry IDs, adjacent controls; native badInput',badRejected,'sanitized',sanitizedEmpty);profiles++;
   }finally{await c.close()}
- }}finally{await browser.close()}}assert.equal(profiles,12);console.log('ALL PASS',profiles)}finally{server.close()}
+ }}finally{await browser.close()}}assert.equal(profiles,oldNegative?1:12);console.log('ALL PASS',profiles)}finally{server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

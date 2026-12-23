@@ -84,14 +84,14 @@ async function guidedSafety(p,o,base,wallSlide,lang){
     await submit(p).click();assert.deepEqual(await state(o),empty);
    }
    await ready(p,wallSlide);await setBase(p,1,5);let n=1;assertWallSlide(await save(p,o,n),[[5,null,null,null]]);
-   await ready(p,wallSlide);await setBase(p,2,7);await expand(p);
+   await ready(p,wallSlide);await setBase(p,3,7);await expand(p);
    assert.equal(await rows(p).first().locator('input[inputmode="decimal"]').inputValue(),'');
    assert.equal(await rows(p).first().locator('select').inputValue(),'');
    assert.equal(await rows(p).first().locator('input[maxlength="40"]').inputValue(),'');
    await setRow(rows(p).nth(0),{reps:6,equipment:'wall',grip:'fixture grip',weight:0});
    await setRow(rows(p).nth(1),{reps:8,equipment:'wall',grip:'clear',weight:12.5});
    await rows(p).nth(1).locator('select').selectOption('');await rows(p).nth(1).locator('input[maxlength="40"]').fill('');
-   await collapse(p);assertWallSlide(await save(p,o,++n),[[6,'wall','fixture grip',0],[8,null,null,12.5]]);
+   await collapse(p);assertWallSlide(await save(p,o,++n),[[6,'wall','fixture grip',0],[8,null,null,12.5],[7,null,null,null]]);
    // The exact new ID must not silently save a hidden fractional reps override.
    await ready(p,wallSlide);await setBase(p,1,5);await expand(p);const fraction=rows(p).first().locator('input[type=number]').first();await fraction.fill('1.5');await collapse(p);
    let prior=await state(o);await submit(p).click();await record(p).locator('[role=alert]').waitFor();assert.deepEqual(await state(o),prior);assert.equal(await fraction.isVisible(),true);
@@ -119,13 +119,18 @@ async function guidedSafety(p,o,base,wallSlide,lang){
    const after=await waitCount(o,++n);assertWallSlide(after,[[9,'wall','atomic retry',0]]);const d=after.drafts.find(d=>d.id===ids[0]);assert(d);
    assert.deepEqual([d.id,d.exercises[0].id,d.exercises[0].sets[0].id],ids);assert.equal(after.history.filter(h=>h.id===ids[0]).length,1);
    await record(p).locator('a[href*="/logs/new?draft="]').click();await p.waitForURL('**/logs/new?draft=*');assert.equal(new URL(p.url()).searchParams.get('draft'),ids[0]);
-   // Other supported exercises retain their scope, labels and existing collapsed behavior.
+   // All six prior recorders retain their scope, labels and current detail behavior.
    for(const [id,label]of [['catalog-pull-up',lang==='en'?'Reps':'次數'],['catalog-shoulder-press',lang==='en'?'Reps':'次數'],['catalog-dip',lang==='en'?'Reps':'次數'],['catalog-seated-row',lang==='en'?'Reps':'次數'],['catalog-side-squat',lang==='en'?'Reps per side':'每側次數'],['neck-wall-posture',lang==='en'?'Hold time (seconds)':'停留時間（秒）']]){
     await ready(p,base+'/exercise/'+id+'#record');assert.equal(await basic(p).nth(1).evaluate(i=>i.labels[0].textContent),label);
    }
-   for(const id of ['catalog-pull-up','catalog-shoulder-press']){
-    await ready(p,base+'/exercise/'+id+'#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'unchanged adjacent',weight:2});await collapse(p);
-    const adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,id);assert.deepEqual(values(adjacent),[[5,null,null,null]]);
+   for(const [id,equipment] of [['catalog-pull-up','bodyweight'],['catalog-shoulder-press','barbell']]){
+    await ready(p,base+'/exercise/'+id+'#record');await setBase(p,3,5);await expand(p);
+    assert.equal(await rows(p).first().locator('select').inputValue(),'');
+    await setRow(rows(p).nth(0),{reps:7,equipment,grip:'retained adjacent',weight:0});
+    await setRow(rows(p).nth(1),{reps:8,equipment,grip:'clear',weight:2.5});
+    await rows(p).nth(1).locator('select').selectOption('');await rows(p).nth(1).locator('input[maxlength="40"]').fill('');
+    await collapse(p);
+    const adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,id);assert.deepEqual(values(adjacent),[[7,equipment,'retained adjacent',0],[8,null,null,2.5],[5,null,null,null]]);
    }
    await ready(p,base+'/exercise/catalog-dip#record');await setBase(p,1,5);await expand(p);await setRow(rows(p).first(),{reps:7,equipment:'bodyweight',grip:'dip retained',weight:0});await collapse(p);
    let adjacent=latest(await save(p,o,++n));assert.equal(adjacent.exerciseId,'catalog-dip');assert.deepEqual(values(adjacent),[[7,'bodyweight','dip retained',0]]);

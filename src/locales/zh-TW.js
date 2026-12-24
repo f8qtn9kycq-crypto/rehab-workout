@@ -94,7 +94,7 @@ export default {
       "scope": "這項測量用來追蹤自己的變化，不能判定深蹲受限的原因。"
     },
     "nextCards": {
-      "retest": { "title": "用同一方法複測", "warmupGuidance": "先在暖身前量測基準。若選擇進行腳踝活動度練習，再用相同條件複測。", "warmupSource": "林勁瑋｜深蹲前腳踝暖身" },
+      "retest": { "title": "用同一方法複測", "warmupGuidance": "先在暖身前量測基準。若選擇進行腳踝活動度練習，再用相同條件複測。", "warmupSource": "林勁瑋｜深蹲前腳踝暖身", "mobilitySource": "GYMEFIT｜放鬆三肌群改善踝關節活動度" },
       "incomplete": { "title": "沒量完可以下次再測", "body": "不必補填距離，也不要把未完成記成 0。" },
       "symptoms": { "title": "疼痛持續或反覆出現", "body": "建議由醫師或物理治療師評估。" }
     },

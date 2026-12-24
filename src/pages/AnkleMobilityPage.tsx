@@ -302,6 +302,10 @@ export function AnkleMobilityLanding() {
                         className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
                         {t('ankleMobility.nextCards.retest.warmupSource')}
                       </a>
+                      <a href="https://www.youtube.com/watch?v=HilapPJDS2A" target="_blank" rel="noopener noreferrer"
+                        className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
+                        {t('ankleMobility.nextCards.retest.mobilitySource')}
+                      </a>
                     </>
                   )}
                 </div>

@@ -45,8 +45,8 @@ try {
   const reviewedCalfSrc = '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp';
   assert.equal(createHash('sha256').update(readFileSync('public' + reviewedCalfSrc)).digest('hex'), '9cbcf4a1744259a33df9a971c2bd3ebccf2d03ce3cf6b5145892bb46f12700dd', 'human-reviewed reusable phase art');
   const rollerArt = {
-    'catalog-calf-foam-roller': ['e9afdafd67f1c00e202a17ed8fd7f7ca6ccf7a41e257e5b377d65e5e38146d74','7c998b1d2b53b452751475abf48504ea2c44fffade4e454053127142f3575734'],
-    'catalog-quadriceps-foam-roller': ['b112da59237c94519e4cb9ed8bef26ffb7cbe15956790099d1cf943abcced115','cfe84fc350016b10395722815a68b41bc8c68df119a4cbefaa5b1706136226bb'],
+    'catalog-calf-foam-roller': ['e9afdafd67f1c00e202a17ed8fd7f7ca6ccf7a41e257e5b377d65e5e38146d74','62c92780c4cce7a5ef19a29dbfb85d5a8e7884286d2f099e89c09d19350d5b26'],
+    'catalog-quadriceps-foam-roller': ['b112da59237c94519e4cb9ed8bef26ffb7cbe15956790099d1cf943abcced115','5c89474e2247c475899ff7e28c61f6e2f20d39b82d2fd04c015b654f207eb5ae'],
   };
   const rollerSrc = id => '/exercise-visuals/detail/' + id + '/breathing-style-v1.webp';
   for (const [id, [webp, png]] of Object.entries(rollerArt)) {

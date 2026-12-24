@@ -12,6 +12,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 import ExerciseCard from '../src/components/ExerciseCard';
+import WallExerciseVideo from '../src/components/WallExerciseVideo';
 import ManualWorkoutPage from '../src/pages/ManualWorkoutPage';
 export { readLibraryRecordingSelection, libraryRecordingUrl } from '../src/utils/libraryRecording';
 export { exercises } from '../src/data/exercises';
@@ -19,6 +20,7 @@ export { equipmentChoiceIds } from '../src/data/manualWorkoutOptions';
 export function detail(id) {return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>);}
 export function card(exercise) {return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercises?mode=all']}><I18nProvider><ExerciseCard exercise={exercise}/></I18nProvider></MemoryRouter>);}
 export function manual(search) {return renderToStaticMarkup(<MemoryRouter initialEntries={['/logs/new'+search]}><I18nProvider><ManualWorkoutPage/></I18nProvider></MemoryRouter>);}
+export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallExerciseVideo title="Wall demo" url={url} fallbackUrl="https://www.youtube.com/results?search_query=wall+squat"/></I18nProvider>);}
 `);
   const result = await build({configFile:false,logLevel:'silent',esbuild:{jsx:'automatic'},build:{ssr:entry,write:false}});
   const chunks=Array.isArray(result)?result[0].output:result.output;
@@ -35,8 +37,56 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
   for(const language of ['zh-TW','en']) {
     data.set('rehab.language.v1',language);
     const before=JSON.stringify([...data]);
+    for (const invalid of ['', 'https://www.youtube.com/watch?v=bad']) {
+      const markup=api.wallVideo(invalid);
+      assert(!markup.includes('<iframe'), 'no invalid embed');
+      assert(!markup.includes('data-wall-video-help'), 'no fabricated original source');
+      assert(markup.includes('https://www.youtube.com/results?search_query=wall+squat'), 'invalid/missing URL preserves actual search fallback');
+    }
+
     for(const exercise of api.exercises) {
       const detail=api.detail(exercise.id);
+      const overview = detail.split('<section id="overview"')[1].split('</section>')[0];
+      const steps = detail.split('<section id="steps"')[1].split('</section>')[0];
+      const adjustments = detail.split('<section id="adjustments"')[1].split('</section>')[0];
+      assert(!detail.includes('data-supplemental-video-source'), 'no redundant external rows for these sources');
+      if (exercise.id === 'knee-wall-squat') {
+        assert(overview.includes('data-wall-squat-primary-video="true"') && (overview.match(/<iframe\b/g)||[]).length===1);
+        assert(overview.includes('@ReChilll_001') && !overview.includes('j9BIE5Pfpzw'));
+        assert(steps.includes(language==='en'?'feet slightly forward of the wall':'雙腳離牆一小步'));
+        assert(overview.includes('https://www.youtube.com/watch?v=2UeAYq2tOv0'));
+        assert(!overview.includes(language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'));
+        assert(overview.includes(language==='en'?'The deeper bend is illustrative only. Keep the exercise shallow, comfortable, controlled and pain-free.':'較深的蹲姿僅供示意，訓練以舒適、可控制、無痛的淺蹲為主。'));
+        assert(steps.includes(language==='en'?'comfortable, controlled, pain-free shallow squat and hold for a few seconds':'舒適、可控制、無痛的淺蹲角度，停留數秒'));
+        assert(steps.includes(language==='en'?'90 degrees is not required':'不必蹲到 90 度'));
+        assert.deepEqual([exercise.sets, exercise.reps, exercise.holdSeconds, exercise.restSeconds], [2, 8, 5, 45], 'canonical guided timing preserved');
+        assert.equal((steps.match(/<li\b/g)||[]).length,4);
+        assert(adjustments.includes('data-wall-squat-alternate-video="true"') && adjustments.includes('data-wall-squat-shallow-steps="true"'));
+        assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1);
+        assert(adjustments.includes('Rehab My Patient') && adjustments.includes('https://www.youtube.com/watch?v=vSrxia0hZiY'));
+        assert(!adjustments.includes('0:00–0:42') && !adjustments.includes('vSrxia0hZiY&amp;t=0s'), 'no redundant start-at-zero timestamp label or link');
+        const alternateDisclosure=adjustments.match(/<details[^>]*data-wall-video-help[^>]*>/);
+        assert(alternateDisclosure && !/\bopen(?:=|\s|>)/.test(alternateDisclosure[0]), 'alternate recovery collapsed by default');
+        const shallow=adjustments.split('data-wall-squat-shallow-steps="true"')[1].split('</ol>')[0];
+        assert.equal((shallow.match(/<li\b/g)||[]).length,4);
+        if(language==='zh-TW') for(const original of exercise.steps) assert(shallow.includes(original));
+        assert.equal(exercise.youtubeEmbedUrl,'https://www.youtube.com/embed/j9BIE5Pfpzw','archival canonical source not rewritten');
+      } else {
+        assert(!detail.includes('data-wall-squat-primary-video') && !detail.includes('data-wall-squat-alternate-video'));
+        if (exercise.id === 'neck-wall-posture') {
+          assert(overview.includes('data-wall-posture-primary-video="true"'));
+          assert(overview.match(/<h2[^>]*>([^<]+)<\/h2>/g)?.some(h=>h.includes(language==='en'?'Wall posture variation demo':'靠牆姿勢變化示範')), 'variation is a visible heading, not just iframe title');
+          assert(!adjustments.includes('FPc4UQVOwC8'), 'sole posture player is not repeated in adjustments');
+          assert(overview.includes('@ReChilll_001') && (overview.match(/<iframe\b/g)||[]).length===1);
+          assert(overview.includes('https://www.youtube.com/watch?v=FPc4UQVOwC8'));
+        } else assert(!detail.includes('data-wall-posture-primary-video'));
+      }
+      if (['knee-wall-squat','neck-wall-posture'].includes(exercise.id)) {
+        const disclosure = overview.match(/<details[^>]*data-wall-video-help[^>]*>/);
+        assert(disclosure && !/\bopen(?:=|\s|>)/.test(disclosure[0]), 'playback help collapsed by default');
+        assert(overview.includes(language==='en'?'Video not playing?':'影片無法播放？'));
+        assert(overview.includes('rel="noopener noreferrer"'));
+      } else assert(!detail.includes('data-wall-video-help'), 'no other exercise receives wall recovery controls');
       assert(detail.includes('id="record"'),'record setup exists for every library exercise');
       const recordMarkup = detail.split('<section id="record"')[1].split('</section>')[0];
       const pullUp = exercise.id === 'catalog-pull-up';
@@ -48,7 +98,7 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       const machineReps = ['catalog-seated-row','catalog-lat-pulldown','catalog-leg-extension'].includes(exercise.id);
       const wallSlide = exercise.id === 'shoulder-wall-slide';
       const loadedRepsEquipment = exercise.id === 'catalog-bench-press' ? 'dumbbell' : exercise.id === 'catalog-squat' ? 'barbell' : null;
-      const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : ['hip-sit-to-stand','ankle-calf-raise'].includes(exercise.id) ? 'chair' : null;
+      const guidedRepsEquipment = exercise.id === 'shoulder-neck-band-row-low' ? 'resistance_band' : exercise.id === 'shoulder-neck-serratus-wall-push' ? 'wall' : ['hip-sit-to-stand','ankle-calf-raise','knee-calf-raise','ankle-seated-soleus-raise'].includes(exercise.id) ? 'chair' : null;
       assert.equal(recordMarkup.includes('type="submit"'), pullUp || shoulderPress || sideSquat || wallHold || dip || machineReps || wallSlide || Boolean(loadedRepsEquipment) || Boolean(guidedRepsEquipment) || elapsed, 'only scoped exercises have same-page save');
       if (dip) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
@@ -115,7 +165,7 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
       }
       if (guidedRepsEquipment) {
         assert.equal(exercise.catalogOnly, undefined, 'existing guided eligibility');
-        assert.equal(exercise.reps, exercise.id === 'ankle-calf-raise' ? 20 : 8); assert.equal(exercise.holdSeconds, 1, 'cadence metadata unchanged');
+        assert.equal(exercise.reps, {'ankle-calf-raise':20,'knee-calf-raise':12,'ankle-seated-soleus-raise':10}[exercise.id] ?? 8); assert.equal(exercise.holdSeconds, 1, 'cadence metadata unchanged');
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));
         assert(!recordMarkup.includes(language === 'en' ? 'Reps per side' : '每側次數'));
         assert(recordMarkup.includes(`/logs/new?exercise=${exercise.id}&amp;equipment=${guidedRepsEquipment}`));
@@ -124,6 +174,16 @@ export function manual(search) {return renderToStaticMarkup(<MemoryRouter initia
         const fallback = api.manual(`?exercise=${exercise.id}&equipment=${guidedRepsEquipment}`);
         assert(fallback.includes(`value="${guidedRepsEquipment}" selected`));
         assert(!/<input[^>]*type="number"[^>]*value="\d+"/.test(fallback));
+      }
+      const cadenceOnly = ['knee-calf-raise','ankle-seated-soleus-raise'].includes(exercise.id);
+      const cadenceHint = language === 'en' ? 'Quick record logs reps, not hold time. To record hold time instead, select Hold time in the full form.' : '快速紀錄只記次數，不記停留時間。若要記停留時間，請在完整表單改選停留時間。';
+      assert.equal(recordMarkup.includes(cadenceHint), cadenceOnly, 'only new cadence IDs explain reps-only record');
+      if (cadenceOnly) {
+        assert(!recordMarkup.includes('max="86400"'), 'quick form never offers or infers hold or elapsed actual seconds');
+        assert.match(recordMarkup, /input[^>]*required=""[^>]*max="1000"[^>]*value=""/, 'actual reps always explicit');
+        const full = api.manual('?exercise='+exercise.id+'&equipment=chair');
+        assert(full.includes('value="holdSeconds"'), 'full form keeps separately selectable Hold mode');
+        assert(full.includes('value="reps" selected'), 'full form remains single selected mode; reps default blank');
       }
       if (wallSlide) {
         assert(recordMarkup.includes(language === 'en' ? 'Reps<input' : '次數<input'));

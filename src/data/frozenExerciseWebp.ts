@@ -3,6 +3,7 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp',
   'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp',
+  'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp',
   'catalog-bench-press': '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp',
   'catalog-seated-row': '/exercise-visuals/detail/catalog-seated-row/frozen-equivalent.webp',
   'catalog-shoulder-press': '/exercise-visuals/detail/catalog-shoulder-press/frozen-equivalent.webp',
@@ -17,4 +18,11 @@ export function getFrozenExerciseWebp(id: string): string | undefined {
   if (id === 'catalog-side-squat') return '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp';
   if (id === 'catalog-seated-row') return '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
+}
+
+// Explicit single-ID opt-in: this one exercise uses the accepted representative
+// presentation outside library/detail, without altering its canonical PNG.
+// Keep other frozen IDs explicitly scoped to their existing caller surfaces.
+export function getSharedFrozenExerciseWebp(id: string): string | undefined {
+  return id === 'knee-calf-raise' ? getFrozenExerciseWebp(id) : undefined;
 }

@@ -36,7 +36,8 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
   const output = join(temp, 'entry.mjs'); writeFileSync(output, chunks.find(item => item.type === 'chunk').code);
   const api = await import(pathToFileURL(output));
   const { exercises, exercisePurposes, EMPTY_TAXONOMY, STRENGTH_GROUPS, LEG_PATTERNS, REHAB_FUNCTIONS, parseExerciseTaxonomy, matchesExerciseTaxonomy, matchesExerciseDiscovery } = api;
-  const legacy = Object.keys(exercisePurposes).sort().map(id => { const info = exercisePurposes[id]; return [id, info.primaryPurpose, info.secondaryPurposes?.[0] ?? null, info.rehabGroup ?? null]; });
+  const rollerIds = ['catalog-calf-foam-roller', 'catalog-quadriceps-foam-roller'];
+  const legacy = Object.keys(exercisePurposes).filter(id => !rollerIds.includes(id)).sort().map(id => { const info = exercisePurposes[id]; return [id, info.primaryPurpose, info.secondaryPurposes?.[0] ?? null, info.rehabGroup ?? null]; });
   assert.equal(legacy.length, 47);
   // b3e719a 的既有 primary／secondary／rehabGroup 契約，新增標籤不能重分類 C1。
   assert.equal(createHash('sha256').update(JSON.stringify(legacy)).digest('hex'), 'bb9bac8c44ac5900dbdee75dfccbf103006bb32330510fb411a1219123ce9902');
@@ -51,14 +52,14 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
     if (api.matchesExercisePurpose(exercise.id, 'rehab')) assert(info.rehabFunctions?.length, exercise.id);
     if (info.strengthGroups?.includes('legs')) assert(info.legPatterns?.length, exercise.id);
   }
-  assert.equal(ids('all').length, 47); assert.equal(ids('rehab').length, 37); assert.equal(ids('strength').length, 27);
+  assert.equal(ids('all').length, 49); assert.equal(ids('rehab').length, 39); assert.equal(ids('strength').length, 27);
   assert.deepEqual(ids('strength', { strengthGroup: 'push' }).sort(), ['catalog-bench-press','catalog-shoulder-press','catalog-dip','shoulder-neck-serratus-wall-push'].sort());
   assert.deepEqual(ids('strength', { strengthGroup: 'core' }), ['glute-bridge']);
   assert.equal(ids('strength', { strengthGroup: 'legs' }).length, 15);
   assert.deepEqual(ids('strength', { strengthGroup: 'legs', legPattern: 'squat' }).sort(), ['hip-sit-to-stand','knee-wall-squat','catalog-side-squat','catalog-squat'].sort());
   assert.deepEqual(ids('strength', { strengthGroup: 'legs', legPattern: 'lunge' }), ['catalog-rear-foot-elevated-split-squat']);
   assert.deepEqual(ids('strength', { strengthGroup: 'legs', legPattern: 'hinge' }), [], '不把臀橋或分腿蹲硬塞為髖鉸鏈');
-  assert.deepEqual(ids('rehab', { rehabFunction: 'care' }).sort(), ['neck-heat-relax','knee-rice-care'].sort());
+  assert.deepEqual(ids('rehab', { rehabFunction: 'care' }).sort(), ['neck-heat-relax','knee-rice-care',...rollerIds].sort());
   assert.deepEqual(ids('rehab', { rehabFunction: 'balance' }).sort(), ['ankle-single-leg-stand','ankle-single-leg-reach'].sort());
   assert(ids('rehab', { rehabFunction: 'strength' }).includes('neck-isometric'));
   assert(!ids('strength').includes('neck-isometric'), '復健肌力功能不擴張已確認的 Strength 用途');
@@ -139,7 +140,7 @@ export const library = url => renderToStaticMarkup(<MemoryRouter initialEntries=
     assert.equal(labels('missing').length, 0);
     assert.deepEqual(exercisePurposes['shoulder-neck-chin-tuck'].rehabFunctions, ['control'], 'short display badges do not add filter memberships');
     const base = '/exercises?mode=all&bodyArea=all';
-    for (const [params, count] of [['purpose=strength&group=push',4], ['purpose=strength&group=pull',5], ['purpose=strength&group=legs&pattern=squat',4], ['purpose=strength&group=core',1], ['purpose=rehab&function=balance',2], ['purpose=rehab&function=care',2], ['purpose=strength&group=legs&pattern=hinge',0], ['purpose=all&group=push&function=care',47]]) {
+    for (const [params, count] of [['purpose=strength&group=push',4], ['purpose=strength&group=pull',5], ['purpose=strength&group=legs&pattern=squat',4], ['purpose=strength&group=core',1], ['purpose=rehab&function=balance',2], ['purpose=rehab&function=care',4], ['purpose=strength&group=legs&pattern=hinge',0], ['purpose=all&group=push&function=care',49]]) {
       const html = api.library(base + '&' + params);
       assert.equal((html.match(/<article\b/g) ?? []).length, count, `${language}/${params}`);
       if (count === 0) assert(html.includes(language === 'en' ? 'Clear purpose and search' : '清除用途與搜尋'));

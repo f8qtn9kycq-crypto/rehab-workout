@@ -53,6 +53,10 @@ console.log('Records presentation regression passed: activity-only, guided-only,
 const manual = {id:'manual-1', date:'2026-09-19', createdAt:'2026-09-19T10:00:00Z', exercises:[{name:'Bench',equipment:'',exerciseId:'catalog-bench-press',sets:[{reps:8}]}]};
 const mixed = {...manual, id:'mixed', cyclingMinutes:10, exercises:[...manual.exercises,{name:'Mobility',equipment:'',kind:'mobility',sets:[{reps:1}]},{name:'Old name',equipment:'',sets:[{reps:4}]}]};
 assert.deepEqual(recordCategories({source:'manual',workout:manual}),['strength']);
+for (const id of ['catalog-calf-foam-roller', 'catalog-quadriceps-foam-roller']) {
+  const roller = {...manual, id, exercises:[{...manual.exercises[0], name:id, equipment:'foam_roller', exerciseId:id}]};
+  assert.deepEqual(recordCategories({source:'manual',workout:roller}),['rehab'], 'catalog-only relaxation is rehab when kind is absent');
+}
 const stretchWorkout = {...manual, id:'stretch-only', exercises:[{...manual.exercises[0], name:'World’s greatest stretch', exerciseId:'catalog-worlds-greatest-stretch'}]};
 const stretchSnapshot = JSON.stringify(stretchWorkout);
 assert.deepEqual(recordCategories({source:'manual',workout:stretchWorkout}),['rehab'],'canonical catalog-only mobility without kind is rehab');

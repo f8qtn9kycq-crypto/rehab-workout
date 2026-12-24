@@ -1,32 +1,32 @@
 # Exercise Coverage Audit
 
-Generated: 2026-10-25T08:16:27.748Z
+Generated: 2026-12-24T09:36:42.487Z
 
-Source commit: 293dd22
+Source commit: 49cddd1
 
 Scope: audit only. This report does not add exercise content, change recommendation behavior, change pain thresholds, or bypass SafetyGate.
 
 ## 1. Executive summary
 
-- Total exercises audited: 47
-- Catalog-only entries included in coverage counts: 12. These are searchable for reading only; these counts do not imply recommendation or guided-session availability.
+- Total exercises audited: 49
+- Catalog-only entries included in coverage counts: 14. These are searchable for reading only; these counts do not imply recommendation or guided-session availability.
 - Audit body areas: shoulder_hip, shoulder_neck, knee, ankle
 - App body area enums: shoulder, hip, shoulder_neck, knee, ankle
 - Canonical equipment ids: bodyweight, dumbbell, barbell, machine, kettlebell, chair, wall, resistance_band, foam_roller
-- Raw equipment-field bodyArea + difficulty + equipment gaps: 79
-- App-realistic filter dead-end combinations: 52
-- Canonical equipment with 0 exercises: foam_roller
+- Raw equipment-field bodyArea + difficulty + equipment gaps: 77
+- App-realistic filter dead-end combinations: 50
+- Canonical equipment with 0 exercises: None
 - Non-canonical exercise bodyArea values: None
 - Non-canonical exercise type values: None
 - Non-canonical exercise equipment values: None
-- Manual/backfill selectable canonical coverage: 47/47
+- Manual/backfill selectable canonical coverage: 49/49
 - Quick strength catalog-only isolation: 8/8
 
 Top 5 gaps:
 
 1. shoulder_neck has 0 intermediate and 0 advanced exercises.
-2. foam_roller has 0 total exercise coverage.
-3. Advanced coverage is missing for shoulder_neck, knee; overall, 52 app-realistic bodyArea + difficulty + equipment combinations have 0 matching exercises.
+2. foam_roller has 2 total catalog matches and 0 guided-eligible matches.
+3. Advanced coverage is missing for shoulder_neck, knee; overall, 50 app-realistic bodyArea + difficulty + equipment combinations have 0 matching exercises.
 4. 「為我推薦」/Recommended for me is a copy and explanation issue, not current evidence of recommendation logic failure.
 5. shoulder_hip is a user/audit mental model while the app stores shoulder and hip separately, which may confuse copy and reporting.
 
@@ -81,6 +81,8 @@ Top 5 gaps:
 | 機械坐姿划船 | catalog-seated-row | shoulder_hip | strength | intermediate | machine |
 | 機械膝伸 | catalog-leg-extension | knee | strength | intermediate | machine |
 | 弓步轉體伸展 | catalog-worlds-greatest-stretch | shoulder_hip | mobility | intermediate | bodyweight |
+| 坐姿滾筒小腿後側放鬆 | catalog-calf-foam-roller | ankle | relaxation | intermediate | foam_roller |
+| 俯臥滾筒股四頭肌放鬆 | catalog-quadriceps-foam-roller | knee | relaxation | intermediate | foam_roller |
 
 ## Manual/backfill canonical coverage
 
@@ -133,6 +135,8 @@ Top 5 gaps:
 | 側蹲（Side Squat） | catalog-side-squat | Yes | hip | strength | bodyweight, chair | catalogOnly: true | None |
 | 後腳抬高蹲（徒手／負重） | catalog-rear-foot-elevated-split-squat | Yes | hip | strength | bodyweight, chair, dumbbell, kettlebell | catalogOnly: true | None |
 | 弓步轉體伸展 | catalog-worlds-greatest-stretch | Yes | hip | mobility | bodyweight | catalogOnly: true | None |
+| 坐姿滾筒小腿後側放鬆 | catalog-calf-foam-roller | Yes | ankle | relaxation | foam_roller | catalogOnly: true | None |
+| 俯臥滾筒股四頭肌放鬆 | catalog-quadriceps-foam-roller | Yes | knee | relaxation | foam_roller | catalogOnly: true | None |
 
 ## 3. Difficulty coverage table
 
@@ -140,8 +144,8 @@ Top 5 gaps:
 | --- | --- | --- | --- |
 | shoulder_hip | 7 | 12 | 3 |
 | shoulder_neck | 10 | 0 | 0 |
-| knee | 4 | 2 | 0 |
-| ankle | 6 | 2 | 1 |
+| knee | 4 | 3 | 0 |
+| ankle | 6 | 3 | 1 |
 
 ## 4. Equipment coverage table
 
@@ -155,7 +159,7 @@ Top 5 gaps:
 | chair | 21 | shoulder_hip, shoulder_neck, knee, ankle | None |
 | wall | 7 | shoulder_hip, shoulder_neck, knee, ankle | advanced |
 | resistance_band | 6 | shoulder_hip, shoulder_neck, ankle | advanced |
-| foam_roller | 0 | None | beginner, intermediate, advanced |
+| foam_roller | 2 | knee, ankle | beginner, advanced |
 
 ## 5. Type coverage table
 
@@ -164,13 +168,13 @@ Top 5 gaps:
 | mobility | 9 | shoulder_hip, shoulder_neck, ankle |
 | strength | 28 | shoulder_hip, shoulder_neck, knee, ankle |
 | stretch | 5 | shoulder_neck, ankle |
-| relaxation | 3 | shoulder_neck, knee |
+| relaxation | 5 | shoulder_neck, knee, ankle |
 | balance | 1 | ankle |
 | proprioception | 1 | ankle |
 
 ## 6. Empty combinations table
 
-This section models live filter compatibility, including bodyweight-required exercises and bodyweight fallback for support-only chair/wall exercises, following the minimal logic in src/utils/exerciseModel.ts. The raw equipment-field gap count is 79, but it should not be used as live UI dead-end evidence.
+This section models live filter compatibility, including bodyweight-required exercises and bodyweight fallback for support-only chair/wall exercises, following the minimal logic in src/utils/exerciseModel.ts. The raw equipment-field gap count is 77, but it should not be used as live UI dead-end evidence.
 
 | Body Area | Difficulty | Equipment | Result | Suggested Action |
 | --- | --- | --- | --- | --- |
@@ -197,7 +201,6 @@ This section models live filter compatibility, including bodyweight-required exe
 | knee | intermediate | kettlebell | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
 | knee | intermediate | chair | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
 | knee | intermediate | resistance_band | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
-| knee | intermediate | foam_roller | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
 | knee | advanced | bodyweight | 0 exercises | Content gap: add reviewed advanced option only if safety guardrails are explicit. |
 | knee | advanced | dumbbell | 0 exercises | Content gap: add reviewed advanced option only if safety guardrails are explicit. |
 | knee | advanced | barbell | 0 exercises | Content gap: add reviewed advanced option only if safety guardrails are explicit. |
@@ -218,7 +221,6 @@ This section models live filter compatibility, including bodyweight-required exe
 | ankle | intermediate | kettlebell | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
 | ankle | intermediate | wall | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
 | ankle | intermediate | resistance_band | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
-| ankle | intermediate | foam_roller | 0 exercises | Content gap or filter availability issue: consider count-aware filter guidance before adding content. |
 | ankle | advanced | dumbbell | 0 exercises | Content gap: add reviewed advanced option only if safety guardrails are explicit. |
 | ankle | advanced | barbell | 0 exercises | Content gap: add reviewed advanced option only if safety guardrails are explicit. |
 | ankle | advanced | machine | 0 exercises | Content gap: add reviewed advanced option only if safety guardrails are explicit. |
@@ -238,7 +240,6 @@ This section models live filter compatibility, including bodyweight-required exe
 | Missing safety metadata: regressions | src/data/exercises.ts | None | P2 | No action needed. |
 | Missing safety metadata: progressions | src/data/exercises.ts | None | P2 | No action needed. |
 | Missing requiredEquipment metadata | src/data/exercises.ts | 24 exercises: shoulder-external-rotation-band, shoulder-standing-arm-swings, shoulder-internal-rotation-band, hip-flexion-seated, glute-bridge, hip-clamshell, ... | P2 | Backfill requiredEquipment when touching exercise data; current app has fallback inference. |
-| Canonical equipment has no exercise coverage | src/data/equipmentOptions.ts | foam_roller | P1 | Keep the option hidden/clearly empty until reviewed content exists, or add reviewed safe content later. |
 | Difficulty level has zero coverage for body area | src/data/exercises.ts | shoulder_neck + intermediate | P1 | Add reviewed content later or make filter counts visible so users do not select dead ends. |
 | Difficulty level has zero coverage for body area | src/data/exercises.ts | shoulder_neck + advanced | P1 | Add reviewed content later or make filter counts visible so users do not select dead ends. |
 | Difficulty level has zero coverage for body area | src/data/exercises.ts | knee + advanced | P1 | Add reviewed content later or make filter counts visible so users do not select dead ends. |
@@ -253,8 +254,8 @@ This section models live filter compatibility, including bodyweight-required exe
 
 | Finding | Content Gap | Filter Bug | Recommendation Bug | Copy/UX Issue | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| Some equipment/difficulty selections produce no matching exercise. | Yes | No current evidence | Potentially, if fallback crosses user intent later | No | 52 app-realistic empty bodyArea + difficulty + equipment combinations; 79 raw equipment-field gaps. |
-| Canonical foam_roller option has zero total exercise coverage. | Yes | No current evidence | No current evidence | Potentially | foam_roller appears in EQUIPMENT_IDS/EQUIPMENT_OPTIONS and has 0 exercises. |
+| Some equipment/difficulty selections produce no matching exercise. | Yes | No current evidence | Potentially, if fallback crosses user intent later | No | 50 app-realistic empty bodyArea + difficulty + equipment combinations; 77 raw equipment-field gaps. |
+| Canonical foam_roller option has no guided exercise coverage. | Yes | No current evidence | No current evidence | Potentially | foam_roller appears in EQUIPMENT_IDS/EQUIPMENT_OPTIONS and has 2 catalog matches, of which 0 are guided-eligible. |
 | Advanced coverage is sparse and absent outside ankle. | Yes | No current evidence | No current evidence | Potentially | shoulder_neck, knee |
 | 「為我推薦」 may be unclear to users. | No | No current evidence | No current evidence | Yes | Mode label exists, but the visible copy does not explain inputs used: assessment, equipment, pain, and logs. |
 | Empty states are present for major filter miss cases. | No | No current evidence | No current evidence | No | No assessment + Recommended mode + all body areas: handled; Pain >= 6: handled; Unavailable visible filters: handled; Recovery mode has no match: handled; Mobile filter fatigue: handled |

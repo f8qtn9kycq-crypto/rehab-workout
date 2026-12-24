@@ -517,7 +517,7 @@ export default {
     },
     thoracic: { start: '坐直', finish: '上背輕伸展' },
     serratus: { start: '肩胛放鬆', finish: '肩胛向前推開' },
-    circle: { start: '腳尖朝上', finish: '腳掌轉向下方' },
+    circle: { start: '腳尖朝上', finish: '腳掌轉向下方', directions: '向內、向外畫圈' },
     alphabet: { start: '腳尖朝上', finish: '腳掌斜向移動' },
     band: { start: '腳掌內翻', finish: '腳掌外翻' },
     heel: { start: '腳跟著地', finish: '腳跟抬起' },

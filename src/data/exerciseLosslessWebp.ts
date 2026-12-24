@@ -8,7 +8,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'neck-rotation-stretch': '/exercise-visuals/detail/neck-rotation-stretch/legacy.webp',
   'upper-trap-stretch': '/exercise-visuals/detail/upper-trap-stretch/legacy.webp',
   'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/legacy.webp',
-  'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/legacy.webp',
   'ankle-single-leg-stand': '/exercise-visuals/detail/ankle-single-leg-stand/legacy.webp',
   'glute-bridge': '/exercise-visuals/detail/glute-bridge/legacy.webp',
   'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/legacy.webp',
@@ -36,8 +35,6 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp',
   'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/legacy.webp',
   'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp',
-  'ankle-alphabet': '/exercise-visuals/detail/ankle-alphabet/legacy.webp',
-  'ankle-circles': '/exercise-visuals/detail/ankle-circles/legacy.webp',
   'shoulder-scapular-squeeze': '/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp',
   'ankle-gastrocnemius-stretch': '/exercise-visuals/detail/ankle-gastrocnemius-stretch/legacy.webp',
 };

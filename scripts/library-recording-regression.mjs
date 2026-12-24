@@ -56,7 +56,10 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         assert(steps.includes(language==='en'?'feet slightly forward of the wall':'雙腳離牆一小步'));
         assert(overview.includes('https://www.youtube.com/watch?v=2UeAYq2tOv0'));
         assert(!overview.includes(language==='en'?'Keep the App exercise shallow, comfortable and pain-free.':'本頁仍以舒適、無痛的淺蹲為準。'));
+        assert(overview.includes(language==='en'?'The deeper bend is illustrative only. Keep the exercise shallow, comfortable, controlled and pain-free.':'較深的蹲姿僅供示意，訓練以舒適、可控制、無痛的淺蹲為主。'));
+        assert(steps.includes(language==='en'?'comfortable, controlled, pain-free shallow squat and hold for a few seconds':'舒適、可控制、無痛的淺蹲角度，停留數秒'));
         assert(steps.includes(language==='en'?'90 degrees is not required':'不必蹲到 90 度'));
+        assert.deepEqual([exercise.sets, exercise.reps, exercise.holdSeconds, exercise.restSeconds], [2, 8, 5, 45], 'canonical guided timing preserved');
         assert.equal((steps.match(/<li\b/g)||[]).length,4);
         assert(adjustments.includes('data-wall-squat-alternate-video="true"') && adjustments.includes('data-wall-squat-shallow-steps="true"'));
         assert.equal((adjustments.match(/<iframe\b/g)||[]).length,1);
@@ -72,6 +75,8 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         assert(!detail.includes('data-wall-squat-primary-video') && !detail.includes('data-wall-squat-alternate-video'));
         if (exercise.id === 'neck-wall-posture') {
           assert(overview.includes('data-wall-posture-primary-video="true"'));
+          assert(overview.match(/<h2[^>]*>([^<]+)<\/h2>/g)?.some(h=>h.includes(language==='en'?'Wall posture variation demo':'靠牆姿勢變化示範')), 'variation is a visible heading, not just iframe title');
+          assert(!adjustments.includes('FPc4UQVOwC8'), 'sole posture player is not repeated in adjustments');
           assert(overview.includes('@ReChilll_001') && (overview.match(/<iframe\b/g)||[]).length===1);
           assert(overview.includes('https://www.youtube.com/watch?v=FPc4UQVOwC8'));
         } else assert(!detail.includes('data-wall-posture-primary-video'));

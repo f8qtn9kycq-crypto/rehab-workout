@@ -181,7 +181,8 @@ export default function ExerciseDetailPage() {
             <WallExerciseVideo title={`${wallSquatPrimaryVideo.label[language]} · ${wallSquatPrimaryVideo.credit}`} url={wallSquatPrimaryVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
           </div>
          ) : wallPostureVideo ? (
-          <div data-wall-posture-primary-video>
+          <div className="space-y-2" data-wall-posture-primary-video>
+            <h2 className="text-lg font-bold text-ink">{t('detail.wallPosturePrimaryVideo')}</h2>
             <WallExerciseVideo title={`${wallPostureVideo.label[language]} · ${wallPostureVideo.credit}`} url={wallPostureVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
           </div>
         ) : alternate && supplementaryVideos.length === 0 ? (

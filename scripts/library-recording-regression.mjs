@@ -48,7 +48,16 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
       const detail=api.detail(exercise.id);
       const overview = detail.split('<section id="overview"')[1].split('</section>')[0];
       const steps = detail.split('<section id="steps"')[1].split('</section>')[0];
-      const adjustments = detail.split('<section id="adjustments"')[1].split('</section>')[0];
+      const suppressGenericHeatAdjustments = exercise.id === 'neck-heat-relax' && language === 'en';
+      const adjustments = detail.split('<section id="adjustments"')[1]?.split('</section>')[0] ?? '';
+      assert.equal(detail.includes('id="adjustments"'), !suppressGenericHeatAdjustments, 'only English neck heat omits inapplicable movement adjustments');
+      assert.equal(detail.includes('href="#adjustments"'), !suppressGenericHeatAdjustments, 'secondary navigation follows the scoped section');
+      if (suppressGenericHeatAdjustments) {
+        assert(steps.includes('Stop if heat feels uncomfortable.'), 'original heat discomfort stop remains');
+        for (const unsuitable of ['Use a smaller range of motion.', 'Reduce repetitions or use extra support.', 'Add repetitions only if pain stays below 3/10.', 'Move more slowly before adding load.']) {
+          assert(!detail.includes(unsuitable), 'no generic movement adjustment on static heat: ' + unsuitable);
+        }
+      }
       assert(!detail.includes('data-supplemental-video-source'), 'no redundant external rows for these sources');
       if (exercise.id === 'knee-wall-squat') {
         assert(overview.includes('data-wall-squat-primary-video="true"') && (overview.match(/<iframe\b/g)||[]).length===1);

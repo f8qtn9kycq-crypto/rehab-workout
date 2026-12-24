@@ -71,6 +71,8 @@ export default function ExerciseDetailPage() {
     ? doseText.slice(0, -recordingSuffix.length)
     : doseText;
   const stopRules = displayExercise.stopRules.length > 0 ? displayExercise.stopRules : [t('detail.defaultStopRule')];
+  // English heat care currently inherits generic movement adjustments that do not apply to static heat.
+  const showStrengthAdjustments = exercise.id !== 'neck-heat-relax' || language !== 'en';
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
@@ -88,7 +90,7 @@ export default function ExerciseDetailPage() {
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
-    ['adjustments', t('detail.sectionAdjustments')],
+    ...(showStrengthAdjustments ? [['adjustments', t('detail.sectionAdjustments')] as const] : []),
     ...(!primaryQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
@@ -244,7 +246,7 @@ export default function ExerciseDetailPage() {
           </ul>
         </div>
       </section>
-      <section id="adjustments" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
+      {showStrengthAdjustments && <section id="adjustments" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionAdjustments')}</h2>
         <div>
           <h3 className="font-bold text-slate-900">{t('detail.regressions')}</h3>
@@ -284,7 +286,7 @@ export default function ExerciseDetailPage() {
             </ul>
           </div>
         ) : null}
-      </section>
+      </section>}
       {!exercise.catalogOnly && <section id="start" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionStart')}</h2>
         <div className="grid grid-cols-3 gap-2 text-center text-sm">

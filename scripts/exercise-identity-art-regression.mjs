@@ -380,7 +380,9 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       }
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(detailTitle && detail.includes(`>${detailTitle}</h1>`),`detail localized title for ${exercise.id}, ${language}`);
-      for(const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`),`detail ${section} remains for ${exercise.id}`);
+      for(const section of ['steps','safety']) assert(detail.includes(`id="${section}"`),`detail ${section} remains for ${exercise.id}`);
+      const expectAdjustments = exercise.id !== 'neck-heat-relax' || language !== 'en';
+      assert.equal(detail.includes('id="adjustments"'), expectAdjustments, `scoped adjustment visibility for ${exercise.id}, ${language}`);
       assert(detail.includes('<iframe') || /href="https:\/\/www\.youtube\.com\/results\?/.test(detail),'video or search fallback remains');
       assert.equal(detail.includes(`href="/session/${exercise.id}"`),!exercise.catalogOnly,`guided start eligibility for ${exercise.id}`);
       assert(detail.includes('href="/exercises?mode=all"'),'library filter query preserved');

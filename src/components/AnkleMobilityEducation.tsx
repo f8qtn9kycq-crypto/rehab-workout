@@ -32,6 +32,7 @@ export function AnkleMobilityReferences({ standalone = false }: { standalone?: b
           ...(standalone ? [
             ['https://www.youtube.com/watch?v=7tW0vIeTggs', 'kineticChainSource'],
             ['https://www.youtube.com/watch?v=IP_VZPjDUQE', 'nextCards.retest.warmupSource'],
+            ['https://www.youtube.com/watch?v=HilapPJDS2A', 'nextCards.retest.mobilitySource'],
           ] : []),
         ].map(([href, key]) => (
           <a key={href} href={href} target="_blank" rel="noreferrer"

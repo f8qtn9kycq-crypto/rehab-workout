@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { hasReviewedProgressionField } from './exercise-progression-policy.mjs';
 
 const rootDir = process.cwd();
 
@@ -115,7 +116,7 @@ function auditExerciseSafetyFields() {
 
   return exercises.flatMap((exercise) => {
     return exerciseSafetyFields
-      .filter((field) => !Array.isArray(exercise[field]) || exercise[field].length === 0)
+      .filter((field) => field === 'progressions' ? !hasReviewedProgressionField(exercise) : !Array.isArray(exercise[field]) || exercise[field].length === 0)
       .map((field) => ({
         check: 'exercise-safety-field',
         filePath: 'src/data/exercises.ts',

@@ -44,7 +44,16 @@ try {
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp')).digest('hex'), '1c3a3cc82df90dcc44b7ceeb20ebc6e9fdeb7d0a18dd70f273fe61315c7519c2', 'wall squat adjustment remains the exact shallow option');
   const reviewedCalfSrc = '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp';
   assert.equal(createHash('sha256').update(readFileSync('public' + reviewedCalfSrc)).digest('hex'), '9cbcf4a1744259a33df9a971c2bd3ebccf2d03ce3cf6b5145892bb46f12700dd', 'human-reviewed reusable phase art');
-  const frozenDisplaySrc = id => Object.hasOwn(approvedNeckArt, id) ? approvedNeckArt[id] : id === 'knee-wall-squat' ? reviewedPhaseSrc : id === 'knee-calf-raise' ? reviewedCalfSrc : id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
+  const rollerArt = {
+    'catalog-calf-foam-roller': ['e9afdafd67f1c00e202a17ed8fd7f7ca6ccf7a41e257e5b377d65e5e38146d74','7c998b1d2b53b452751475abf48504ea2c44fffade4e454053127142f3575734'],
+    'catalog-quadriceps-foam-roller': ['b112da59237c94519e4cb9ed8bef26ffb7cbe15956790099d1cf943abcced115','cfe84fc350016b10395722815a68b41bc8c68df119a4cbefaa5b1706136226bb'],
+  };
+  const rollerSrc = id => '/exercise-visuals/detail/' + id + '/breathing-style-v1.webp';
+  for (const [id, [webp, png]] of Object.entries(rollerArt)) {
+    assert.equal(createHash('sha256').update(readFileSync('public' + rollerSrc(id))).digest('hex'), webp);
+    assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/' + id + '.png')).digest('hex'), png);
+  }
+  const frozenDisplaySrc = id => Object.hasOwn(rollerArt, id) ? rollerSrc(id) : Object.hasOwn(approvedNeckArt, id) ? approvedNeckArt[id] : id === 'knee-wall-squat' ? reviewedPhaseSrc : id === 'knee-calf-raise' ? reviewedCalfSrc : id === 'catalog-bench-press' ? benchStyleSrc : id === 'catalog-side-squat' ? '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp' : id === 'catalog-seated-row' ? seatedRowStyleSrc : pilotSrc(id);
   assert.equal(createHash('sha256').update(readFileSync('public' + seatedRowStyleSrc)).digest('hex'), 'e86a25d09ed5a4ffac4b15701b851a59cbd001149c8a656b3a191f5f2f22a73c', 'seated row style v2');
   for (const [id, [canonical, webpHash, activePngHash]] of Object.entries(frozenPilot)) {
     for (const [path, hash] of [['public' + pilotSrc(id), webpHash], ['public/exercise-visuals/movements/' + canonical + '.png', activePngHash]]) {
@@ -236,7 +245,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
           assert(!markup.includes(benchAlternateSrc), surface + ': oblique view cannot request before opt-in');
         }
       }
-      const frozen = Object.hasOwn(approvedNeckArt, exercise.id) ? [exercise.id] : ['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id) ? [exercise.id] : exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
+      const frozen = Object.hasOwn(rollerArt, exercise.id) ? [exercise.id] : Object.hasOwn(approvedNeckArt, exercise.id) ? [exercise.id] : ['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id) ? [exercise.id] : exercise.id === 'catalog-side-squat' ? ['catalog-side-squat'] : Object.hasOwn(frozenPilot, exercise.id) ? frozenPilot[exercise.id] : undefined;
       if (frozen) {
         assert.equal(source, '/exercise-visuals/movements/' + frozen[0] + '.png');
         if (Object.hasOwn(approvedNeckArt, exercise.id) || ['knee-wall-squat', 'knee-calf-raise'].includes(exercise.id)) assert(!exercise.catalogOnly, 'approved art must not switch the existing guided exercise to catalog-only');
@@ -250,11 +259,11 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       } else {
         assert(!browse.includes('data-frozen-art-picture') && !detail.includes('data-frozen-art-picture'), 'other IDs do not opt in');
       }
-      const sharedApproved = exercise.id === 'knee-calf-raise';
+      const sharedApproved = exercise.id === 'knee-calf-raise' || Object.hasOwn(rollerArt, exercise.id);
       function assertSharedPresentation(markup, surface) {
         if (sharedApproved) {
-          assert(markup.includes('data-frozen-art-picture="shared"'), surface + ': scoped calf shared opt-in');
-          assert(markup.includes('<source type="image/webp" srcSet="' + reviewedCalfSrc + '"'), surface + ': accepted shared asset');
+          assert(markup.includes('data-frozen-art-picture="shared"'), surface + ': scoped shared opt-in');
+          assert(markup.includes('<source type="image/webp" srcSet="' + frozenDisplaySrc(exercise.id) + '"'), surface + ': scoped shared asset');
           assert(markup.includes('<img src="' + source + '"'), surface + ': unchanged canonical fallback');
         } else assert(!markup.includes('data-frozen-art-picture'), surface + ': keep other non-library IDs canonical');
       }
@@ -376,7 +385,15 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       const detailTitle=card.match(/<h3[^>]*>(.*?)<\/h3>/)?.[1];
       assert(detailTitle && detail.includes(`>${detailTitle}</h1>`),`detail localized title for ${exercise.id}, ${language}`);
       for(const section of ['steps','safety','adjustments']) assert(detail.includes(`id="${section}"`),`detail ${section} remains for ${exercise.id}`);
-      assert(detail.includes('<iframe') || /href="https:\/\/www\.youtube\.com\/results\?/.test(detail),'video or search fallback remains');
+      if (Object.hasOwn(rollerArt, exercise.id)) {
+        const seconds = exercise.id === 'catalog-calf-foam-roller' ? 259 : 389;
+        const link = 'https://www.youtube.com/watch?v=HilapPJDS2A&amp;t=' + seconds + 's';
+        assert.equal(detail.split(link).length - 1, 1, 'exact timestamped source appears exactly once');
+        assert(!detail.includes('<iframe') && !detail.includes('youtube.com/results?'), 'link-only reference is not a primary demo or search fallback');
+        assert(detail.includes('target="_blank" rel="noopener noreferrer"'));
+      } else {
+        assert(detail.includes('<iframe') || /href="https:\/\/www\.youtube\.com\/results\?/.test(detail),'adjacent original video or search fallback remains');
+      }
       assert.equal(detail.includes(`href="/session/${exercise.id}"`),!exercise.catalogOnly,`guided start eligibility for ${exercise.id}`);
       assert(detail.includes('href="/exercises?mode=all"'),'library filter query preserved');
       comparisons++;

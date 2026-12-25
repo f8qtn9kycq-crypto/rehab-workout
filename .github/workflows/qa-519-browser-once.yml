@@ -1,0 +1,74 @@
+name: QA 519 exact browser matrix (temporary branch only)
+on:
+  push:
+    branches:
+      - 'qa/519-browser-c505e4a'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'f8qtn9kycq-crypto/rehab-workout' && github.ref == 'refs/heads/qa/519-browser-c505e4a'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify immutable inputs and build both exact revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=c505e4a8af8fc15898196abcfe6e69d3b4c5e713
+          base=92b283e129c34156ce5253eebdd2d16c13a8a7c3
+          test "$(git rev-parse "$head^{tree}")" = 1fd4f4a5d227ca68d79cab6ca515c6c64995abe7
+          test "$(git rev-parse "$base^{tree}")" = 88066766faf9c98f566a2b779c3fbb1067ec76a5
+          git worktree add --detach "$RUNNER_TEMP/qa-head" "$head"
+          git worktree add --detach "$RUNNER_TEMP/qa-base" "$base"
+          cd "$RUNNER_TEMP/qa-head"
+          printf '%s  %s\n' a8bc9fe58d086c0a93b0e8bd3a7d9d12d4780d74b42130acb4bad68c7056aad7 scripts/static-heat-browse-browser-qa.cjs | sha256sum -c -
+          npm ci
+          npm run build
+          cd "$RUNNER_TEMP/qa-base"
+          npm ci
+          npm run build
+          echo "Exact head and base JS hashes:"
+          sha256sum "$RUNNER_TEMP/qa-head"/dist/assets/index-*.js "$RUNNER_TEMP/qa-base"/dist/assets/index-*.js
+      - name: Install pinned Playwright in disposable runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/qa-pw" --no-save --ignore-scripts playwright@1.62.1
+          node "$RUNNER_TEMP/qa-pw/node_modules/playwright/cli.js" --version
+          node "$RUNNER_TEMP/qa-pw/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Actual paired Chromium and WebKit at 320 375 390
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/qa-serve.py" <<'PY'
+          import http.server, pathlib, sys, urllib.parse
+          root = pathlib.Path(sys.argv[1]).resolve()
+          class Handler(http.server.SimpleHTTPRequestHandler):
+              def __init__(self, *args, **kwargs):
+                  super().__init__(*args, directory=str(root), **kwargs)
+              def do_GET(self):
+                  path = urllib.parse.urlsplit(self.path).path
+                  if not (root / path.lstrip('/')).exists() and '.' not in pathlib.PurePosixPath(path).name:
+                      self.path = '/index.html'
+                  return super().do_GET()
+          http.server.ThreadingHTTPServer(('127.0.0.1', int(sys.argv[2])), Handler).serve_forever()
+          PY
+          python3 "$RUNNER_TEMP/qa-serve.py" "$RUNNER_TEMP/qa-base/dist" 4388 > "$RUNNER_TEMP/qa-base-http.log" 2>&1 &
+          base_pid=$!
+          python3 "$RUNNER_TEMP/qa-serve.py" "$RUNNER_TEMP/qa-head/dist" 4389 > "$RUNNER_TEMP/qa-head-http.log" 2>&1 &
+          head_pid=$!
+          trap 'kill "$base_pid" "$head_pid" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:4388/exercise/neck-heat-relax http://127.0.0.1:4389/exercise/neck-heat-relax; do
+            for i in 1 2 3 4 5; do curl -fsS "$url" -o /dev/null && break; sleep 1; done
+            curl -fsS "$url" -o /dev/null
+          done
+          cd "$RUNNER_TEMP/qa-head"
+          BASE_URL=http://127.0.0.1:4388 APP_URL=http://127.0.0.1:4389 PW_PACKAGE="$RUNNER_TEMP/qa-pw/node_modules/playwright" ENGINES=chromium,webkit node scripts/static-heat-browse-browser-qa.cjs

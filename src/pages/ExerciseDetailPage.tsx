@@ -289,11 +289,11 @@ export default function ExerciseDetailPage() {
       </section>}
       {!exercise.catalogOnly && <section id="start" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionStart')}</h2>
-        <div className="grid grid-cols-3 gap-2 text-center text-sm">
+        {exercise.id !== 'neck-heat-relax' && <div className="grid grid-cols-3 gap-2 text-center text-sm">
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.sets}</strong>{t('exercises.setsUnit')}</div>
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.reps}</strong>{t('exercises.repsUnit')}</div>
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.restSeconds}</strong>{t('exercises.restUnit')}</div>
-        </div>
+        </div>}
         <div>
           <h3 className="font-bold text-slate-900">{t('detail.equipment')}</h3>
           <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-slate-700">

@@ -182,6 +182,19 @@ section('static heat active guidance and progress hide repetitions in both modes
   assertIncludes(source.localeZh, "staticHeatProgressA11y: '目前第 {set} 組，共 {sets} 組。熱敷與放鬆。'", 'TW non-repetition accessible label');
 });
 
+section('static heat browse and detail start omit movement dosage tiles only', () => {
+  const card = readSource('src/components/ExerciseCard.tsx');
+  const detail = readSource('src/pages/ExerciseDetailPage.tsx');
+  assertIncludes(card, "exercise.id !== 'neck-heat-relax' && !(exercise.catalogOnly && exercise.dosageStatus === 'unspecified')", 'heat-only omission preserves unspecified catalog guard');
+  assertIncludes(detail, "{exercise.id !== 'neck-heat-relax' && <div className=\"grid grid-cols-3 gap-2 text-center text-sm\">", 'heat-only omission on Start');
+  for (const view of [card, detail]) {
+    for (const field of ['sets', 'reps', 'restSeconds']) assertIncludes(view, `{exercise.${field}}`, 'ordinary movement tiles remain');
+    assertIncludes(view, 'displayExercise.durationText', 'localized duration retained');
+  }
+  assertIncludes(detail, '`/session/${exercise.id}${routine ?', 'existing guided entry retained');
+  assertIncludes(card, '#record', 'existing recording link retained');
+});
+
 section('active session keeps one primary action and progressive safety details', () => {
   assertIncludes(source.sessionTracker, '<ActiveSessionPanel', 'session tracker delegates presentation without changing its state machine');
   assertIncludes(source.activeSessionPanel, "resting ? onNextSet : onCompleteSet", 'resting state switches the primary action');

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
+import ts from 'typescript';
 
 const rootDir = process.cwd();
 
@@ -174,12 +176,39 @@ section('static heat active guidance and progress hide repetitions in both modes
   assertIncludes(source.activeSessionPanel, "t(isStaticHeat ? 'session.staticHeatActiveHint' : 'session.activeHint')", 'heat uses neutral guidance, movement keeps original');
   assertIncludes(source.activeSessionPanel, "t(isStaticHeat ? 'session.staticHeatProgressA11y' : 'session.progressA11y'", 'accessible heat progress does not announce reps');
   assertIncludes(source.activeSessionPanel, "isStaticHeat ? t('session.staticHeatInstruction') : t('session.repInstruction', { reps: exercise.reps })", 'visible heat progress does not announce reps');
-  assertIncludes(source.localeEn, "staticHeatActiveHint: 'Follow the heat and positioning steps. Stop right away for sharp pain, numbness, or dizziness.'", 'preserve English stop symptoms');
-  assertIncludes(source.localeZh, "staticHeatActiveHint: '依照熱敷與擺位步驟。任何尖銳疼痛、麻、暈，請立即停止。'", 'preserve TW stop symptoms');
+  assertIncludes(source.localeEn, "staticHeatActiveHint: 'Remove the heat and stop right away if it feels too hot, burns, or causes discomfort, sharp pain, numbness, or dizziness.'", 'preserve English stop symptoms');
+  assertIncludes(source.localeZh, "staticHeatActiveHint: '過熱、皮膚灼熱、不適、尖銳疼痛、麻木或頭暈，請立即移開熱源並停止。'", 'preserve TW stop symptoms');
   assertIncludes(source.localeEn, "staticHeatInstruction: 'Heat and relaxation'", 'English heat label');
   assertIncludes(source.localeZh, "staticHeatInstruction: '熱敷與放鬆'", 'TW heat label');
   assertIncludes(source.localeEn, "staticHeatProgressA11y: 'Current set {set} of {sets}. Heat and relaxation.'", 'English non-repetition accessible label');
   assertIncludes(source.localeZh, "staticHeatProgressA11y: '目前第 {set} 組，共 {sets} 組。熱敷與放鬆。'", 'TW non-repetition accessible label');
+});
+
+section('static heat safety warnings have bilingual parity and preserve its current dose', () => {
+  function evaluateModule(file) {
+    const exports = {};
+    const js = ts.transpileModule(readSource(file), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+    vm.runInNewContext(js, { exports }, { timeout: 1000 });
+    return exports;
+  }
+  const { exercises } = evaluateModule('src/data/exercises.ts');
+  const { getEnglishExerciseContent } = evaluateModule('src/data/exerciseTranslations.ts');
+  const heat = exercises.find(e => e.id === 'neck-heat-relax');
+  const en = getEnglishExerciseContent(heat);
+  if (heat.sets !== 1 || heat.reps !== 1 || heat.holdSeconds !== 900 || heat.restSeconds !== 0 || heat.sourceRef !== 'shoulder_neck_rehab_latest.html' || en.durationText !== '15 min') fail('legacy heat dose/source fields changed in the safety-copy slice');
+  const other = getEnglishExerciseContent(exercises.find(e => e.id === 'neck-rotation-stretch'));
+  assertIncludes(other.cautions.join(' '), 'Move gently and avoid forcing the neck.', 'neighbor movement retains its original fallback');
+  assertNotIncludes(other.cautions.join(' '), 'electric blanket', 'no heat warning leak to movement');
+  if (heat.cautions.length !== 4 || en.cautions.length !== 4 || heat.stopRules.length !== 2 || en.stopRules.length !== 2) fail('heat-specific warnings missing');
+  for (const [e, expectations] of [[heat, [/燙傷/, /糖尿病/, /溫度感覺遲鈍/, /急性受傷/, /傷口/, /睡眠時勿熱敷/, /電熱毯僅供保暖/, /立即移開熱源/, /尖銳疼痛/, /麻木/, /頭暈/, /延伸至手臂/]], [en, [/burns/, /diabetes/, /reduced temperature sensation/, /acute injury/, /wound/, /while asleep/, /blanket is for warmth/, /Remove the heat immediately/, /sharp pain/, /numbness/, /dizziness/, /spreading into the arm/]]]) {
+    const warnings = [...e.cautions, ...e.stopRules].join(' ');
+    for (const expected of expectations) assertMatch(warnings, expected, 'heat warning parity');
+  }
+  assertNotIncludes(heat.steps.join(' '), '40 到 45', 'unverified temperature removed from actionable instruction');
+  assertNotIncludes(heat.steps.join(' '), '電熱毯', 'ordinary blanket not recommended');
+  assertIncludes(source.sessionTracker, '{isStaticHeat ? (', 'heat-only pre-start caution display');
+  assertIncludes(source.sessionTracker, 'id="heat-safety-title"', 'pre-start warning heading');
+  assertIncludes(source.sessionTracker, 'exercise.cautions.map(caution =>', 'pre-start warnings use localized exercise data');
 });
 
 section('active session keeps one primary action and progressive safety details', () => {

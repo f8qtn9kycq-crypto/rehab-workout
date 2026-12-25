@@ -179,9 +179,16 @@ const exerciseEnglishContent: Record<string, Partial<ExerciseDisplayFields>> = {
     title: 'Heat and relaxation position',
     description: 'Use comfortable positioning and gentle heat for relaxation.',
     detail: 'A low-intensity recovery option for shoulder-neck tension.',
-    steps: ['Find a comfortable supported position.', 'Apply gentle heat if appropriate.', 'Keep breathing slow.', 'Stop if heat feels uncomfortable.'],
+    steps: ['Find a comfortable supported position.', 'Use a comfortably warm, not hot, towel if appropriate.', 'Keep breathing slow.', 'Stop if heat feels uncomfortable. Remove the heat immediately.'],
     benefits: 'Supports relaxation before or after gentle movement.',
     durationText: '15 min',
+    cautions: [
+      'Stay awake, monitor your skin to prevent burns, and never apply heat while asleep.',
+      'If you have diabetes or reduced temperature sensation, seek healthcare advice before using heat; do not self-treat.',
+      'Do not self-treat with heat for an acute injury, marked redness, swelling, warmth and pain, a wound, or suspected bleeding.',
+      'An ordinary electric blanket is for warmth, not therapeutic heat. Follow the instructions for a medical heating pad.',
+    ],
+    stopRules: ['Remove the heat immediately if the skin burns, feels too hot, or is uncomfortable.', 'Stop for sharp pain, numbness, dizziness, pain above a comfortable level, worsening symptoms, or symptoms spreading into the arm.'],
   },
   'neck-rotation-stretch': {
     title: 'Neck rotation stretch',

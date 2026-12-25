@@ -317,6 +317,14 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
         {exitDialog}
         <section className="card space-y-5 p-4">
           <h1 className="text-2xl font-bold text-ink">{exercise.title}</h1>
+          {isStaticHeat ? (
+            <section aria-labelledby="heat-safety-title" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
+              <h2 id="heat-safety-title" className="font-bold">{t('session.cautionsTitle')}</h2>
+              <ul className="list-disc space-y-2 pl-5">
+                {exercise.cautions.map(caution => <li key={caution}>{caution}</li>)}
+              </ul>
+            </section>
+          ) : null}
           <PainScale usePainBands label={t('session.painBefore')} value={painBefore} onChange={setPainBefore} zeroLabel={t('session.confirmNoPain')} />
           {!hasPainValue(painBefore) ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">

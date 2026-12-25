@@ -1047,7 +1047,7 @@ export default {
     savedViewRecords: 'View saved record',
     saveError: 'This session could not be saved in this browser. Please free device storage or adjust browser privacy settings, then try again.',
     activeHint: 'Move slowly, stay in control, and keep breathing. Stop right away for sharp pain, numbness, or dizziness.',
-    staticHeatActiveHint: 'Follow the heat and positioning steps. Stop right away for sharp pain, numbness, or dizziness.',
+    staticHeatActiveHint: 'Remove the heat and stop right away if it feels too hot, burns, or causes discomfort, sharp pain, numbness, or dizziness.',
     staticHeatInstruction: 'Heat and relaxation',
     staticHeatProgressA11y: 'Current set {set} of {sets}. Heat and relaxation.',
     currentCue: 'Focus now',

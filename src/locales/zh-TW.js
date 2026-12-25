@@ -1047,7 +1047,7 @@ export default {
     savedViewRecords: '查看已儲存紀錄',
     saveError: '這次訓練無法儲存在瀏覽器中。請先釋放裝置空間或調整瀏覽器隱私設定，再試一次。',
     activeHint: '慢慢做，保持呼吸。任何尖銳疼痛、麻、暈，請立即停止。',
-    staticHeatActiveHint: '依照熱敷與擺位步驟。任何尖銳疼痛、麻、暈，請立即停止。',
+    staticHeatActiveHint: '過熱、皮膚灼熱、不適、尖銳疼痛、麻木或頭暈，請立即移開熱源並停止。',
     staticHeatInstruction: '熱敷與放鬆',
     staticHeatProgressA11y: '目前第 {set} 組，共 {sets} 組。熱敷與放鬆。',
     currentCue: '現在先做',

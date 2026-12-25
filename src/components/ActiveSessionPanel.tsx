@@ -25,17 +25,18 @@ export default function ActiveSessionPanel({
   onStop,
 }: ActiveSessionPanelProps) {
   const { t } = useI18n();
+  const isStaticHeat = exercise.id === 'neck-heat-relax';
 
   return (
     <section className="card space-y-5 p-4">
       <div>
         <h1 className="text-2xl font-bold text-ink">{exercise.title}</h1>
-        <p className="mt-1 text-slate-600">{t('session.activeHint')}</p>
+        <p className="mt-1 text-slate-600">{t(isStaticHeat ? 'session.staticHeatActiveHint' : 'session.activeHint')}</p>
       </div>
 
       {useRecoveryMode ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-900">
-          {t(exercise.id === 'neck-heat-relax' ? 'session.staticHeatRecoveryActive' : 'session.recoveryActive')}
+          {t(isStaticHeat ? 'session.staticHeatRecoveryActive' : 'session.recoveryActive')}
         </div>
       ) : null}
 
@@ -43,11 +44,11 @@ export default function ActiveSessionPanel({
         className="rounded-lg bg-calm-100 p-5 text-center"
         role="status"
         aria-live="polite"
-        aria-label={t('session.progressA11y', { set: currentSet, sets: exercise.sets, reps: exercise.reps })}
+        aria-label={t(isStaticHeat ? 'session.staticHeatProgressA11y' : 'session.progressA11y', { set: currentSet, sets: exercise.sets, reps: exercise.reps })}
       >
         <div className="text-sm font-semibold text-calm-700">{t('session.currentProgress')}</div>
         <div className="mt-1 text-4xl font-bold text-calm-700">{t('session.setProgressText', { set: currentSet, sets: exercise.sets })}</div>
-        <div className="mt-1 text-xl font-bold text-slate-800">{t('session.repInstruction', { reps: exercise.reps })}</div>
+        <div className="mt-1 text-xl font-bold text-slate-800">{isStaticHeat ? t('session.staticHeatInstruction') : t('session.repInstruction', { reps: exercise.reps })}</div>
       </div>
 
       {resting ? (

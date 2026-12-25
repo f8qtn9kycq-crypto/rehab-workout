@@ -157,6 +157,18 @@ section('pain rules and required pain inputs are preserved', () => {
   assertIncludes(source.sessionTracker, 'shouldWarnForPainIncrease(painBefore, painAfter)', 'pain-after increase warning');
 });
 
+section('static heat recovery shows neutral copy and preserves the existing TW option', () => {
+  assertIncludes(source.sessionTracker, "const isStaticHeat = exercise.id === 'neck-heat-relax'", 'scope to exact static heat ID');
+  assertIncludes(source.sessionTracker, "isStaticHeat && language === 'en' ? undefined : exercise.regressions?.[0]", 'only English heat regression fallback is suppressed');
+  assertIncludes(source.sessionTracker, "t(isStaticHeat ? 'session.staticHeatRecoveryCopy' : 'session.recoveryCopy')", 'heat-specific pre-session recovery text');
+  assertIncludes(source.activeSessionPanel, "t(exercise.id === 'neck-heat-relax' ? 'session.staticHeatRecoveryActive' : 'session.recoveryActive')", 'heat-specific checked recovery banner');
+  assertIncludes(source.localeEn, "staticHeatRecoveryCopy: 'Pain is above 3 today. Recovery mode is suggested.'", 'English neutral recovery suggestion');
+  assertIncludes(source.localeEn, "staticHeatRecoveryActive: 'Recovery mode is on.'", 'English neutral recovery status');
+  assertIncludes(source.localeZh, "staticHeatRecoveryCopy: '疼痛大於 3 分。建議今天採用恢復模式。'", 'TW neutral recovery suggestion');
+  assertIncludes(source.localeZh, "staticHeatRecoveryActive: '已開啟恢復模式。'", 'TW neutral recovery status');
+  assertIncludes(source.sessionTracker, 'recoveryMode: useRecoveryMode', 'existing recovery record flag retained');
+});
+
 section('active session keeps one primary action and progressive safety details', () => {
   assertIncludes(source.sessionTracker, '<ActiveSessionPanel', 'session tracker delegates presentation without changing its state machine');
   assertIncludes(source.activeSessionPanel, "resting ? onNextSet : onCompleteSet", 'resting state switches the primary action');

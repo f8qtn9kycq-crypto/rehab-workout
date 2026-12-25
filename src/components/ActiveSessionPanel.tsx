@@ -35,7 +35,7 @@ export default function ActiveSessionPanel({
 
       {useRecoveryMode ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 font-semibold text-amber-900">
-          {t('session.recoveryActive')}
+          {t(exercise.id === 'neck-heat-relax' ? 'session.staticHeatRecoveryActive' : 'session.recoveryActive')}
         </div>
       ) : null}
 

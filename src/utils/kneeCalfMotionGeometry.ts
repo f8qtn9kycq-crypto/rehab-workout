@@ -35,30 +35,32 @@ function smooth(a: number, b: number, value: number) {
   return t * t * (3 - 2 * t);
 }
 
-// These are grounded outsole landmarks in the source coordinates, not measured
-// anatomical joints or prescribed angles. The blend boundary follows the shoe
-// overlap rather than blending across the near forefoot's contact landmark.
-export function kneeCalfWarp(progress: number) {
-  const angle = 0.39 * progress;
-  const cosine = Math.cos(angle);
-  const sine = Math.sin(angle);
-  return (x: number, y: number): readonly [number, number] => {
-    const toe = smooth(800, 842, y);
-    const rear = smooth(270 + 20 * toe, 298 + 4 * toe, x);
-    const pivotX = 281 + (378 - 281) * rear;
-    const pivotY = 882 + (868 - 882) * rear;
-    const dx = x - pivotX;
-    const dy = y - pivotY;
-    const rotatedX = pivotX + cosine * dx - sine * dy;
-    const rotatedY = pivotY + sine * dx + cosine * dy;
-    const foot = smooth(782, 826, y);
-    const leg = smooth(621, 807, y);
-    const arm = 1 - smooth(320, 395, x) * smooth(260, 330, y) * (1 - smooth(420, 462, y));
-    return [
-      x + (rotatedX - x) * foot + 23 * progress * leg * (1 - foot),
-      y + (rotatedY - y) * foot - 21 * progress * (1 - foot) * arm,
-    ];
+// Each outsole rotates around its own fixed support point. The lower image
+// is rendered in two ordered layers, not a single blend across a shoe.
+const kneeSeamPoints=[[740,252],[800,260],[821,261],[835,266],[842,268],[845,274],
+    [848,279],[851,283],[854,286],[857,288],[860,289],[867,290],[876,290],[887,286]];
+export function kneeCalfSeam(y:number){
+  for(let i=1;i<kneeSeamPoints.length;i++){
+    const [a,x]=kneeSeamPoints[i-1],[b,z]=kneeSeamPoints[i];
+    if(y<=b)return x+(z-x)*Math.max(0,(y-a)/(b-a));
+  }
+  return 286;
+}
+export function kneeCalfFootWarp(progress:number,far:boolean){
+  const angle=0.39*progress,cosine=Math.cos(angle),sine=Math.sin(angle);
+  const pivotX=far?378:281,pivotY=far?868:882;
+  return (x:number,y:number):readonly [number,number]=>{
+    const dx=x-pivotX,dy=y-pivotY;
+    const rotatedX=pivotX+cosine*dx-sine*dy,rotatedY=pivotY+sine*dx+cosine*dy;
+    const foot=smooth(775,825,y),leg=smooth(621,807,y);
+    const arm=1-smooth(320,375,x)*smooth(225,276,y)*(1-smooth(425,462,y));
+    return [x+(rotatedX-x)*foot+23*progress*leg*(1-foot),
+      y+(rotatedY-y)*foot-21*progress*(1-foot)*arm];
   };
+}
+export function kneeCalfWarp(progress:number){
+  const near=kneeCalfFootWarp(progress,false),far=kneeCalfFootWarp(progress,true);
+  return (x:number,y:number)=>x>kneeCalfSeam(y)?far(x,y):near(x,y);
 }
 
 // Rise, brief visible peak, return, and rest are retained from the standalone

@@ -1,9 +1,9 @@
 // Exact calibrated foreground preparation and alpha-composited patch raster.
 // Pure byte arrays only; DOM canvas masking/scaling stays in the same engine.
-import { standingCalf } from '../data/standingCalfMotion';
-import { kneeCalfMotion, kneeCalfProgress, kneeCalfWarp } from './kneeCalfMotionGeometry';
+import { standingCalf, standingCalfFootWarp, standingCalfSeam } from '../data/standingCalfMotion';
+import { kneeCalfMotion, kneeCalfProgress, kneeCalfFootWarp, kneeCalfSeam } from './kneeCalfMotionGeometry';
 export type ForegroundCalfId='standing'|'knee';
-function smooth(a:number,b:number,v:number){const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);}
+const isGroundShadow=(red:number,green:number,blue:number)=>red>150&&red<238&&red>green+12&&green>blue+10;
 export function foregroundCalfConfig(id:ForegroundCalfId){return id==='standing'?standingCalf:kneeCalfMotion;}
 export function prepareForegroundCalf(id:ForegroundCalfId,raw:Uint8ClampedArray,mask:Uint8ClampedArray){
   const [width,height]=foregroundCalfConfig(id).sourceSize;
@@ -27,11 +27,12 @@ export function prepareForegroundCalf(id:ForegroundCalfId,raw:Uint8ClampedArray,
       if(alpha){
         let sample=(y*width+126)*4;
         if(y>=861&&y<=879)sample=(y*width+90)*4;
-        const active=1-(y>780?smooth(390,396,x):smooth(375,395,x));
+        // The distal forearm and fixed chair grip are already stationary.
+        // Keep the source there; never feather through a moving skin shape.
+        if((y>=276&&y<=425&&x>=375)||(y>780&&x>=396))alpha=0;
         if(y>=862&&(x<174||x>387))alpha=0;
-        alpha=Math.round(alpha*active);
         const red=raw[offset],green=raw[offset+1],blue=raw[offset+2];
-        if(y>=879&&red>150&&red<244&&red>green+8&&green>blue+8)alpha=0;
+        if(y>=865&&isGroundShadow(red,green,blue))alpha=0;
         for(let channel=0;channel<3;channel++){
           background[offset+channel]=(raw[offset+channel]*(255-alpha)+raw[sample+channel]*alpha)/255;
           subject[offset+channel]=raw[offset+channel];
@@ -62,19 +63,55 @@ export function createForegroundCalfPatchComputer(id:ForegroundCalfId,subject:Ui
     if(!Number.isInteger(phase)||phase<1||phase>(id==='standing'?17:16))throw new Error('Invalid calf phase');
     const destination=new Uint8ClampedArray(baseline);
     const progress=id==='standing'?(1-Math.cos((phase/17)*Math.PI))/2:kneeCalfProgress(phase/kneeCalfMotion.frameCount);
-    const warp=id==='standing'?(x:number,y:number)=>standingCalf.warp(x,y,progress):kneeCalfWarp(progress);
-    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
-      const X=(left+i+0.5)/scale+offsetX,Y=(top+j+0.5)/scale+offsetY;
+    const near=id==='standing'?(x:number,y:number)=>standingCalfFootWarp(x,y,progress,false):kneeCalfFootWarp(progress,false);
+    const far=id==='standing'?(x:number,y:number)=>standingCalfFootWarp(x,y,progress,true):kneeCalfFootWarp(progress,true);
+    const seam=id==='standing'?standingCalfSeam:kneeCalfSeam;
+    const deltaX=id==='standing'?45:94,deltaY=id==='standing'?7:12;
+    const inverse=(X:number,Y:number,fn:(x:number,y:number)=>readonly [number,number],iterations:number)=>{
       let x=X,y=Y;
-      for(let k=0;k<7;k++){const [xx,yy]=warp(x,y);x+=X-xx;y+=Y-yy;}
+      for(let k=0;k<iterations;k++){const [xx,yy]=fn(x,y);x+=X-xx;y+=Y-yy;}
+      return [x,y] as const;
+    };
+    // The far shoe is partly occluded in the approved source. For its newly
+    // exposed overlap ONLY, register the homologous neighboring shoe pixels
+    // behind the original near-foot outline. Both original visible shoes
+    // stay on their own rigid pivots; the near shoe is composited last.
+    const layerOffset=(x:number,y:number,layer:0|1|2)=>{
+      const q=(y*sourceWidth+x)*4;
+      if(layer===0)return q;
+      const nearSide=x<=seam(y);
+      if(layer===1)return nearSide?q:-1;
+      if(!nearSide)return q;
+      if(y<772)return -1;
+      // A trouser overlap reveals only a narrow same-material strip, not a
+      // copied second seam or background from the near leg.
+      if(id==='standing'&&y<817){
+        if(x<seam(y)-18||!subject[q+3])return -1;
+        return (y*sourceWidth+Math.ceil(seam(y)+6))*4;
+      }
+      if(id==='knee'&&(y<826||!subject[q+3]))return -1;
+      const xx=x-deltaX,yy=y+deltaY;
+      if(xx<0||yy>=sourceHeight||xx>seam(yy))return -1;
+      return (yy*sourceWidth+xx)*4;
+    };
+    const composite=(x:number,y:number,output:number,layer:0|1|2)=>{
       x=Math.max(0,Math.min(sourceWidth-2,x-0.5));y=Math.max(0,Math.min(sourceHeight-2,y-0.5));
-      const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,output=(j*width+i)*4;
-      const q0=(yi*sourceWidth+xi)*4,q1=q0+4,q2=q0+sourceWidth*4,q3=q2+4;
-      const a0=(1-fx)*(1-fy)*subject[q0+3],a1=fx*(1-fy)*subject[q1+3],a2=(1-fx)*fy*subject[q2+3],a3=fx*fy*subject[q3+3];
+      const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi;
+      const q0=layerOffset(xi,yi,layer),q1=layerOffset(xi+1,yi,layer),q2=layerOffset(xi,yi+1,layer),q3=layerOffset(xi+1,yi+1,layer);
+      const a0=q0<0?0:(1-fx)*(1-fy)*subject[q0+3],a1=q1<0?0:fx*(1-fy)*subject[q1+3];
+      const a2=q2<0?0:(1-fx)*fy*subject[q2+3],a3=q3<0?0:fx*fy*subject[q3+3];
       const alpha=(a0+a1+a2+a3)/255;
       if(alpha>0)for(let channel=0;channel<3;channel++){
-        destination[output+channel]=(a0*subject[q0+channel]+a1*subject[q1+channel]+a2*subject[q2+channel]+a3*subject[q3+channel])/255+destination[output+channel]*(1-alpha);
+        destination[output+channel]=(a0*(subject[q0+channel]||0)+a1*(subject[q1+channel]||0)+a2*(subject[q2+channel]||0)+a3*(subject[q3+channel]||0))/255+destination[output+channel]*(1-alpha);
       }
+    };
+    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+      const X=(left+i+0.5)/scale+offsetX,Y=(top+j+0.5)/scale+offsetY,output=(j*width+i)*4;
+      if(Y<740){const [x,y]=inverse(X,Y,near,7);composite(x,y,output,0);continue;}
+      const [xn,yn]=inverse(X,Y,near,12);
+      const [xf,yf]=inverse(X,Y,far,12);
+      if(yn<774&&yf<774){composite(xn,yn,output,0);continue;}
+      composite(xf,yf,output,2);composite(xn,yn,output,1);
     }
     return {left,top,w:width,h:height,buffer:destination.buffer};
   };

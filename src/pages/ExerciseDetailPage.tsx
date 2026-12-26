@@ -168,7 +168,7 @@ export default function ExerciseDetailPage() {
                   : losslessBridge
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
                     : exerciseMotion && frozenWebp === exerciseMotion.source
-                      ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
+                      ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
                       : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}

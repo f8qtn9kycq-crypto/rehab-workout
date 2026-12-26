@@ -13,7 +13,7 @@ function isCanvasOnscreen(canvas: HTMLCanvasElement | null) {
     && rect.top < window.innerHeight && rect.left < window.innerWidth;
 }
 
-export default function ExerciseMotionPreview({ motion, children }: { motion: ExerciseMotion; children: ReactNode }) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children }: { motion: ExerciseMotion; exerciseTitle: string; children: ReactNode }) {
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -198,7 +198,7 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
         ref={canvasRef}
         hidden={!active}
         role="img"
-        aria-label={t('movementArt.motion.label')}
+        aria-label={active ? t(mode === 'playing' ? 'movementArt.motion.labelPlaying' : 'movementArt.motion.labelPaused', { title: exerciseTitle }) : undefined}
         width={motion.canvasSize[0]}
         height={motion.canvasSize[1]}
         className="mx-auto max-w-full rounded-lg bg-[#faf1e5] object-contain"

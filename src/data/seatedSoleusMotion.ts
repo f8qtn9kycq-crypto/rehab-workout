@@ -20,7 +20,9 @@ export const seatedSoleus: StandardMotion = {
     const front = 1 - smooth(340, 376, x);
     const lowerX = smooth(116, 151, x) * front;
     const upperX = (1 - smooth(285, 523, x)) * smooth(115, 200, x);
-    const seatGuard = 1 - smooth(565, 609, y) * smooth(340, 383, x);
+    // Below the thigh, taper toward the fixed seat over a wider span.
+    // Narrow taper at the chair edge otherwise creates a notch in the hem.
+    const seatGuard = 1 - smooth(550, 610, y) * smooth(285, 380, x);
     const upper = upperX * smooth(424, 480, y) * seatGuard;
     const shinBlend = smooth(585, 660, y);
     const shin = lowerX * shinBlend;
@@ -31,10 +33,17 @@ export const seatedSoleus: StandardMotion = {
     const shoeBlend = smooth(755, 813, y);
     const shoe = shoeBlend * lowerX * (1 - floor);
     const angle = -0.40 * progress;
-    const dx = x - 181;
-    const dy = y - 856;
-    const rx = 181 + Math.cos(angle) * dx - Math.sin(angle) * dy;
-    const ry = 856 + Math.sin(angle) * dx + Math.cos(angle) * dy;
+    // The two visible forefeet have distinct contact points in the original
+    // oblique illustration. Taper the correction over their visible soles,
+    // preserving a smooth transition at the overlapping contours.
+    const farContact = (1 - smooth(145, 181, x)) * smooth(809, 845, y);
+    const nearContact = smooth(181, 225, x) * smooth(809, 845, y);
+    const pivotX = 181 - 30 * farContact + 42 * nearContact;
+    const pivotY = 856 + 3 * farContact + 17 * nearContact;
+    const dx = x - pivotX;
+    const dy = y - pivotY;
+    const rx = pivotX + Math.cos(angle) * dx - Math.sin(angle) * dy;
+    const ry = pivotY + Math.sin(angle) * dx + Math.cos(angle) * dy;
     const bodyFade = 1 - shoeBlend;
     const upperWeight = upper * (1 - shinBlend);
     const shinWeight = shin * bodyFade * (1 - floor);

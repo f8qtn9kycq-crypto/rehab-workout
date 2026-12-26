@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { getMovementArt, hasMovementArt, type MovementArt } from '../data/movementArtRegistry';
 import { useI18n } from '../services/i18n';
+import { getSharedFrozenExerciseWebp } from '../data/frozenExerciseWebp';
 
 const heldPositions = new Set([
   'neck-isometric', 'neck-heat-relax', 'neck-wall-posture', 'pec-doorway-stretch',
@@ -24,6 +25,7 @@ export function hasWorkoutMovementArt(id: string | undefined): id is string {
 }
 
 type WebpArt = { src: string; surface: 'catalog' | 'detail' };
+type FrozenWebpArt = { src: string; surface: WebpArt['surface'] | 'shared' };
 
 function WebpMovementImage({ src, surface, loading }: WebpArt & { loading: 'eager' | 'lazy' }) {
   const [failed, setFailed] = useState(false);
@@ -50,7 +52,12 @@ const subscribeToImageMount = () => () => {};
 const getMountedImageSnapshot = () => false;
 const getServerImageSnapshot = () => true;
 
-function FrozenMovementPicture({ art, src, surface, loading }: WebpArt & { art: MovementArt; loading: 'eager' | 'lazy' }) {
+const circleDirectionArt = '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp';
+
+function FrozenMovementPicture({ art, src, surface, loading, showCircleDirections }: FrozenWebpArt & {
+  art: MovementArt; loading: 'eager' | 'lazy'; showCircleDirections: boolean;
+}) {
+  const [directionArtLoaded, setDirectionArtLoaded] = useState(false);
   const [failed, setFailed] = useState<'webp' | 'png'>();
   const [mounted, setMounted] = useState(false);
   const isStaticRender = useSyncExternalStore(subscribeToImageMount, getMountedImageSnapshot, getServerImageSnapshot);
@@ -68,28 +75,42 @@ function FrozenMovementPicture({ art, src, surface, loading }: WebpArt & { art: 
     );
   }
 
-  return (
+  return (<>
     <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <picture data-frozen-art-picture={surface}>
         {failed !== 'webp' && <source type="image/webp" srcSet={src} />}
         <img src={mounted || isStaticRender ? art.src : undefined} alt="" width={art.width} height={art.height} loading={loading} decoding="async"
           className="h-full w-full object-contain"
+          onLoad={showCircleDirections ? ({ currentTarget: img }) => {
+            if (!img.currentSrc) return;
+            const selected = new URL(img.currentSrc);
+            setDirectionArtLoaded(selected.origin === img.ownerDocument.location.origin && selected.pathname === circleDirectionArt);
+          } : undefined}
           onError={event => {
             const { currentSrc, src: originalSrc } = event.currentTarget;
             setFailed(failed === 'webp' || currentSrc === originalSrc ? 'png' : 'webp');
           }} />
       </picture>
     </span>
-  );
+    {showCircleDirections && directionArtLoaded && !failed && (
+      <span data-circle-direction-caption="" className="block text-center text-sm font-semibold text-slate-700">
+        {t('movementArt.circle.directions')}
+      </span>
+    )}
+  </>);
 }
 
-export default function WorkoutMovementArt({ id, loading = 'lazy', webp, frozenWebp }: { id: string; loading?: 'eager' | 'lazy'; webp?: WebpArt; frozenWebp?: WebpArt }) {
+export default function WorkoutMovementArt({ id, loading = 'lazy', webp, frozenWebp }: { id: string; loading?: 'eager' | 'lazy'; webp?: WebpArt; frozenWebp?: FrozenWebpArt }) {
   const { t } = useI18n();
   const art = getMovementArt(id);
   if (!art) return null;
+  const shared = !webp && !frozenWebp ? getSharedFrozenExerciseWebp(id) : undefined;
+  const displayed: FrozenWebpArt | undefined = frozenWebp ?? (shared ? { src: shared, surface: 'shared' } : undefined);
+  const showCircleDirections = id === 'ankle-circles' && displayed?.src === circleDirectionArt;
 
   return <span className="block w-full" data-caption-webp={webp?.surface}>
-    {frozenWebp ? <FrozenMovementPicture key={id} art={art} {...frozenWebp} loading={loading} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    {displayed ? <FrozenMovementPicture key={id === 'ankle-circles' ? `${id}:${displayed.src}` : id} art={art} {...displayed}
+      loading={loading} showCircleDirections={showCircleDirections} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <img
         src={art.src}
         alt=""

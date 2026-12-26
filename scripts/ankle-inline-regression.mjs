@@ -51,6 +51,7 @@ export function renderEmbeddedReferences() {
   ];
   const chain = 'https://www.youtube.com/watch?v=7tW0vIeTggs';
   const warmup = 'https://www.youtube.com/watch?v=IP_VZPjDUQE';
+  const mobility = 'https://www.youtube.com/watch?v=HilapPJDS2A';
   const externalAnchors = html => [...html.matchAll(/<a\b[^>]*href="(https:[^"]+)"[^>]*>/g)]
     .map(match => ({ href: match[1].replaceAll('&amp;', '&'), tag: match[0] }));
   for (const language of ['zh-TW', 'en']) {
@@ -86,8 +87,11 @@ export function renderEmbeddedReferences() {
     const whyPanel = why.slice(why.indexOf('id="ankle-panel-why"'), why.indexOf('id="ankle-panel-next"'));
     const nextPanel = next.slice(next.indexOf('id="ankle-panel-next"'));
     const whyLinks = externalAnchors(whyPanel);
-    assert.deepEqual(whyLinks.map(link => link.href).sort(), [...originalLinks, chain, warmup].sort());
-    assert.deepEqual(externalAnchors(nextPanel).map(link => link.href), [warmup]);
+    assert.deepEqual(whyLinks.map(link => link.href).sort(), [...originalLinks, chain, warmup, mobility].sort());
+    assert.deepEqual(externalAnchors(nextPanel).map(link => link.href), [warmup, mobility]);
+    const mobilityLabel = language === 'zh-TW' ? 'GYMEFIT｜放鬆三肌群改善踝關節活動度' : 'GYMEFIT · Three-muscle-group relaxation for ankle mobility';
+    assert.ok(whyPanel.includes(mobilityLabel));
+    assert.ok(nextPanel.includes(mobilityLabel));
     for (const link of [...whyLinks, ...externalAnchors(nextPanel)]) {
       assert.match(link.tag, /target="_blank"/);
       assert.match(link.tag, /rel="[^"]*noreferrer[^"]*"/);

@@ -5,11 +5,12 @@ import ExerciseQuickRecord from '../components/ExerciseQuickRecord';
 import { isExerciseQuickRecordId } from '../utils/exerciseQuickRecording';
 import { libraryRecordingUrl } from '../utils/libraryRecording';
 import { ChevronDown, Clock, MapPin } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
+import WallExerciseVideo from '../components/WallExerciseVideo';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
@@ -28,6 +29,7 @@ export default function ExerciseDetailPage() {
   const location = useLocation();
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
+  const [wallSquatShallowFailed, setWallSquatShallowFailed] = useState(false);
   const origin = new URLSearchParams(location.search).get('from');
   const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
   const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
@@ -48,12 +50,32 @@ export default function ExerciseDetailPage() {
   const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const captionedWebp = getCaptionedExerciseWebp(exercise.id);
   const frozenWebp = getFrozenExerciseWebp(exercise.id);
+  const showWallSquatOptions = exercise.id === 'knee-wall-squat' && Boolean(frozenWebp);
+  // Review-only composition: the provided deeper demonstration is primary; the
+  // original shallow option and canonical prescription stay unchanged.
+  const wallSquatPrimaryVideo = exercise.id === 'knee-wall-squat'
+    ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=2UeAYq2tOv0')
+    : undefined;
+  const wallSquatShallowVideo = exercise.id === 'knee-wall-squat'
+    ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=vSrxia0hZiY')
+    : undefined;
+  const wallPostureVideo = exercise.id === 'neck-wall-posture'
+    ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=FPc4UQVOwC8')
+    : undefined;
+  // This catalog reference uses a timestamped link, not an embedded demonstration.
+  const sourceOnlyRoller = exercise.id === 'catalog-quadriceps-foam-roller'
+    && !exercise.youtubeEmbedUrl && Boolean(exercise.supplementalVideoSources?.length);
+  const detailSteps = wallSquatPrimaryVideo
+    ? [t('detail.wallSquatStep1'), t('detail.wallSquatStep2'), t('detail.wallSquatStep3'), t('detail.wallSquatStep4')]
+    : displayExercise.steps;
   const doseText = displayExercise.durationText;
   const recordingSuffix = t('detail.sideSquatRecordingSuffix');
   const overviewDose = exercise.id === 'catalog-side-squat' && doseText.endsWith(recordingSuffix)
     ? doseText.slice(0, -recordingSuffix.length)
     : doseText;
   const stopRules = displayExercise.stopRules.length > 0 ? displayExercise.stopRules : [t('detail.defaultStopRule')];
+  // English heat care currently inherits generic movement adjustments that do not apply to static heat.
+  const showStrengthAdjustments = exercise.id !== 'neck-heat-relax' || language !== 'en';
   const regressions = displayExercise.regressions.length > 0 ? displayExercise.regressions : [t('detail.defaultStopRule')];
   const progressions = displayExercise.progressions.length > 0 ? displayExercise.progressions : [];
   const equipmentBadges = getExerciseEquipment(exercise);
@@ -71,7 +93,7 @@ export default function ExerciseDetailPage() {
   ] as const;
   const secondarySectionLinks = [
     ['overview', t('detail.sectionOverview')],
-    ['adjustments', t('detail.sectionAdjustments')],
+    ...(showStrengthAdjustments ? [['adjustments', t('detail.sectionAdjustments')] as const] : []),
     ...(!primaryQuickRecord ? [['record', t('detail.recordingSetup')] as const] : []),
   ] as const;
 
@@ -143,6 +165,7 @@ export default function ExerciseDetailPage() {
                     : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
+        {showWallSquatOptions && <p className="text-sm text-slate-700">{t('detail.wallSquatIllustrationCue')}</p>}
         <p className="text-lg text-slate-600">{displayExercise.description}</p>
         <div className="space-y-2">
           <ExercisePurposeBadges exerciseId={exercise.id}>
@@ -157,7 +180,17 @@ export default function ExerciseDetailPage() {
             ))}
           </div>
         </div>
-        {alternate && supplementaryVideos.length === 0 ? (
+        {wallSquatPrimaryVideo ? (
+          <div className="space-y-2" data-wall-squat-primary-video>
+            <h2 className="text-lg font-bold text-ink">{t('detail.wallSquatPrimaryVideo')}</h2>
+            <WallExerciseVideo title={`${wallSquatPrimaryVideo.label[language]} · ${wallSquatPrimaryVideo.credit}`} url={wallSquatPrimaryVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
+          </div>
+         ) : wallPostureVideo ? (
+          <div className="space-y-2" data-wall-posture-primary-video>
+            <h2 className="text-lg font-bold text-ink">{t('detail.wallPosturePrimaryVideo')}</h2>
+            <WallExerciseVideo title={`${wallPostureVideo.label[language]} · ${wallPostureVideo.credit}`} url={wallPostureVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
+          </div>
+        ) : alternate && supplementaryVideos.length === 0 ? (
           <div className="space-y-3">
             <YouTubeEmbed title={t('detail.alternateVideo', { credit: alternate.credit })} url={alternate.url} fallbackUrl={alternate.url} />
             <YouTubeEmbed title={t('detail.originalVideo')} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
@@ -165,7 +198,7 @@ export default function ExerciseDetailPage() {
           </div>
         ) : (
           <>
-            <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            {!sourceOnlyRoller && <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />}
             {supplementaryVideos.map(({ url, credit }) => (
               <div className="space-y-2" key={url} data-ytw-video-reference>
                 <p className="text-sm text-slate-700">
@@ -177,15 +210,26 @@ export default function ExerciseDetailPage() {
             ))}
           </>
         )}
+        {!wallSquatPrimaryVideo && !wallPostureVideo && exercise.supplementalVideoSources?.map(({ url, credit, label, note }, index) => {
+          const noteId = `supplemental-video-note-${exercise.id}-${index}`;
+          return (
+            <div className="space-y-1" key={url} data-supplemental-video-source>
+              <a href={url} target="_blank" rel="noopener noreferrer" aria-describedby={note ? noteId : undefined} className="focus-ring inline-flex min-h-11 w-full items-center rounded-md text-sm font-semibold text-calm-800 underline underline-offset-4">
+                <span>{label[language]} · {credit} {t('detail.supplementalVideoNewTab')}</span>
+              </a>
+              {note && <p id={noteId} className="text-sm text-slate-600">{note[language]}</p>}
+            </div>
+          );
+        })}
         <div className="rounded-lg bg-slate-50 p-3 text-slate-700">
-          {showOverviewDetail && <p>{displayExercise.detail}</p>}
-          <p className={showOverviewDetail ? "mt-3" : undefined}><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
+          {showOverviewDetail && !wallSquatPrimaryVideo && <p>{displayExercise.detail}</p>}
+          <p className={showOverviewDetail && !wallSquatPrimaryVideo ? "mt-3" : undefined}><strong>{t('detail.benefits')}:</strong> {displayExercise.benefits}</p>
         </div>
       </section>
       <section id="steps" className="card scroll-mt-36 md:scroll-mt-56 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionSteps')}</h2>
         <ol className="mt-3 space-y-2">
-          {displayExercise.steps.map((step, index) => (
+          {detailSteps.map((step, index) => (
             <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
           ))}
         </ol>
@@ -205,13 +249,37 @@ export default function ExerciseDetailPage() {
           </ul>
         </div>
       </section>
-      <section id="adjustments" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
+      {showStrengthAdjustments && <section id="adjustments" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionAdjustments')}</h2>
         <div>
           <h3 className="font-bold text-slate-900">{t('detail.regressions')}</h3>
           <ul className="mt-2 space-y-1 text-slate-700">
             {regressions.map((regression) => <li key={regression}>- {regression}</li>)}
           </ul>
+          {showWallSquatOptions && !wallSquatShallowFailed && (
+            <figure className="mx-auto mt-3 w-full max-w-sm">
+              <img
+                src="/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp"
+                alt={t('detail.wallSquatShallowArtAlt')}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full rounded-lg"
+                onError={() => setWallSquatShallowFailed(true)}
+              />
+              <figcaption className="mt-1 text-sm text-slate-700">{t('detail.wallSquatShallowArtCaption')}</figcaption>
+            </figure>
+          )}
+          {wallSquatShallowVideo && (
+            <div className="mt-3 space-y-2" data-wall-squat-alternate-video>
+              <h4 className="font-bold text-slate-900">{t('detail.wallSquatShallowVideo')}</h4>
+              <ol className="space-y-2" data-wall-squat-shallow-steps>
+                {displayExercise.steps.map((step, index) => (
+                  <li key={step} className="rounded-md bg-slate-50 p-3 text-slate-700">{index + 1}. {step}</li>
+                ))}
+              </ol>
+              <WallExerciseVideo title={`${wallSquatShallowVideo.label[language]} · ${wallSquatShallowVideo.credit}`} url={wallSquatShallowVideo.url} fallbackUrl={exercise.youtubeSearchUrl} />
+            </div>
+          )}
         </div>
         {progressions.length > 0 ? (
           <div>
@@ -221,14 +289,14 @@ export default function ExerciseDetailPage() {
             </ul>
           </div>
         ) : null}
-      </section>
+      </section>}
       {!exercise.catalogOnly && <section id="start" className="card scroll-mt-36 md:scroll-mt-56 space-y-4 p-4">
         <h2 className="text-xl font-bold text-ink">{t('detail.sectionStart')}</h2>
-        <div className="grid grid-cols-3 gap-2 text-center text-sm">
+        {exercise.id !== 'neck-heat-relax' && <div className="grid grid-cols-3 gap-2 text-center text-sm">
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.sets}</strong>{t('exercises.setsUnit')}</div>
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.reps}</strong>{t('exercises.repsUnit')}</div>
           <div className="rounded-md bg-slate-50 p-2"><strong className="block text-xl">{exercise.restSeconds}</strong>{t('exercises.restUnit')}</div>
-        </div>
+        </div>}
         <div>
           <h3 className="font-bold text-slate-900">{t('detail.equipment')}</h3>
           <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold text-slate-700">

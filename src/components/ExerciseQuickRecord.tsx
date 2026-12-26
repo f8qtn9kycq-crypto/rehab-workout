@@ -31,15 +31,20 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
   const readOnly = runtime !== undefined && (runtime.mode !== 'authoritative' || runtime.lateLegacy);
   const copy = (key: string, params?: Record<string, string>) => t(`exerciseQuickRecord.${key}`, params);
   const perSide = exerciseId === 'catalog-side-squat';
+  // The brief prescribed pause is cadence only; quick entry measures actual reps, never seconds.
+  const cadenceRepsOnly = exerciseId === 'knee-calf-raise' || exerciseId === 'ankle-seated-soleus-raise';
   const retainEnteredDetails = perSide || exerciseId === 'catalog-dip' || exerciseId === 'catalog-seated-row'
     || exerciseId === 'catalog-pull-up' || exerciseId === 'catalog-shoulder-press' || exerciseId === 'shoulder-wall-slide'
-    || exerciseId === 'catalog-lat-pulldown' || exerciseId === 'catalog-leg-extension';
+    || exerciseId === 'catalog-lat-pulldown' || exerciseId === 'catalog-leg-extension' || exerciseId === 'catalog-bench-press' || exerciseId === 'catalog-squat'
+    || exerciseId === 'shoulder-neck-band-row-low' || exerciseId === 'shoulder-neck-serratus-wall-push'
+    || exerciseId === 'hip-sit-to-stand' || exerciseId === 'ankle-calf-raise' || cadenceRepsOnly;
   const showPrimaryEquipment = exerciseId === 'catalog-side-squat';
   const isHold = exerciseId === 'neck-wall-posture';
+  const isElapsed = exerciseId === 'shoulder-standing-arm-swings';
   const headingId = `${exerciseId.replace(/^catalog-/, '')}-record-heading`;
   const repsLabel = copy(perSide ? 'repsPerSide' : 'reps');
-  const doseLabel = isHold ? t('manualWorkout.holdSeconds') : repsLabel;
-  const invalid = copy(isHold ? 'invalidHold' : perSide ? 'invalidPerSide' : 'invalid');
+  const doseLabel = isElapsed ? copy('elapsedPerSet') : isHold ? t('manualWorkout.holdSeconds') : repsLabel;
+  const invalid = copy(isElapsed ? 'invalidElapsed' : isHold ? 'invalidHold' : perSide ? 'invalidPerSide' : 'invalid');
   const [sets, setSets] = useState('1');
   const [dose, setDose] = useState('');
   const [details, setDetails] = useState<Record<number, Details>>({});
@@ -62,6 +67,8 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
     <section id="record" aria-labelledby={headingId} className="card scroll-mt-60 space-y-3 p-4">
       <h2 id={headingId} className="text-xl font-bold text-ink">{copy('title')}</h2>
       <p className="text-sm text-slate-600">{perSide ? copy('sideSquatHint') : copy('hint', { exercise: title })}</p>
+      {isElapsed && <p className="text-sm text-slate-600">{copy('elapsedHint')}</p>}
+      {cadenceRepsOnly && <p className="text-sm text-slate-600">{copy('cadenceRepsHint')}</p>}
       {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' && runtime.lateLegacy ? 'manualPersistence.lateLegacy' : 'manualWorkout.storageError')}</p>}
       <form className="space-y-3" onSubmit={async event => {
         event.preventDefault();
@@ -84,6 +91,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
         const submittedDetails = (retainEnteredDetails || advancedPanel.current?.open) ? details : {};
         const draft = buildExerciseQuickDraft(identity, exerciseId, perSide ? copy('sideSquatName') : title, Array.from({ length: count }, (_, i) => {
           const row = submittedDetails[i] ?? {};
+          if (isElapsed) return { durationSeconds: Number(dose) };
           if (isHold) return { holdSeconds: Number(dose) };
           return { reps: Number(row.reps || dose), equipmentId: row.equipment || undefined,
             equipment: row.equipment ? t(`manualWorkout.equipmentChoices.${row.equipment}`) : undefined,
@@ -135,7 +143,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
             }} />
           </label>
           <label className="min-w-0 space-y-1 text-sm font-semibold">{doseLabel}
-            <input className={control} required type="number" inputMode="numeric" min="1" max={isHold ? 86400 : 1000} step="1" value={dose} onChange={e => { setDose(e.target.value); setError(''); }} />
+            <input className={control} required type="number" inputMode="numeric" min="1" max={isHold || isElapsed ? 86400 : 1000} step="1" value={dose} onChange={e => { setDose(e.target.value); setError(''); }} />
           </label>
         </div>
         {showPrimaryEquipment && count > 0 && <label className="block min-w-0 space-y-1 text-sm font-semibold">{copy(count === 1 ? 'optionalEquipment' : 'optionalFirstSetEquipment')}
@@ -147,7 +155,7 @@ function ReadyExerciseQuickRecord({ exerciseId, title, fullRecordingUrl }: {
             <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-600" />
           </span>
         </label>}
-        {!isHold && <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
+        {!isHold && !isElapsed && <details ref={advancedPanel} open={advanced} onToggle={e => setAdvanced(e.currentTarget.open)}>
           <summary className="focus-ring flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-sm font-semibold text-calm-800"><span aria-hidden="true">{advanced ? '−' : '+'}</span>{copy(showPrimaryEquipment ? 'gripAndSetDetails' : 'advanced')}</summary>
           {Array.from({ length: count }, (_, i) => (
             <fieldset key={i} disabled={!advanced} className="my-3 grid min-w-0 grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3">

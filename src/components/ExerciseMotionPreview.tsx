@@ -10,7 +10,7 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const render = useRef<((frame: number) => void) | PreparedMotionRenderer | null>(null);
+  const render = useRef<PreparedMotionRenderer | null>(null);
   const frame = useRef(0);
   const pendingLoad = useRef<AbortController | null>(null);
   const [mode, setMode] = useState<Mode>('idle');
@@ -47,16 +47,16 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
       if (stale()) return;
       try {
         const draw=createExerciseMotionRenderer(canvas,image,motion,controller.signal);
-        const start=(ready:((frame:number)=>void)|PreparedMotionRenderer)=>{
+        const start=(ready:PreparedMotionRenderer)=>{
           if(stale())return;
           if (!initialReduced && preference.matches) { controller.abort(); setReducedNotice(true); setMode('idle'); return; }
-          if(typeof ready==='function')ready(0);else ready.draw(0);
+          ready.draw(0);
           if (pendingLoad.current === controller) pendingLoad.current = null;
           render.current = ready;
           if (initialReduced || preference.matches) { setReducedNotice(true); setMode('paused'); }
           else setMode(document.hidden ? 'paused' : 'playing');
         };
-        if(typeof draw==='function')start(draw);else void draw.then(start).catch(fail);
+        void draw.then(start).catch(fail);
       } catch { fail(); }
     };
     image.src = motion.source;
@@ -76,10 +76,9 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
     let cancelled=false;
     const renderer=render.current;
     if(!renderer)return;
-    // Only the worker-backed seated path prepares one frame ahead. It cannot
-    // draw or enqueue more work after pause; all other paths remain synchronous.
+    // Prepare at most one frame ahead. A reply cannot draw or enqueue more
+    // work after pause; cached data is reused only for the same mounted preview.
     const prepareNext=()=>{
-      if(typeof renderer==='function')return;
       const next=(frame.current+1)%frameCount;
       if(!renderer.has(next))void renderer.prepare(next).catch(()=>{if(!cancelled)setMode('failed');});
     };
@@ -91,11 +90,8 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
       }
       try {
         const next=(frame.current+1)%frameCount;
-        if(typeof renderer==='function')renderer(next);
-        else{
-          if(!renderer.has(next))return; // Preserve order if worker is late.
-          renderer.draw(next);
-        }
+        if(!renderer.has(next))return; // Preserve order if worker is late.
+        renderer.draw(next);
         frame.current=next;
         prepareNext();
       } catch { setMode('failed'); }

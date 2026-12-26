@@ -248,6 +248,44 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
     const recommendedStrength = renderedIds('/exercises?purpose=strength').ids;
     assert.deepEqual(recommendedStrength, recommended.filter(item => matchesExerciseDiscovery(item, 'strength', '')).map(item => item.id), 'purpose only narrows the original recommendation order');
     assert(recommendedStrength.every(id => !exercises.find(item => item.id === id).catalogOnly), 'catalog-only cannot leak through purpose');
+    const recommendPath = '/exercises?mode=recommended&bodyArea=shoulder';
+    const safetyKey = 'rehab.safetyGate.v1';
+    const today = new Date().toLocaleDateString('en-CA');
+    const current = { completed: true, safetyDate: today, blocked: false, redFlags: [] };
+    const blocked = { ...current, blocked: true, redFlags: ['acute-severe-pain'] };
+    const notice = 'data-testid="recommendation-safety-notice"';
+    const starting = 'id="starting-choices-title"';
+    const guardLink = 'href="/safety"';
+    const normal = renderedIds(recommendPath);
+    assert.ok(normal.ids.length > 0);
+    assert.ok(normal.html.includes(starting));
+    for (const status of [current, { ...blocked, safetyDate: '2000-01-01' }, { ...blocked, completed: false }, { ...blocked, redFlags: [] }]) {
+      values.set(safetyKey, JSON.stringify(status));
+      assert.deepEqual(renderedIds(recommendPath), normal, 'no inferred warning or safety approval');
+    }
+    values.set(safetyKey, '{');
+    assert.deepEqual(renderedIds(recommendPath), normal, 'malformed prior data does not create a new recommendation state');
+    const readValue = globalThis.window.localStorage.getItem;
+    globalThis.window.localStorage.getItem = key => {
+      if (key === safetyKey) throw Error('storage denied');
+      return readValue(key);
+    };
+    assert.deepEqual(renderedIds(recommendPath), normal, 'failed reads do not create a new recommendation state');
+    globalThis.window.localStorage.getItem = readValue;
+    values.set(safetyKey, JSON.stringify(blocked));
+    const paused = renderedIds(recommendPath);
+    assert.equal(paused.ids.length, 0);
+    assert.ok(paused.html.includes(notice) && paused.html.includes(guardLink));
+    assert.ok(!paused.html.includes(starting) && !paused.html.includes('<details'));
+    assert.ok(paused.html.includes(language === 'en' ? 'Skip training today.' : '今天先不要訓練。'));
+    assert.equal(renderedIds('/exercises?mode=all&bodyArea=all').ids.length, 47, 'normal library remains unchanged');
+    assert.ok(renderedIds('/shoulder-neck', true).ids.length > 0, 'standalone browse remains unchanged');
+    seed(language, { ...assessment, pain: 6 });
+    values.set(safetyKey, JSON.stringify(blocked));
+    const painful = renderedIds(recommendPath);
+    assert.equal(painful.ids.length, 0);
+    assert.ok(painful.html.includes(notice));
+    assert.ok(painful.html.includes(language === 'en' ? 'Your current pain score is high.' : '目前疼痛分數偏高'));
     seed(language, { ...assessment, pain: 6 });
     assert.equal(renderedIds('/exercises?purpose=strength').ids.length, 0);
   }

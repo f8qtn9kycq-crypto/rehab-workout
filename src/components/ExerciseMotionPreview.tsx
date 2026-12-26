@@ -13,7 +13,7 @@ function isCanvasOnscreen(canvas: HTMLCanvasElement | null) {
     && rect.top < window.innerHeight && rect.left < window.innerWidth;
 }
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, visualLabel, description, enabled = true }: { motion: ExerciseMotion; exerciseTitle: string; children: ReactNode; visualLabel?: string; description?: string; enabled?: boolean }) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, visualLabel, description, idleDescription, enabled = true }: { motion: ExerciseMotion; exerciseTitle: string; children: ReactNode; visualLabel?: string; description?: string; idleDescription?: string; enabled?: boolean }) {
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -224,7 +224,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           {t('movementArt.motion.staticArt')}
         </button>}
       </div>}
-      {enabled && <p id={descriptionId} className="text-center text-xs text-slate-600">{description ?? t('movementArt.motion.note')}</p>}
+      {enabled && <p id={descriptionId} className="text-center text-xs text-slate-600">{(!active && idleDescription) || (description ?? t('movementArt.motion.note'))}</p>}
       {enabled && reducedNotice && <p role="status" className="text-center text-sm text-slate-600">{t(mode === 'paused' ? 'movementArt.motion.reducedPaused' : 'movementArt.motion.reducedCancelled')}</p>}
       {enabled && mode === 'failed' && <p role="status" className="text-center text-sm text-slate-600">{t('movementArt.motion.unavailable')}</p>}
     </div>

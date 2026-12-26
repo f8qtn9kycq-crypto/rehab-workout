@@ -53,6 +53,6 @@ export default function AnkleMobilityIllustration({
     </figure>
   );
   return landing && standalone
-    ? <ExerciseMotionPreview motion={ankleAssessmentMotion} enabled={motionPreview} exerciseTitle={t('ankleMobility.standaloneTitle')} visualLabel={t('movementArt.motion.assessmentLabel')} description={t('movementArt.motion.assessmentNote')}>{figure}</ExerciseMotionPreview>
+    ? <ExerciseMotionPreview motion={ankleAssessmentMotion} enabled={motionPreview} exerciseTitle={t('ankleMobility.standaloneTitle')} visualLabel={t('movementArt.motion.assessmentLabel')} description={t('movementArt.motion.assessmentNote')} idleDescription={t('movementArt.motion.assessmentIdleNote')}>{figure}</ExerciseMotionPreview>
     : figure;
 }

@@ -17,7 +17,7 @@ assert.match(config,/import\('\.\.\/utils\/ankleAssessmentMotionRenderer'\)/);
 const illustration=readFileSync('src/components/AnkleMobilityIllustration.tsx','utf8');
 assert.match(illustration,/landing && standalone\s*\? <ExerciseMotionPreview motion=\{ankleAssessmentMotion\} enabled=\{motionPreview\}/);
 assert(illustration.includes('/assessment-visuals/ankle-mobility-half-kneeling.webp'));
-assert.match(illustration,/visualLabel=\{t\('movementArt.motion.assessmentLabel'\)\} description=\{t\('movementArt.motion.assessmentNote'\)\}/);
+assert.match(illustration,/visualLabel=\{t\('movementArt.motion.assessmentLabel'\)\} description=\{t\('movementArt.motion.assessmentNote'\)\} idleDescription=\{t\('movementArt.motion.assessmentIdleNote'\)\}/);
 const preview=readFileSync('src/components/ExerciseMotionPreview.tsx','utf8');
 assert.match(preview,/description \?\? t\('movementArt.motion.note'\)/);
 assert.match(preview,/aria-describedby=\{descriptionId\}/);
@@ -26,7 +26,8 @@ for (const [locale,cue,wall,notMeasure,staticRear,staticHeel] of [
  [en,'Rear knee on the floor, front heel flat','before wall contact','does not establish wall contact or measurement values','Back knee down','Front heel flat'],
  [zh,'後膝跪地、前腳跟貼地','尚未碰牆','不表示碰牆、測量數值','後膝跪地','前腳跟貼地'],
 ]) {
-  const {assessmentLabel,assessmentNote}=locale.movementArt.motion;
+  const {assessmentLabel,assessmentNote,assessmentIdleNote}=locale.movementArt.motion;
+  assert(!assessmentIdleNote.includes(wall) && assessmentIdleNote.length<assessmentNote.length);
   assert(assessmentLabel.includes(cue) && assessmentNote.includes(cue));
   assert(assessmentLabel.includes(wall) && assessmentNote.includes(notMeasure));
   assert.equal(locale.ankleMobility.backKneeLabel,staticRear);
@@ -35,6 +36,8 @@ for (const [locale,cue,wall,notMeasure,staticRear,staticHeel] of [
 const landing=readFileSync('src/pages/AnkleMobilityPage.tsx','utf8');
 assert.match(landing,/motionPreview=\{stage === 'home' && tab === 'method'\}/);
 const renderer=readFileSync('src/utils/ankleAssessmentMotionPixels.js','utf8');
-assert.match(renderer,/X>=657\*S\|\|Y>=775\*S/);
+assert.match(renderer,/support=supportFade\(sourceY\)/);
+assert.match(renderer,/\(y-595\)\/\(740-595\)/);
+assert.match(renderer,/if\(d1<=d0\)throw new Error/);
 assert.doesNotMatch(renderer,/localStorage|indexedDB|saveAnkle|navigate\(/);
 console.log('Ankle assessment pose regression PASS: exact left-source, opt-in lazy renderer, once, standalone home-only, embedded unchanged, fixed wall/floor, bilingual active support cues, unchanged fallback/source and no storage or route coupling.');

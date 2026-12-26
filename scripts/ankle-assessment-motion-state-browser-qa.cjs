@@ -9,8 +9,8 @@ const labels={
  'zh-TW':['播放動畫','暫停動畫','繼續動畫','重播動畫','查看原圖','動畫無法載入，請參考原圖或文字步驟。','踝關節活動度測量動作示範（播放中）','踝關節活動度測量動作示範（已暫停）','踝關節活動度測量動作示範（停留於示意姿勢）','依左側預備圖製作、尚未碰牆的局部姿勢示意。後膝跪地、前腳跟貼地。'],
 };
 const guidance={
- en:{cue:'Rear knee on the floor, front heel flat',wall:'the front knee has not touched the wall',limit:'does not establish wall contact or measurement values',staticRear:'Back knee down',staticHeel:'Front heel flat'},
- 'zh-TW':{cue:'後膝跪地、前腳跟貼地',wall:'前膝尚未碰牆',limit:'不表示碰牆、測量數值',staticRear:'後膝跪地',staticHeel:'前腳跟貼地'},
+ en:{cue:'Rear knee on the floor, front heel flat',wall:'the front knee has not touched the wall',limit:'does not establish wall contact or measurement values',staticRear:'Back knee down',staticHeel:'Front heel flat',idle:'Optional animation illustrates the approach from the left preparation image. Follow the written measurement steps.'},
+ 'zh-TW':{cue:'後膝跪地、前腳跟貼地',wall:'前膝尚未碰牆',limit:'不表示碰牆、測量數值',staticRear:'後膝跪地',staticHeel:'前腳跟貼地',idle:'選看源自左側預備圖的接近牆面姿勢動畫，實際測量請依文字步驟。'},
 };
 function fixture({origin,locale}){
  if(location.origin!==origin)return;
@@ -31,14 +31,14 @@ const rows=[];
  const p=await c.newPage();await p.goto(origin+'/ankle-mobility');
  const wrap=p.locator('#ankle-diagram [data-exercise-motion]'),canvas=wrap.locator('canvas'),figure=wrap.locator('figure'),[pl,pa,re,rp,rs,un,playing,paused,held,extra]=labels[locale],btn=n=>wrap.getByRole('button',{name:n,exact:true});
  await figure.locator('img').evaluate(i=>i.decode());const html=await figure.evaluate(e=>e.outerHTML);assert.equal(await canvas.count(),0);
- const {cue,wall,limit,staticRear,staticHeel}=guidance[locale];
+ const {cue,wall,limit,staticRear,staticHeel,idle}=guidance[locale];
  const expectGuidance=async()=>{
   const note=wrap.locator('p').filter({hasText:cue});await note.waitFor({state:'visible'});
   assert.equal(await note.count(),1);const noteText=await note.textContent();assert(noteText.includes(wall)&&noteText.includes(limit));
   const id=await note.getAttribute('id');assert(id);assert.equal(await wrap.locator('button').first().getAttribute('aria-describedby'),id);
  };
  const expectName=async name=>{await wrap.getByRole('img',{name:name+' '+extra,exact:true}).waitFor();assert.equal(await canvas.getAttribute('aria-live'),null);assert.equal(await figure.isVisible(),false);await expectGuidance();};
- const expectStatic=async()=>{assert(await figure.isVisible());assert.equal(await figure.evaluate(e=>e.outerHTML),html);assert(await figure.getByText(staticRear,{exact:true}).isVisible());assert(await figure.getByText(staticHeel,{exact:true}).isVisible());await expectGuidance();};
+ const expectStatic=async()=>{assert(await figure.isVisible());assert.equal(await figure.evaluate(e=>e.outerHTML),html);assert(await figure.getByText(staticRear,{exact:true}).isVisible());assert(await figure.getByText(staticHeel,{exact:true}).isVisible());const note=wrap.getByText(idle,{exact:true});assert(await note.isVisible());assert.equal(await wrap.locator('p').filter({hasText:cue}).count(),0);assert.equal(await wrap.locator('button').first().getAttribute('aria-describedby'),await note.getAttribute('id'));};
  await expectStatic();
  await btn(pl).focus();await p.keyboard.press('Enter');await btn(pa).waitFor();await canvas.scrollIntoViewIfNeeded();await expectName(playing);
  await p.waitForFunction(()=>window.__assessmentQA.held.length===1);await btn(rs).focus();await p.evaluate(()=>window.__assessmentQA.held.shift().error());await wrap.getByText(un,{exact:true}).waitFor();assert(await btn(pl).evaluate(e=>e===document.activeElement));await expectStatic();

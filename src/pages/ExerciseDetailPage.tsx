@@ -1,3 +1,4 @@
+import { wallSquatShallowArt, wallSquatResponsiveSrcSet, wallSquatDetailSizes, isWallSquatDerivative } from '../data/wallSquatResponsiveArt';
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
@@ -30,6 +31,7 @@ export default function ExerciseDetailPage() {
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
   const [wallSquatShallowFailed, setWallSquatShallowFailed] = useState(false);
+  const [wallSquatShallowResponsiveFailed, setWallSquatShallowResponsiveFailed] = useState(false);
   const origin = new URLSearchParams(location.search).get('from');
   const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
   const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
@@ -259,12 +261,21 @@ export default function ExerciseDetailPage() {
           {showWallSquatOptions && !wallSquatShallowFailed && (
             <figure className="mx-auto mt-3 w-full max-w-sm">
               <img
-                src="/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp"
+                key={wallSquatShallowResponsiveFailed ? 'original' : 'responsive'}
+                src={wallSquatShallowArt}
+                srcSet={wallSquatShallowResponsiveFailed ? undefined : wallSquatResponsiveSrcSet(wallSquatShallowArt)}
+                sizes={wallSquatShallowResponsiveFailed ? undefined : wallSquatDetailSizes}
                 alt={t('detail.wallSquatShallowArtAlt')}
                 loading="lazy"
                 decoding="async"
                 className="block h-auto w-full rounded-lg"
-                onError={() => setWallSquatShallowFailed(true)}
+                onError={event => {
+                  if (!wallSquatShallowResponsiveFailed && isWallSquatDerivative(wallSquatShallowArt, event.currentTarget.currentSrc, event.currentTarget.ownerDocument.location.origin)) {
+                    setWallSquatShallowResponsiveFailed(true);
+                  } else {
+                    setWallSquatShallowFailed(true);
+                  }
+                }}
               />
               <figcaption className="mt-1 text-sm text-slate-700">{t('detail.wallSquatShallowArtCaption')}</figcaption>
             </figure>

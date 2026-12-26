@@ -42,6 +42,22 @@ try {
   const reviewedPhaseSrc = '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp';
   assert.equal(createHash('sha256').update(readFileSync('public' + reviewedPhaseSrc)).digest('hex'), 'b28e02bee4bf8b8a63075747b4555c9d9b524d8f911f0a6d1b194769a4ac9fdc', 'human-reviewed reusable phase art');
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp')).digest('hex'), '1c3a3cc82df90dcc44b7ceeb20ebc6e9fdeb7d0a18dd70f273fe61315c7519c2', 'wall squat adjustment remains the exact shallow option');
+  // Responsive derivatives never replace either exact approved original.
+  const wallSquatResponsiveAssets = [
+    ["breathing-style-v2-640w.webp", "dac93103715246d7c2f23bd03cf9e2dc265a938302454823a4792c1a1455f9f1", 149844],
+    ["breathing-style-v2-1280w.webp", "75875294e74ae84d019a39fd73a6f2db52cc92152c45e1fd16b82be47250b703", 644800],
+    ["shallow-alternative-640w.webp", "ea3273ea65f20babd16662cbe33615563fa5b86d7609dbe8e6ec7c8404fc25dc", 145060],
+    ["shallow-alternative-1280w.webp", "856207f10b2d9aadf6b69f4eb870d8000df9203432d9ffb0ae530f895c2b033e", 640034],
+  ];
+  for(const [file,hash,size] of wallSquatResponsiveAssets){
+    const bytes=readFileSync('public/exercise-visuals/detail/knee-wall-squat/'+file);
+    assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),hash,file);
+    assert.equal(bytes.length,size,file);
+    assert(bytes.length<(file.includes('-640w')?160000:650000),'bounded responsive image');
+    assert(bytes.includes(Buffer.from('VP8L')),'lossless resized WebP chunk');
+  }
+  const responsiveSet = src => [640,1280].map(w=>src.slice(0,-5)+'-'+w+'w.webp '+w+'w').concat(src+' 1774w').join(', ');
   const approvedAnkleArt = {"ankle-circles":"/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp","ankle-alphabet":"/exercise-visuals/detail/ankle-alphabet/breathing-style-v2.webp","ankle-calf-raise":"/exercise-visuals/detail/ankle-calf-raise/breathing-style-v2.webp"};
   assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-circles'])).digest('hex'), '029c0fef1a2f014a70098481ab6d62429aafcc45345276bd772d80d1b5176146');
   assert.equal(createHash('sha256').update(readFileSync('public' + approvedAnkleArt['ankle-alphabet'])).digest('hex'), 'a7a27421aa9efe3fd91f51903a6bbe68704c651a0eca5534444b0231f0d231b1');
@@ -261,7 +277,17 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
         for (const [html, surface] of [[browse, 'catalog'], [detail, 'detail']]) {
           assert.equal((html.match(/<picture /g) ?? []).length, 1);
           assert(html.includes('data-frozen-art-picture="' + surface + '"'));
-          assert(html.includes('<source type="image/webp" srcSet="' + frozenDisplaySrc(exercise.id) + '"'));
+          if (exercise.id === 'knee-wall-squat') {
+            assert(html.includes('<source type="image/webp" srcSet="' + responsiveSet(reviewedPhaseSrc) + '" sizes="'));
+            if (surface === 'detail') {
+              const shallow = '/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp';
+              assert(html.includes('src="'+shallow+'"'));
+              assert(html.includes('srcSet="'+responsiveSet(shallow)+'" sizes="'));
+            }
+          } else {
+            assert(html.includes('<source type="image/webp" srcSet="' + frozenDisplaySrc(exercise.id) + '"'));
+            assert(!html.includes('wall-squat/breathing-style-v2-640w.webp'));
+          }
           assert(html.includes('<img src="' + source + '"'));
         }
       } else {

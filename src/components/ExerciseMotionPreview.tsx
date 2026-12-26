@@ -6,11 +6,19 @@ import { useI18n } from '../services/i18n';
 
 type Mode = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
 
+function isCanvasOnscreen(canvas: HTMLCanvasElement | null) {
+  if (!canvas) return false;
+  const rect = canvas.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0
+    && rect.top < window.innerHeight && rect.left < window.innerWidth;
+}
+
 export default function ExerciseMotionPreview({ motion, children }: { motion: ExerciseMotion; children: ReactNode }) {
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
   const render = useRef<PreparedMotionRenderer | null>(null);
   const frame = useRef(0);
@@ -19,6 +27,7 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
   const modeRef = useRef(mode);
   modeRef.current = mode;
   const [reducedNotice, setReducedNotice] = useState(false);
+  const [onscreen, setOnscreen] = useState(false);
   const active = mode === 'playing' || mode === 'paused';
   const requested = mode === 'loading' || active;
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
@@ -73,16 +82,51 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
     };
   }, [motion, requested]);
 
+  // Unknown visibility is not permission to animate. Observe the actual
+  // canvas, not the taller card/controls; scrolling offscreen preserves the
+  // user's play intent but stops the timer until a visible intersection.
   useEffect(() => {
-    if (mode !== 'playing') return;
+    const canvas = canvasRef.current;
+    if (!active || !canvas) { setOnscreen(false); return; }
+    let disposed = false;
+    const update = (intersecting: boolean) => {
+      if (!disposed) setOnscreen(intersecting && isCanvasOnscreen(canvas));
+    };
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(entries => {
+        update(entries.some(entry => entry.target === canvas && entry.isIntersecting && entry.intersectionRatio > 0));
+      });
+      observer.observe(canvas);
+      return () => { disposed = true; observer.disconnect(); };
+    }
+    // Older browsers still stop offscreen activity without a polling timer.
+    const check = () => update(true);
+    check();
+    window.addEventListener('scroll', check, { capture: true, passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      disposed = true;
+      window.removeEventListener('scroll', check, true);
+      window.removeEventListener('resize', check);
+    };
+  }, [active]);
+
+  useEffect(() => {
+    if (mode !== 'playing' || !onscreen || !isCanvasOnscreen(canvasRef.current)) return;
     let cancelled=false;
     const renderer=render.current;
     if(!renderer)return;
     // Prepare at most one frame ahead. A reply cannot draw or enqueue more
     // work after pause; cached data is reused only for the same mounted preview.
+    const fail = () => {
+      if (cancelled) return;
+      restoreFocus.current = document.activeElement === restoreRef.current;
+      setMode('failed');
+    };
     const prepareNext=()=>{
+      if (cancelled || !isCanvasOnscreen(canvasRef.current)) return;
       const next=(frame.current+1)%frameCount;
-      if(!renderer.has(next))void renderer.prepare(next).catch(()=>{if(!cancelled)setMode('failed');});
+      if(!renderer.has(next))void renderer.prepare(next).catch(fail);
     };
     prepareNext();
     const timer = window.setInterval(() => {
@@ -90,16 +134,20 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
         setMode('paused');
         return;
       }
+      // An observer callback may be queued after a scroll; recheck actual
+      // geometry before drawing/scheduling. At most the already-dispatched
+      // worker patch can finish offscreen; it never draws or queues another.
+      if (!isCanvasOnscreen(canvasRef.current)) return;
       try {
         const next=(frame.current+1)%frameCount;
         if(!renderer.has(next))return; // Preserve order if worker is late.
         renderer.draw(next);
         frame.current=next;
         prepareNext();
-      } catch { setMode('failed'); }
+      } catch { fail(); }
     }, frameInterval);
     return () => {cancelled=true;window.clearInterval(timer);};
-  }, [mode, frameCount, frameInterval]);
+  }, [mode, onscreen, frameCount, frameInterval]);
 
   useEffect(() => {
     const pause = () => {
@@ -126,12 +174,12 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
     };
   }, []);
 
-  // Only return focus after an explicit restore from the focused control.
-  // Background cancellation and navigation must not move user focus.
+  // Return focus only when the focused restore control was removed by an
+  // explicit restore or playback failure. Never steal unrelated focus.
   useLayoutEffect(() => {
     if (!active && restoreFocus.current) {
       restoreFocus.current = false;
-      toggleRef.current?.focus();
+      if (document.activeElement === document.body || document.activeElement === null) toggleRef.current?.focus();
     }
   }, [active]);
 
@@ -162,7 +210,7 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
           {mode === 'playing' ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           {t(mode === 'loading' ? 'movementArt.motion.cancel' : mode === 'playing' ? 'movementArt.motion.pause' : mode === 'paused' ? 'movementArt.motion.resume' : 'movementArt.motion.play')}
         </button>
-        {active && <button type="button" onClick={event => {
+        {active && <button ref={restoreRef} type="button" onClick={event => {
           restoreFocus.current = document.activeElement === event.currentTarget;
           setReducedNotice(false);
           setMode('idle');

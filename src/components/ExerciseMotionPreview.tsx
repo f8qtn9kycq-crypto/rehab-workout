@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { ExerciseMotion } from '../data/exerciseMotion';
-import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval } from '../utils/exerciseMotionRenderer';
+import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval, type PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { useI18n } from '../services/i18n';
 
 type Mode = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
@@ -10,7 +10,7 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const render = useRef<((frame: number) => void) | null>(null);
+  const render = useRef<((frame: number) => void) | PreparedMotionRenderer | null>(null);
   const frame = useRef(0);
   const pendingLoad = useRef<AbortController | null>(null);
   const [mode, setMode] = useState<Mode>('idle');
@@ -46,13 +46,17 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
     image.onload = () => {
       if (stale()) return;
       try {
-        const draw = createExerciseMotionRenderer(canvas, image, motion);
-        if (!initialReduced && preference.matches) { controller.abort(); setReducedNotice(true); setMode('idle'); return; }
-        draw(0);
-        if (pendingLoad.current === controller) pendingLoad.current = null;
-        render.current = draw;
-        if (initialReduced || preference.matches) { setReducedNotice(true); setMode('paused'); }
-        else setMode(document.hidden ? 'paused' : 'playing');
+        const draw=createExerciseMotionRenderer(canvas,image,motion,controller.signal);
+        const start=(ready:((frame:number)=>void)|PreparedMotionRenderer)=>{
+          if(stale())return;
+          if (!initialReduced && preference.matches) { controller.abort(); setReducedNotice(true); setMode('idle'); return; }
+          if(typeof ready==='function')ready(0);else ready.draw(0);
+          if (pendingLoad.current === controller) pendingLoad.current = null;
+          render.current = ready;
+          if (initialReduced || preference.matches) { setReducedNotice(true); setMode('paused'); }
+          else setMode(document.hidden ? 'paused' : 'playing');
+        };
+        if(typeof draw==='function')start(draw);else void draw.then(start).catch(fail);
       } catch { fail(); }
     };
     image.src = motion.source;
@@ -69,17 +73,34 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
 
   useEffect(() => {
     if (mode !== 'playing') return;
+    let cancelled=false;
+    const renderer=render.current;
+    if(!renderer)return;
+    // Only the worker-backed seated path prepares one frame ahead. It cannot
+    // draw or enqueue more work after pause; all other paths remain synchronous.
+    const prepareNext=()=>{
+      if(typeof renderer==='function')return;
+      const next=(frame.current+1)%frameCount;
+      if(!renderer.has(next))void renderer.prepare(next).catch(()=>{if(!cancelled)setMode('failed');});
+    };
+    prepareNext();
     const timer = window.setInterval(() => {
       if (document.hidden) {
         setMode('paused');
         return;
       }
       try {
-        frame.current = (frame.current + 1) % frameCount;
-        render.current?.(frame.current);
+        const next=(frame.current+1)%frameCount;
+        if(typeof renderer==='function')renderer(next);
+        else{
+          if(!renderer.has(next))return; // Preserve order if worker is late.
+          renderer.draw(next);
+        }
+        frame.current=next;
+        prepareNext();
       } catch { setMode('failed'); }
     }, frameInterval);
-    return () => window.clearInterval(timer);
+    return () => {cancelled=true;window.clearInterval(timer);};
   }, [mode, frameCount, frameInterval]);
 
   useEffect(() => {

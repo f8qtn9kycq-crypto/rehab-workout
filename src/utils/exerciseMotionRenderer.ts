@@ -6,7 +6,17 @@ const halfCycleFrames = 17;
 export const motionFrameCount = halfCycleFrames * 2;
 export const motionFrameInterval = 100;
 
-export function createExerciseMotionRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, config: ExerciseMotion) {
+export type PreparedMotionRenderer = { has: (frame:number)=>boolean; prepare: (frame:number)=>Promise<void>; draw: (frame:number)=>void };
+
+export function createExerciseMotionRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, config: ExerciseMotion, signal?: AbortSignal): ((frame:number)=>void) | Promise<PreparedMotionRenderer> {
+  // Only the exact seated source needs off-main raster computation. The
+  // standing and knee-friendly renderers retain their original path.
+  if (config.sourceSha256==='9b3d7811c6002157ebd0cdcc7c460c6c0baacd1643bed5d3c2196483835da7f2') {
+    return import('./seatedSoleusPreparedRenderer').then(module=>{
+      if(signal?.aborted)throw new Error('Animation load cancelled');
+      return module.createSeatedSoleusPreparedRenderer(canvas,image,signal);
+    });
+  }
   if ('createRenderer' in config) return config.createRenderer(canvas, image);
   const [sourceWidth, sourceHeight] = config.sourceSize;
   if (image.naturalWidth !== sourceWidth || image.naturalHeight !== sourceHeight) throw new Error('Unexpected motion art dimensions');

@@ -26,4 +26,6 @@ assert.match(app,/hipLiftRequest\+\+;clearHipLiftLoadingListeners\(\)/);
 assert.match(app,/if\(!initialReduced&&preference\.matches\)\{cancelPending/);
 assert.match(app,/window\.addEventListener\('pagehide',onPageHide\)/);
 assert.match(app,/window\.removeEventListener\('pagehide',onPageHide\)/);
+assert.match(renderer,/if\(mustPause\|\|motionPreference\.matches\)/);
+assert.match(app,/createHipLiftPreview\(button,\{initialReduced\}\)/);
 console.log('Hip-lift preview regression PASS: immutable source, guide setup only, once completion, cleanup and no record/counter/voice integration.');

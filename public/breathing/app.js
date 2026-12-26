@@ -107,7 +107,7 @@ async function toggleHipLiftPreview(button){
   if(!initialReduced&&preference.matches){cancelPending('已依減少動態效果設定暫停。可查看原圖。');return;}
   if(document.hidden){cancelPending();return;}
   clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.disabled=false;
-  hipLiftPreview=module.createHipLiftPreview(button);hipLiftPreview.toggle();
+  hipLiftPreview=module.createHipLiftPreview(button,{initialReduced});hipLiftPreview.toggle();
  }catch{
   if(request!==hipLiftRequest||!button.isConnected)return;
   clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.disabled=false;button.textContent='播放姿勢示意';

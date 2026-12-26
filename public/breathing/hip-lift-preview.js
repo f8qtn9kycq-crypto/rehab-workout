@@ -48,10 +48,10 @@ export function createHipLiftRenderer(canvas,image){
     ctx.putImageData(patch,left,top);
   };
 }
-export function createHipLiftPreview(button){
+export function createHipLiftPreview(button,{initialReduced=false}={}){
   const host=button.closest('figure'),visual=host.querySelector('.figure-visual'),picture=visual.querySelector('picture');
   const restore=host.querySelector('[data-hip-lift-restore]'),status=host.querySelector('[data-hip-lift-status]');
-  let mode='idle',timer=null,frame=0,draw=null,canvas=null,image=null,disposed=false;
+  let mode='idle',timer=null,frame=0,draw=null,canvas=null,image=null,disposed=false,firstRequestReduced=initialReduced;
   const labels={idle:'播放姿勢示意',loading:'取消載入',playing:'暫停動畫',paused:'繼續播放',held:'重播姿勢示意'};
   function refresh(){button.textContent=labels[mode];restore.hidden=mode==='idle';}
   function stop(){
@@ -84,6 +84,7 @@ export function createHipLiftPreview(button){
     },frameInterval);
   }
   function load(){
+    const mustPause=firstRequestReduced||motionPreference.matches;firstRequestReduced=false;
     mode='loading';refresh();status.textContent='';
     const requested=new Image();image=requested;
     requested.onerror=()=>{if(image===requested&&!disposed)fail();};
@@ -94,7 +95,10 @@ export function createHipLiftPreview(button){
         canvas.setAttribute('role','img');canvas.setAttribute('aria-label','尾骨輕微抬升後停留的姿勢示意');
         canvas.className='hip-lift-preview-canvas';draw=createHipLiftRenderer(canvas,requested);draw(0);
         visual.append(canvas);picture.setAttribute('aria-hidden','true');visual.classList.add('is-hip-lift-preview');
-        if(document.hidden){mode='paused';refresh();}else play();
+        if(mustPause||motionPreference.matches){
+          mode='paused';refresh();
+          status.textContent='已依減少動態效果設定暫停。可按繼續播放，或查看原圖。';
+        }else if(document.hidden){mode='paused';refresh();}else play();
       }catch{fail();}
     };
     requested.src=HIP_LIFT_SOURCE;
@@ -112,7 +116,7 @@ export function createHipLiftPreview(button){
   const preferenceChange=event=>{
     if(event.matches&&(mode==='playing'||mode==='loading')){
       pause();
-      status.textContent='已依減少動態效果設定暫停。可查看原圖。';
+      status.textContent=mode==='paused'?'已依減少動態效果設定暫停。可按繼續播放，或查看原圖。':'已依減少動態效果設定取消載入。可查看原圖。';
     }
   };
   window.addEventListener('pagehide',pause);document.addEventListener('visibilitychange',visibility);

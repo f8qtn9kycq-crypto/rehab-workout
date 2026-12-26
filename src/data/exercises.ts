@@ -1156,6 +1156,42 @@ export const exercises: Exercise[] = [
     "youtubeSearchUrl": "https://www.youtube.com/watch?v=-CiWQ2IvY34",
     "sourceRef": "docs/research/worlds-greatest-stretch.md; catalog-only; reviewed-content-needed",
     "catalogOnly": true
+  },
+  {
+    id: 'catalog-quadriceps-foam-roller',
+    title: '俯臥滾筒股四頭肌放鬆',
+    joint: 'knee', bodyArea: 'knee', condition: '大腿前側放鬆（動作庫）',
+    type: 'relaxation', level: 'intermediate',
+    description: '俯臥、前臂支撐，在大腿前側肌肉上輕柔短距離滾動。',
+    detail: '雙前臂與雙腳分擔重量，沿大腿前側肌肉輕柔短距離滾動。',
+    steps: [
+      '在防滑墊上俯臥，雙前臂撐穩，頭頸自然，保持平穩呼吸。',
+      '將柔軟、穩定的平滑滾筒橫放在雙側大腿前側的肌肉下方，遠離髖部骨突與膝蓋，以前臂和雙腳穩定分擔重量。',
+      '利用身體小幅前後移動，使滾筒沿大腿前側肌肉輕柔滾動。只在舒適的小範圍內操作，不滾到髖關節或膝蓋。',
+      '逐漸卸除滾筒上的壓力，移開滾筒後安全起身。'
+    ],
+    sets: 0, reps: 0, holdSeconds: 0, restSeconds: 0, dosageStatus: 'unspecified',
+    durationText: '未設定訓練劑量；補記實際完成量',
+    benefits: '提供大腿前側肌肉輕柔放鬆的參考。',
+    cautions: [
+      '需能安全上下地面並穩定以前臂及雙腳支撐；肩、頸、腰、髖或膝不舒服時不要勉強。',
+      '只輕壓肌肉，不將滾筒直接壓在骨頭、髖關節、鼠蹊部、膝蓋或急性受傷部位。不要使用高壓力器材、加重或憋氣。',
+      '疼痛超過 3/10 時降階或休息，不忍痛、不追求更大的滾動範圍。'
+    ],
+    stopRules: ['疼痛達 6/10、尖銳疼痛、疼痛或腫脹增加時停止，建議諮詢醫師或物理治療師。', '麻木、刺麻、無力、頭暈、失去支撐或其他紅旗症狀時停止。'],
+    regressions: ['縮小前後滾動幅度並以支撐點分擔更多重量；無法舒適支撐時移開滾筒、休息。'],
+    progressions: [],
+    equipment: ['foam_roller'], requiredEquipment: ['foam_roller'],
+    recommendationSafetyLevel: 'advanced_only', safetyTags: ['pain_sensitive'], supportRequired: true, avoidIfPainHigh: true,
+    youtubeEmbedUrl: '', youtubeSearchUrl: 'https://www.youtube.com/watch?v=HilapPJDS2A&t=389s',
+    supplementalVideoSources: [{
+      url: 'https://www.youtube.com/watch?v=HilapPJDS2A&t=389s',
+      credit: 'GYMEFIT',
+      label: { 'zh-TW': '股四頭肌放鬆參考（6:29）', en: 'Quadriceps release reference (6:29)' },
+      note: { 'zh-TW': '影片使用骨骼模型解說；本頁人體姿勢參考 HSS 與亞大附醫的示範。', en: 'The clip uses a skeleton model; the illustrated pose draws on HSS and Asia University Hospital.' },
+    }],
+    sourceRef: 'docs/research/gymefit-ankle-release.md#quadriceps; catalog-only; no prescribed dose; reviewed-content-needed',
+    catalogOnly: true
   }
 ];
 

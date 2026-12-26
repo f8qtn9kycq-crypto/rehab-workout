@@ -58,7 +58,19 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
           assert(!detail.includes(unsuitable), 'no generic movement adjustment on static heat: ' + unsuitable);
         }
       }
-      assert(!detail.includes('data-supplemental-video-source'), 'no redundant external rows for these sources');
+      const rollerSeconds = exercise.id === 'catalog-quadriceps-foam-roller' ? 389 : null;
+      if (rollerSeconds) {
+        assert.equal((overview.match(/data-supplemental-video-source/g)||[]).length, 1);
+        assert(overview.includes('https://www.youtube.com/watch?v=HilapPJDS2A&amp;t=' + rollerSeconds + 's'));
+        assert(!overview.includes('<iframe'));
+        assert(!overview.includes(language === 'en' ? 'video time is not a training dose' : '影片時間不代表訓練劑量'));
+        assert.equal(exercise.progressions.length, 0, 'no prescribed progression');
+        assert(!adjustments.includes(language === 'en' ? '>Progressions<' : '>進階選項<'));
+        assert(detail.includes('/logs/new?exercise=' + exercise.id + '&amp;equipment=foam_roller'));
+        assert(!detail.includes('href="/session/' + exercise.id));
+      } else {
+        assert(!detail.includes('data-supplemental-video-source'), 'no redundant external rows for prior sources');
+      }
       if (exercise.id === 'knee-wall-squat') {
         assert(overview.includes('data-wall-squat-primary-video="true"') && (overview.match(/<iframe\b/g)||[]).length===1);
         assert(overview.includes('@ReChilll_001') && !overview.includes('j9BIE5Pfpzw'));

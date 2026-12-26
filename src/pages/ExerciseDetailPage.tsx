@@ -62,6 +62,9 @@ export default function ExerciseDetailPage() {
   const wallPostureVideo = exercise.id === 'neck-wall-posture'
     ? exercise.supplementalVideoSources?.find(source => source.url === 'https://www.youtube.com/watch?v=FPc4UQVOwC8')
     : undefined;
+  // This catalog reference uses a timestamped link, not an embedded demonstration.
+  const sourceOnlyRoller = exercise.id === 'catalog-quadriceps-foam-roller'
+    && !exercise.youtubeEmbedUrl && Boolean(exercise.supplementalVideoSources?.length);
   const detailSteps = wallSquatPrimaryVideo
     ? [t('detail.wallSquatStep1'), t('detail.wallSquatStep2'), t('detail.wallSquatStep3'), t('detail.wallSquatStep4')]
     : displayExercise.steps;
@@ -195,7 +198,7 @@ export default function ExerciseDetailPage() {
           </div>
         ) : (
           <>
-            <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />
+            {!sourceOnlyRoller && <YouTubeEmbed title={displayExercise.title} url={exercise.youtubeEmbedUrl} fallbackUrl={exercise.youtubeSearchUrl} />}
             {supplementaryVideos.map(({ url, credit }) => (
               <div className="space-y-2" key={url} data-ytw-video-reference>
                 <p className="text-sm text-slate-700">

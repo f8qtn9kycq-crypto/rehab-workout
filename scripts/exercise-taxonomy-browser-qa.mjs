@@ -19,7 +19,7 @@ async page => {
       for (const [key,value] of Object.entries(data)) localStorage.setItem(key,value);
       if (assessment) localStorage.setItem('rehab.assessment.v1',JSON.stringify(assessment));
     }, {language,assessment});
-    await page.goto(base + '/exercises?mode=all&bodyArea=all'); await count('article',47);
+    await page.goto(base + '/exercises?mode=all&bodyArea=all'); await count('article',48);
   }
   async function geometry(label) {
     check(!await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), label+': horizontal overflow');
@@ -51,12 +51,12 @@ async page => {
     await page.getByRole('button',{name:t.clear,exact:true}).click(); await count('article',1);
     check(new URL(page.url()).searchParams.get('favorites')==='1','clear loses favorite scope');
     await page.goto(base+'/exercises?mode=all&bodyArea=all&purpose=strength&group=legs&pattern=hinge'); await count('article',0);
-    await page.getByRole('button',{name:t.clear,exact:true}).click(); await count('article',47);
+    await page.getByRole('button',{name:t.clear,exact:true}).click(); await count('article',48);
     await purpose().getByRole('button',{name:t.strength,exact:true}).click(); await groups().getByRole('button',{name:t.core,exact:true}).click(); await count('article',1);
     check(await page.locator('article a[href^="/exercise/glute-bridge?"]').count()===2,'core mapping not bridge');
-    await purpose().getByRole('button',{name:t.rehab,exact:true}).click(); await count('article',37);
+    await purpose().getByRole('button',{name:t.rehab,exact:true}).click(); await count('article',38);
     check(!new URL(page.url()).searchParams.has('group'),'switch purpose leaves strength group');
-    await page.getByRole('group',{name:t.goals,exact:true}).getByRole('button',{name:t.care,exact:true}).click(); await count('article',2);
+    await page.getByRole('group',{name:t.goals,exact:true}).getByRole('button',{name:t.care,exact:true}).click(); await count('article',3);
     check(await bytes()===before,'library taxonomy changes storage'); await geometry('library');
     await page.getByRole('group',{name:t.purpose,exact:true}).scrollIntoViewIfNeeded();
     const libraryShot=`output/playwright/taxonomy-${report.engine}-${language}-${width}-library.png`; await page.screenshot({path:libraryShot});

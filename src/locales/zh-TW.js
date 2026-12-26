@@ -479,6 +479,18 @@ export default {
     }
   },
   movementArt: {
+    motion: {
+      reducedPaused: '已依減少動態效果設定暫停。如需播放，請按「繼續動畫」，或查看原圖。',
+      reducedCancelled: '已依減少動態效果設定取消載入，可查看原圖。',
+      play: '播放動畫',
+      pause: '暫停動畫',
+      resume: '繼續動畫',
+      cancel: '取消載入',
+      staticArt: '查看原圖',
+      label: '動作動畫示範',
+      note: '僅供動作示意；實際幅度與速度請依下方步驟。',
+      unavailable: '動畫無法載入，請參考原圖或文字步驟。',
+    },
     benchAngle: {
       side: '側視圖',
       oblique: '斜視圖',

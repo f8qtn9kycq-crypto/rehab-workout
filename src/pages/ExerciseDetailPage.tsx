@@ -12,6 +12,8 @@ import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WallExerciseVideo from '../components/WallExerciseVideo';
+import ExerciseMotionPreview from '../components/ExerciseMotionPreview';
+import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
@@ -52,6 +54,7 @@ export default function ExerciseDetailPage() {
   const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const captionedWebp = getCaptionedExerciseWebp(exercise.id);
   const frozenWebp = getFrozenExerciseWebp(exercise.id);
+  const exerciseMotion = getExerciseMotion(exercise.id);
   const showWallSquatOptions = exercise.id === 'knee-wall-squat' && Boolean(frozenWebp);
   // Review-only composition: the provided deeper demonstration is primary; the
   // original shallow option and canonical prescription stay unchanged.
@@ -164,7 +167,9 @@ export default function ExerciseDetailPage() {
                   ? <BenchPressDetailArt defaultWebp={frozenWebp} />
                   : losslessBridge
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
-                    : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
+                    : exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
+                      : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
         {showWallSquatOptions && <p className="text-sm text-slate-700">{t('detail.wallSquatIllustrationCue')}</p>}

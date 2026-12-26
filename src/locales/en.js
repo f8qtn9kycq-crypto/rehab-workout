@@ -479,6 +479,18 @@ export default {
     }
   },
   movementArt: {
+    motion: {
+      reducedPaused: 'Reduced-motion preference: animation paused. Choose Resume animation to play intentionally, or show the original illustration.',
+      reducedCancelled: 'Reduced-motion preference: loading cancelled. The original illustration remains available.',
+      play: 'Play animation',
+      pause: 'Pause animation',
+      resume: 'Resume animation',
+      cancel: 'Cancel loading',
+      staticArt: 'Show original illustration',
+      label: 'Animated exercise illustration',
+      note: 'Visual demonstration only; follow the written instructions for your own range and pace.',
+      unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
+    },
     benchAngle: {
       side: 'Side view',
       oblique: 'Oblique view',

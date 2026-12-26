@@ -75,22 +75,42 @@ function frameMedia(frame) {
  return `<div class="figure-visual" data-motion="${frame.motion||'none'}"><picture>${source}<img src="${assetUrl(frame.file)}" alt="${esc(frame.alt)}" width="${width}" height="${height}" loading="lazy" decoding="async"></picture>${frameOverlay(frame)}</div>`;
 }
 // The preview is guide-only. A lazy module failure never interrupts the breathing app.
-let hipLiftPreview=null,hipLiftRequest=0,hipLiftLoadingButton=null;
+let hipLiftPreview=null,hipLiftRequest=0,hipLiftLoadingButton=null,hipLiftLoadingCleanup=null;
+function clearHipLiftLoadingListeners(){hipLiftLoadingCleanup?.();hipLiftLoadingCleanup=null;}
 function stopHipLiftPreview(){
- hipLiftRequest++;hipLiftPreview?.dispose();hipLiftPreview=null;
+ hipLiftRequest++;clearHipLiftLoadingListeners();hipLiftPreview?.dispose();hipLiftPreview=null;
  if(hipLiftLoadingButton){hipLiftLoadingButton.textContent='播放姿勢示意';hipLiftLoadingButton.disabled=false;hipLiftLoadingButton=null;}
 }
 async function toggleHipLiftPreview(button){
  if(hipLiftPreview){hipLiftPreview.toggle();return;}
  const request=++hipLiftRequest;hipLiftLoadingButton=button;button.disabled=true;button.textContent='載入中…';
+ const preference=window.matchMedia('(prefers-reduced-motion: reduce)'),initialReduced=preference.matches;
+ const cancelPending=(message='')=>{
+  if(request!==hipLiftRequest)return;
+  stopHipLiftPreview();
+  if(message&&button.isConnected)button.closest('figure').querySelector('[data-hip-lift-status]').textContent=message;
+ };
+ const onPreference=event=>{if(event.matches)cancelPending('已依減少動態效果設定暫停。可查看原圖。');};
+ const onPageHide=()=>cancelPending();
+ const onVisibility=()=>{if(document.hidden)cancelPending();};
+ if(preference.addEventListener)preference.addEventListener('change',onPreference);
+ else preference.addListener?.(onPreference);
+ window.addEventListener('pagehide',onPageHide);document.addEventListener('visibilitychange',onVisibility);
+ hipLiftLoadingCleanup=()=>{
+  if(preference.removeEventListener)preference.removeEventListener('change',onPreference);
+  else preference.removeListener?.(onPreference);
+  window.removeEventListener('pagehide',onPageHide);document.removeEventListener('visibilitychange',onVisibility);
+ };
  try{
   const module=await import('./hip-lift-preview.js');
   if(request!==hipLiftRequest||!button.isConnected)return;
-  hipLiftLoadingButton=null;button.disabled=false;
+  if(!initialReduced&&preference.matches){cancelPending('已依減少動態效果設定暫停。可查看原圖。');return;}
+  if(document.hidden){cancelPending();return;}
+  clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.disabled=false;
   hipLiftPreview=module.createHipLiftPreview(button);hipLiftPreview.toggle();
  }catch{
   if(request!==hipLiftRequest||!button.isConnected)return;
-  hipLiftLoadingButton=null;button.disabled=false;button.textContent='播放姿勢示意';
+  clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.disabled=false;button.textContent='播放姿勢示意';
   button.closest('figure').querySelector('[data-hip-lift-status]').textContent='動畫無法載入，請參考原圖或文字步驟。';
  }
 }

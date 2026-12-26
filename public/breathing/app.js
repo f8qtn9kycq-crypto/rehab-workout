@@ -79,11 +79,12 @@ let hipLiftPreview=null,hipLiftRequest=0,hipLiftLoadingButton=null,hipLiftLoadin
 function clearHipLiftLoadingListeners(){hipLiftLoadingCleanup?.();hipLiftLoadingCleanup=null;}
 function stopHipLiftPreview(){
  hipLiftRequest++;clearHipLiftLoadingListeners();hipLiftPreview?.dispose();hipLiftPreview=null;
- if(hipLiftLoadingButton){hipLiftLoadingButton.textContent='播放姿勢示意';hipLiftLoadingButton.disabled=false;hipLiftLoadingButton=null;}
+ if(hipLiftLoadingButton){hipLiftLoadingButton.textContent='播放姿勢示意';hipLiftLoadingButton=null;}
 }
 async function toggleHipLiftPreview(button){
  if(hipLiftPreview){hipLiftPreview.toggle();return;}
- const request=++hipLiftRequest;hipLiftLoadingButton=button;button.disabled=true;button.textContent='載入中…';
+ if(hipLiftLoadingButton){stopHipLiftPreview();return;}
+ const request=++hipLiftRequest;hipLiftLoadingButton=button;button.textContent='取消載入';
  const preference=window.matchMedia('(prefers-reduced-motion: reduce)'),initialReduced=preference.matches;
  const cancelPending=(message='')=>{
   if(request!==hipLiftRequest)return;
@@ -106,11 +107,11 @@ async function toggleHipLiftPreview(button){
   if(request!==hipLiftRequest||!button.isConnected)return;
   if(!initialReduced&&preference.matches){cancelPending('已依減少動態效果設定暫停。可查看原圖。');return;}
   if(document.hidden){cancelPending();return;}
-  clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.disabled=false;
+  clearHipLiftLoadingListeners();hipLiftLoadingButton=null;
   hipLiftPreview=module.createHipLiftPreview(button,{initialReduced});hipLiftPreview.toggle();
  }catch{
   if(request!==hipLiftRequest||!button.isConnected)return;
-  clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.disabled=false;button.textContent='播放姿勢示意';
+  clearHipLiftLoadingListeners();hipLiftLoadingButton=null;button.textContent='播放姿勢示意';
   button.closest('figure').querySelector('[data-hip-lift-status]').textContent='動畫無法載入，請參考原圖或文字步驟。';
  }
 }

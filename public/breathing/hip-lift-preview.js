@@ -5,43 +5,51 @@ export const HIP_LIFT_SOURCE = 'assets/exercises/supine-9090-hip-lift-pose.webp'
 export const HIP_LIFT_SOURCE_SHA256 = '123dee9f63e5e2a322687ddf8fa7a7258f06760da6f0aad3821463b180db1ba2';
 const W=1584,H=993,S=.48,frameCount=28,frameInterval=100;
 const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
-function warp(x,y,p){
-  const w=smooth(690,765,x)*(1-smooth(910,985,x))*smooth(710,780,y);
-  const angle=-.25*(1-p),dx=x-900,dy=y-810;
-  const xx=900+Math.cos(angle)*dx-Math.sin(angle)*dy,yy=810+Math.sin(angle)*dx+Math.cos(angle)*dy;
-  return [x+(xx-x)*w,y+(yy-y)*w];
-}
+// The near forearm and wrist lie entirely left of x=810 in this approved
+// source region (y>=730). Keep their pixels, waistband seam, and ground line
+// fixed. Only the visible lower pelvic contour has a small vertical transition.
+const left=Math.floor(810*S),right=Math.ceil(1000*S),top=Math.floor(730*S),bottom=Math.ceil(884*S),w=right-left,h=bottom-top;
+const pelvisWeight=(x,y)=>smooth(812,863,x)*(1-smooth(927,995,x))*smooth(730,820,y)*(1-smooth(858,884,y));
 export function createHipLiftRenderer(canvas,image){
   if(image.naturalWidth!==W||image.naturalHeight!==H)throw new Error('Unexpected hip-lift art dimensions');
-  const ctx=canvas.getContext('2d'),sourceCanvas=document.createElement('canvas');
-  sourceCanvas.width=W;sourceCanvas.height=H;
-  const g=sourceCanvas.getContext('2d',{willReadFrequently:true});
-  if(!ctx||!g)throw new Error('Canvas unavailable');
-  g.drawImage(image,0,0);
-  const source=g.getImageData(0,0,W,H).data;
-  function sampleAlpha(x,y,out,o){
-    x=Math.max(0,Math.min(W-2,x-.5));y=Math.max(0,Math.min(H-2,y-.5));
-    const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,k=(yi*W+xi)*4;
-    const inds=[k,k+4,k+W*4,k+W*4+4],weights=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
-    let alpha=0,values=[0,0,0];
-    for(let i=0;i<4;i++){const a=source[inds[i]+3]*weights[i];alpha+=a;for(let z=0;z<3;z++)values[z]+=source[inds[i]+z]*a;}
-    out[o+3]=alpha;for(let z=0;z<3;z++)out[o+z]=alpha>1e-8?values[z]/alpha:0;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('Canvas unavailable');
+  ctx.setTransform(S,0,0,S,0,0);ctx.drawImage(image,0,0);ctx.setTransform(1,0,0,1,0,0);
+  // Sample the exact display-resolution baseline, not an independently
+  // resampled full-resolution image. An unchanged sample is byte-identical.
+  const baseline=ctx.getImageData(left,top-1,w,h+2);
+  const source=baseline.data,patches=new Map();
+  function sample(x,y,out,o){
+    const sy=Math.max(0,Math.min(h,y-top)),yi=Math.floor(sy),f=sy-yi,
+      k=(yi*w+x)*4,j=k+w*4;
+    const a=source[k+3]*(1-f),b=source[j+3]*f,sum=a+b;
+    out[o+3]=sum;
+    for(let z=0;z<3;z++)out[o+z]=sum>0?(source[k+z]*a+source[j+z]*b)/sum:0;
   }
-  const left=Math.floor(680*S),right=Math.ceil(1000*S),top=Math.floor(700*S),bottom=Math.ceil(940*S),w=right-left,h=bottom-top;
-  const patches=new Map();
   return frame=>{
     if(!Number.isInteger(frame)||frame<0||frame>=frameCount)throw new Error('Invalid hip-lift frame');
-    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.setTransform(S,0,0,S,0,0);ctx.drawImage(image,0,0);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.setTransform(S,0,0,S,0,0);ctx.drawImage(image,0,0);ctx.setTransform(1,0,0,1,0,0);
     if(frame===frameCount-1)return;
     let patch=patches.get(frame);
     if(!patch){
-      const p=(1-Math.cos(Math.PI*frame/(frameCount-1)))/2;
+      const amplitude=14*(1+Math.cos(Math.PI*frame/(frameCount-1)))/2;
       patch=ctx.createImageData(w,h);const out=patch.data;
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-        const X=(left+i+.5)/S,Y=(top+j+.5)/S;let x=X,y=Y;
-        for(let k=0;k<8;k++){const [xx,yy]=warp(x,y,p);x+=X-xx;y+=Y-yy;}
-        sampleAlpha(x,y,out,(j*w+i)*4);
+        const X=(left+i+.5)/S,Y=(top+j+.5)/S,o=(j*w+i)*4;
+        if(pelvisWeight(X,Y)===0){
+          const k=((j+1)*w+i)*4;
+          out.set(source.subarray(k,k+4),o);continue;
+        }
+        // y -> y+amplitude*weight is monotone (worst slope >0.19).
+        // Bisection therefore cannot fold or duplicate the pelvic hem.
+        let lo=Y-amplitude,hi=Y;
+        for(let k=0;k<14;k++){const mid=(lo+hi)/2;if(mid+amplitude*pelvisWeight(X,mid)<Y)lo=mid;else hi=mid;}
+        const y=(lo+hi)/2;
+        const sampleY=y*S+.5;
+        if(Math.abs(sampleY-(top+j+1))<.0001){
+          const k=((j+1)*w+i)*4;out.set(source.subarray(k,k+4),o);
+        }else sample(i,sampleY,out,o);
       }
       patches.set(frame,patch);
     }

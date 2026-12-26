@@ -15,7 +15,7 @@ import { plannedActivitiesToday } from '../utils/todayPlan';
 
 const primaryClass = 'focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-md bg-calm-700 px-4 py-3 text-center font-bold text-white';
 
-const homeEntryRow = 'focus-ring flex min-h-11 items-center gap-2 rounded-md px-3 py-2.5 font-bold text-calm-800 hover:bg-calm-50';
+const homeEntryRow = 'focus-ring flex min-h-11 items-center gap-2 px-3 py-1.5 font-bold text-calm-800 focus-visible:ring-inset hover:bg-calm-50';
 const homeEntryIcon = 'shrink-0 text-calm-700';
 
 function HomeDetailsSummary({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
@@ -98,21 +98,25 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
       <section className="space-y-2" aria-labelledby="today-practices-title">
         <h2 id="today-practices-title" className="font-bold text-ink">{t('todayEntry.practices')}</h2>
         <PracticeCategoryGrid />
+      </section>
+      <div className="divide-y divide-calm-100 rounded-lg border border-calm-100 bg-white" data-testid="home-shortcuts">
         <Link to="/logs/body-response" className={homeEntryRow}>
           <MapPin size={18} className={homeEntryIcon} aria-hidden="true" />
           <span className="min-w-0 flex-1">{t('todayEntry.sorenessShortcut')}</span>
           <ChevronRight size={16} className={homeEntryIcon} aria-hidden="true" />
         </Link>
-      </section>
-      {!demo && <details className="group space-y-4">
-        <HomeDetailsSummary icon={ClipboardList} label={t('todayEntry.more')} />
-        <HomeSavedPlans />
-        <TodayGoalPlan />
-      </details>}
-      {!demo && <details className="group">
-        <HomeDetailsSummary icon={CalendarDays} label={t('home.activityDetails')} />
-        <div className="mt-3"><ActivityTracking onActivitiesChange={() => setSummaryVersion(value => value + 1)} /></div>
-      </details>}
+        {!demo && <details className="group">
+          <HomeDetailsSummary icon={ClipboardList} label={t('todayEntry.more')} />
+          <div className="space-y-4 p-3">
+            <HomeSavedPlans />
+            <TodayGoalPlan />
+          </div>
+        </details>}
+        {!demo && <details className="group">
+          <HomeDetailsSummary icon={CalendarDays} label={t('home.activityDetails')} />
+          <div className="p-3"><ActivityTracking onActivitiesChange={() => setSummaryVersion(value => value + 1)} /></div>
+        </details>}
+      </div>
     </div>
   );
 }

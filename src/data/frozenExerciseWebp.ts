@@ -8,6 +8,9 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'ankle-circles': '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp',
   'ankle-alphabet': '/exercise-visuals/detail/ankle-alphabet/breathing-style-v2.webp',
   'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/breathing-style-v2.webp',
+  'ankle-gastrocnemius-stretch': '/exercise-visuals/detail/ankle-gastrocnemius-stretch/breathing-style-v2.webp',
+  'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/breathing-style-v2.webp',
+  'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/breathing-style-v2.webp',
   'catalog-bench-press': '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp',
   'catalog-seated-row': '/exercise-visuals/detail/catalog-seated-row/frozen-equivalent.webp',
   'catalog-shoulder-press': '/exercise-visuals/detail/catalog-shoulder-press/frozen-equivalent.webp',
@@ -24,8 +27,8 @@ export function getFrozenExerciseWebp(id: string): string | undefined {
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
 }
 
-// Scope reviewed calf, ankle and quadriceps roller artwork to existing movement-art consumers, while
+// Scope reviewed calf, ankle (including soleus) and quadriceps roller artwork to existing movement-art consumers, while
 // preserving the canonical PNG and all unrelated frozen-art surface choices.
 export function getSharedFrozenExerciseWebp(id: string): string | undefined {
-  return ['knee-calf-raise', 'ankle-circles', 'ankle-alphabet', 'ankle-calf-raise', 'catalog-quadriceps-foam-roller'].includes(id) ? getFrozenExerciseWebp(id) : undefined;
+  return ['knee-calf-raise', 'ankle-circles', 'ankle-alphabet', 'ankle-calf-raise', 'ankle-gastrocnemius-stretch', 'ankle-soleus-stretch', 'ankle-seated-soleus-raise', 'catalog-quadriceps-foam-roller'].includes(id) ? getFrozenExerciseWebp(id) : undefined;
 }

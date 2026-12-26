@@ -32,11 +32,8 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'knee-rice-care': '/exercise-visuals/detail/knee-rice-care/legacy.webp',
   'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/legacy.webp',
   'neck-isometric': '/exercise-visuals/detail/neck-isometric/legacy.webp',
-  'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/legacy.webp',
-  'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/legacy.webp',
   'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp',
   'shoulder-scapular-squeeze': '/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp',
-  'ankle-gastrocnemius-stretch': '/exercise-visuals/detail/ankle-gastrocnemius-stretch/legacy.webp',
 };
 
 export function getCaptionedExerciseWebp(id: string): string | undefined {

@@ -149,7 +149,10 @@ section('pain rules and required pain inputs are preserved', () => {
   assertIncludes(source.painRules, 'pain !== null', 'pain zero remains valid');
   assertIncludes(source.sessionTracker, 'useState<number | null>(null)', 'pain state starts unset');
   assertIncludes(source.sessionTracker, 'const painBlocksStart = shouldStopForPain(painBefore)', 'pain-before stop check');
-  assertIncludes(source.sessionTracker, 'const canStart = hasPainValue(painBefore) && !painBlocksStart', 'pain-before required to start');
+  assertIncludes(source.sessionTracker, 'const canStart = !safetyInvalidated && hasPainValue(painBefore) && !painBlocksStart', 'fresh safety and pain-before required to start');
+  assertIncludes(source.sessionTracker, 'safetyInvalidatedRef.current || !isSameCurrentSafety(initialSafety, getSafetyStatus())', 'start rechecks without writing safety storage');
+  assertIncludes(source.sessionTracker, "window.addEventListener('storage', onStorage)", 'mounted preflight observes changed safety');
+  assertIncludes(source.sessionTracker, "window.addEventListener('pageshow', recheck)", 'restored preflight rechecks on browser return');
   assertIncludes(source.sessionTracker, 'const canSaveLog = hasPainValue(painBefore) && hasPainValue(painAfter)', 'pain-before and pain-after required to save');
   assertIncludes(source.sessionTracker, 'if (!hasPainValue(painBefore) || !hasPainValue(painAfter)) return', 'save guard requires both pain values');
   assertIncludes(source.sessionTracker, "t('session.painRequiredBefore')", 'pain-before required copy');

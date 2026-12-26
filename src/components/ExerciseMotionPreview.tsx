@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play } from 'lucide-react';
 import type { ExerciseMotion } from '../data/exerciseMotion';
 import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval, type PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
@@ -10,6 +10,8 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const render = useRef<PreparedMotionRenderer | null>(null);
   const frame = useRef(0);
   const pendingLoad = useRef<AbortController | null>(null);
@@ -124,6 +126,15 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
     };
   }, []);
 
+  // Only return focus after an explicit restore from the focused control.
+  // Background cancellation and navigation must not move user focus.
+  useLayoutEffect(() => {
+    if (!active && restoreFocus.current) {
+      restoreFocus.current = false;
+      toggleRef.current?.focus();
+    }
+  }, [active]);
+
   function toggle() {
     setReducedNotice(false);
     if (mode === 'loading') { pendingLoad.current?.abort(); setMode('idle'); }
@@ -146,12 +157,16 @@ export default function ExerciseMotionPreview({ motion, children }: { motion: Ex
         style={{ width: 'auto', height: 'auto', maxHeight: '22rem', backgroundColor: 'background' in motion ? motion.background : undefined }}
       />}
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={toggle} aria-describedby={descriptionId}
+        <button ref={toggleRef} type="button" onClick={toggle} aria-describedby={descriptionId}
           className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-calm-700 px-3 text-sm font-semibold text-calm-800">
           {mode === 'playing' ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
           {t(mode === 'loading' ? 'movementArt.motion.cancel' : mode === 'playing' ? 'movementArt.motion.pause' : mode === 'paused' ? 'movementArt.motion.resume' : 'movementArt.motion.play')}
         </button>
-        {active && <button type="button" onClick={() => { setReducedNotice(false); setMode('idle'); }}
+        {active && <button type="button" onClick={event => {
+          restoreFocus.current = document.activeElement === event.currentTarget;
+          setReducedNotice(false);
+          setMode('idle');
+        }}
           className="focus-ring inline-flex min-h-11 items-center justify-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4">
           {t('movementArt.motion.staticArt')}
         </button>}

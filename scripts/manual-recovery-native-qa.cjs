@@ -10,7 +10,7 @@ const server = http.createServer((req,res) => {
   if (!f.startsWith(root+'/') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root,'index.html');
   res.writeHead(200, {'Content-Type':mime[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(res);
 });
-if(process.env.QA_EXPECT_OLD && (!process.env.QA_DIST || !process.env.QA_CASE)) throw Error('Old negative proof requires a separate baseline dist and targeted case');
+if((process.env.QA_EXPECT_OLD || process.env.QA_P2_OLD) && (!process.env.QA_DIST || !process.env.QA_CASE)) throw Error('Old negative proof requires a separate baseline dist and targeted case');
 const db = 'rehab.manualWorkouts.v2', hk = 'rehab.manualWorkouts.v1', dk = 'rehab.manualWorkoutDrafts.v1';
 const draft = {id:'historic-draft',date:'2026-06-23',createdAt:'2026-06-23T12:00:00Z',revision:7,cyclingConfirmed:false,
   exercises:[{id:'historic-instance',name:'Pull-up',exerciseId:'catalog-pull-up',equipment:'',doseMode:'reps',legacy:false,
@@ -53,8 +53,12 @@ async function seed(c,base,history,draftValue=draft,lang='en') {
   const failures=[];
   try { for(const [engine,driver] of Object.entries({chromium,webkit})) {
     if (process.env.QA_ENGINE && process.env.QA_ENGINE !== engine) continue;
-    const browser=await driver.launch();
-    const test=async(name,fn,width=375)=>{if(process.env.QA_CASE && !name.includes(process.env.QA_CASE)) return;const c=await browser.newContext({viewport:{width,height:780}});try {
+    let browser=await driver.launch(), profiles=0;
+    const test=async(name,fn,width=375)=>{if(process.env.QA_CASE && !name.includes(process.env.QA_CASE)) return;
+      // The larger suite exercises independent origins; recycle native browser
+      // processes between profile groups to bound fixture/resource buildup.
+      if(profiles===18) { await browser.close(); browser=await driver.launch(); profiles=0; }
+      profiles++;const c=await browser.newContext({viewport:{width,height:780}});try {
       await c.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());await fn(c);console.log(engine,name,'PASS');
     }catch(e){console.error(engine,name,'FAIL',e.message);failures.push(engine+' '+name);}finally{await c.close()}};
     try {
@@ -140,6 +144,120 @@ async function seed(c,base,history,draftValue=draft,lang='en') {
           assert.deepEqual(await read(o),before);assert.deepEqual(await raw(o),raws);
           await save.click();await modal.waitFor();await modal.getByRole('button',{name:n.remove,exact:true}).click();await modal.waitFor({state:'hidden'});
           const after=await until(o,v=>v.history.length===0);assert.equal(after.drafts[0].revision,before.drafts[0].revision+1);assert.deepEqual(await raw(o),raws);
+        },width);
+      }
+      for(const width of [320,375,390]) for(const lang of ['en','zh-TW']) {
+        await test(`P2 deferred editing ${width} ${lang}`,async c=>{
+          const n=names(lang),h=historicProject(draft);h.exercises[0].sets[0].reps=12;
+          const {o,p,raws,before}=await seed(c,base,h,draft,lang);
+          const {dose,save}=await openEditor(p),modal=p.getByRole('dialog');
+          await save.click();await modal.waitFor();
+          await modal.getByRole('button',{name:n.cancel,exact:true}).click();
+          await modal.waitFor({state:'hidden'});
+          for(const value of ['7','8','9']) {
+            await dose.fill(value);await p.waitForTimeout(500);
+            if(process.env.QA_P2_OLD) {
+              await modal.waitFor();
+              assert.deepEqual(await read(o),before);
+              await modal.getByRole('button',{name:n.cancel,exact:true}).click();
+              await modal.waitFor({state:'hidden'});
+            } else {
+              assert.equal(await modal.count(),0,'editing after Cancel must not repeatedly open modal');
+              assert.equal(await dose.inputValue(),value);
+              assert.deepEqual(await read(o),before);assert.deepEqual(await raw(o),raws);
+              assert.equal(await p.getByText(lang==='en'?'Edits are not saved. Continue editing, then select Save when ready.':'編輯尚未儲存。請繼續編輯，完成後再選擇儲存。',{exact:true}).count(),1);
+            }
+          }
+          if(process.env.QA_P2_OLD) return;
+          await dose.focus();await dose.press('Enter');await modal.waitFor();
+          assert.match(await modal.locator('section').nth(1).innerText(),/9/);
+          await modal.getByRole('button',{name:n.replace,exact:true}).click();await modal.waitFor({state:'hidden'});
+          const after=await until(o,v=>v.history[0]?.exercises[0]?.sets[0]?.reps===9);
+          assert.equal(after.drafts[0].revision,before.drafts[0].revision+1);
+          // A successful explicit save releases defer mode; ordinary matched saves can autosave again.
+          await dose.fill('10');const matched=await until(o,v=>v.history[0]?.exercises[0]?.sets[0]?.reps===10);
+          assert.equal(await modal.count(),0);assert(matched.drafts[0].revision>after.drafts[0].revision);
+          assert.deepEqual(await raw(o),raws);
+        },width);
+        await test(`P2 warm-up distinction ${width} ${lang}`,async c=>{
+          const n=names(lang),h=historicProject(draft);h.exercises[0].sets[0].warmup=false;
+          const {o,p,raws,before}=await seed(c,base,h,draft,lang);
+          const {save}=await openEditor(p),modal=p.getByRole('dialog');await save.click();await modal.waitFor();
+          const saved=(await modal.locator('section li').nth(0).innerText()).trim(),
+            proposed=(await modal.locator('section li').nth(1).innerText()).trim();
+          if(process.env.QA_P2_OLD) assert.equal(saved,proposed,'old preview must reproduce identical rows');
+          else {
+            assert(saved.includes(lang==='en'?'Not a warm-up set':'非暖身組'));
+            assert(proposed.includes(lang==='en'?'Warm-up not specified':'未標記暖身'));
+            assert.notEqual(saved,proposed);
+          }
+          await modal.getByRole('button',{name:n.cancel,exact:true}).click();await modal.waitFor({state:'hidden'});
+          assert.deepEqual(await read(o),before);assert.deepEqual(await raw(o),raws);
+        },width);
+        await test(`P2 metadata distinction ${width} ${lang}`,async c=>{
+          const n=names(lang),h=historicProject(draft);h.exercises[0].instanceId='other-historic-instance';
+          const {o,p,raws,before}=await seed(c,base,h,draft,lang);
+          const {save}=await openEditor(p),modal=p.getByRole('dialog');await save.click();await modal.waitFor();
+          const warning=modal.getByText(lang==='en'?'The saved creation time or exercise identity also differs; saving replaces the record, even if these values are not displayed.':'建立時間或動作識別資訊也有差異；即使畫面未列出這些資訊，儲存仍會取代整筆紀錄。',{exact:true});
+          assert.equal(await warning.count(),process.env.QA_P2_OLD?0:1);
+          assert(!((await modal.innerText()).includes('other-historic-instance')),'no opaque ID');
+          await modal.getByRole('button',{name:n.cancel,exact:true}).click();await modal.waitFor({state:'hidden'});
+          assert.deepEqual(await read(o),before);assert.deepEqual(await raw(o),raws);
+        },width);
+        for(const abort of [false,true]) await test(`P2 in-flight Escape ${abort?'abort':'commit'} ${width} ${lang}`,async c=>{
+          const n=names(lang),h=historicProject(draft);h.exercises[0].sets[0].reps=12;
+          const {o,p,raws,before}=await seed(c,base,h,draft,lang);
+          const {dose,save}=await openEditor(p),modal=p.getByRole('dialog');await save.click();await modal.waitFor();
+          // Hold only the next real IndexedDB transaction on this synthetic page using
+          // a temporary open-request event gate. No product source or storage mutation.
+          await p.evaluate(({db,abort})=>{
+            const orig=IDBFactory.prototype.open;
+            window.__qaGate={waiting:false,release:undefined};
+            IDBFactory.prototype.open=function(name,...args){
+              const r=orig.call(this,name,...args);
+              if(name!==db || window.__qaGate.waiting) return r;
+              // prevent on success handler until explicit release; preserve real DB request.
+              IDBFactory.prototype.open=orig;
+              const gate=window.__qaGate;gate.waiting=true;
+              let held;
+              // Wire the app's handler via read/write own property, and let native request complete.
+              Object.defineProperty(r,'onsuccess',{configurable:true,get(){return held},set(fn){held=fn}});
+              r.addEventListener('success',event=>{gate.release=()=>{
+                if(abort) {
+                  const conn=r.result,originalTransaction=conn.transaction.bind(conn);
+                  conn.transaction=function(...args){const tx=originalTransaction(...args);conn.transaction=originalTransaction;tx.abort();return tx};
+                }
+                held.call(r,event);
+              }},{once:true});return r;
+            };
+          },{db,abort});
+          await modal.getByRole('button',{name:n.replace,exact:true}).click();
+          await p.waitForFunction(()=>typeof window.__qaGate?.release==='function');
+          await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.waitForTimeout(100);
+          if(process.env.QA_P2_OLD) {
+            const visible=await modal.isVisible();
+            if(engine==='chromium') assert.equal(visible,false,'old Chromium Escape defect');
+            console.log('OLD Escape modal visibility',visible);
+          }
+          else {
+            assert.equal(await modal.isVisible(),true,'Escape must not close during commit');
+            assert.equal(await modal.locator('button:disabled').count(),2);
+            assert.equal(await modal.evaluate(el=>el.contains(document.activeElement)),true,'focus remains inside pending modal');
+            assert.equal(await modal.getAttribute('aria-busy'),'true');
+          }
+          await p.evaluate(()=>window.__qaGate.release());
+          await modal.waitFor({state:'hidden'});
+          if(abort) {
+            await p.waitForTimeout(500);assert.deepEqual(await read(o),before);assert.deepEqual(await raw(o),raws);
+            if(!process.env.QA_P2_OLD) {
+              await dose.fill('11');await p.waitForTimeout(500);assert.equal(await modal.count(),0);assert.deepEqual(await read(o),before);
+              await save.click();await modal.waitFor();await modal.getByRole('button',{name:n.replace,exact:true}).click();await modal.waitFor({state:'hidden'});
+              const retry=await until(o,v=>v.history[0]?.exercises[0]?.sets[0]?.reps===11);assert.equal(retry.drafts[0].revision,before.drafts[0].revision+1);
+            }
+          } else {
+            const after=await until(o,v=>v.history[0]?.exercises[0]?.sets[0]?.reps===5);
+            assert.equal(after.drafts[0].revision,before.drafts[0].revision+1);assert.deepEqual(await raw(o),raws);
+          }
         },width);
       }
       for(const lang of ['en','zh-TW']) await test('localized metadata preview '+lang,async c=>{

@@ -3,13 +3,14 @@ export function createGuideMotionPreview(button,{initialReduced=false,preview}){
   const host=button.closest('figure'),visual=host.querySelector('.figure-visual'),picture=visual.querySelector('picture');
   const restore=host.querySelector(preview.restoreSelector),status=host.querySelector(preview.statusSelector);
   const playbackFrames=preview.frames, playbackInterval=preview.interval;
-  let mode='idle',timer=null,frame=0,draw=null,canvas=null,image=null,disposed=false,firstRequestReduced=initialReduced;
+  let mode='idle',timer=null,frame=0,renderer=null,canvas=null,image=null,loadController=null,disposed=false,firstRequestReduced=initialReduced,playGeneration=0;
   const labels={idle:'播放姿勢示意',loading:'取消載入',playing:'暫停動畫',paused:'繼續播放',held:'重播姿勢示意'};
   function refresh(){button.textContent=labels[mode];restore.hidden=mode==='idle'||mode==='loading';}
   function stop(){
-    clearInterval(timer);timer=null;
+    playGeneration++;clearInterval(timer);timer=null;
+    loadController?.abort();loadController=null;renderer?.dispose();renderer=null;
     if(image){image.onload=null;image.onerror=null;image=null;}
-    canvas?.remove();canvas=null;draw=null;frame=0;mode='idle';
+    canvas?.remove();canvas=null;frame=0;mode='idle';
     picture.removeAttribute('aria-hidden');visual.classList.remove('is-guide-motion-preview');
     status.textContent='';refresh();
   }
@@ -24,16 +25,26 @@ export function createGuideMotionPreview(button,{initialReduced=false,preview}){
   function pause(){
     if(mode==='loading'){stop();return;}
     if(mode!=='playing')return;
-    clearInterval(timer);timer=null;mode='paused';refresh();
+    playGeneration++;clearInterval(timer);timer=null;mode='paused';refresh();
   }
   function play(){
+    const generation=++playGeneration;
     mode='playing';status.textContent='';refresh();
+    const current=renderer;
+    function prepareNext(){
+      const next=frame+1;
+      if(!current.has(next))void current.prepare(next).catch(()=>{if(mode==='playing'&&generation===playGeneration&&renderer===current)fail();});
+    }
+    prepareNext();
     timer=setInterval(()=>{
       if(!host.isConnected||!host.classList.contains('is-selected')&&getComputedStyle(host).display==='none'){stop();return;}
       if(document.hidden){pause();return;}
       try{
-        frame=Math.min(frame+1,playbackFrames-1);draw(frame);
-        if(frame===playbackFrames-1){clearInterval(timer);timer=null;mode='held';refresh();}
+        const next=Math.min(frame+1,playbackFrames-1);
+        if(!current.has(next))return; // Keep authored order; do not skip late frames.
+        current.draw(next);frame=next;
+        if(frame===playbackFrames-1){clearInterval(timer);timer=null;current.dispose();renderer=null;mode='held';refresh();}
+        else prepareNext();
       }catch{fail();}
     },playbackInterval);
   }
@@ -41,19 +52,24 @@ export function createGuideMotionPreview(button,{initialReduced=false,preview}){
     const mustPause=firstRequestReduced||motionPreference.matches;firstRequestReduced=false;
     mode='loading';refresh();status.textContent='';
     const requested=new Image();image=requested;
-    requested.onerror=()=>{if(image===requested&&!disposed)fail();};
-    requested.onload=()=>{
-      if(image!==requested||disposed||!host.isConnected)return;
+    const controller=new AbortController();loadController=controller;
+    const stale=()=>image!==requested||disposed||!host.isConnected||controller.signal.aborted;
+    requested.onerror=()=>{if(!stale())fail();};
+    requested.onload=async()=>{
+      if(stale())return;
       try{
         canvas=document.createElement('canvas');canvas.width=preview.width;canvas.height=preview.height;
         canvas.setAttribute('role','img');canvas.setAttribute('aria-label',preview.label);
-        canvas.className='guide-motion-preview-canvas';draw=preview.createRenderer(canvas,requested);draw(0);
+        canvas.className='guide-motion-preview-canvas';
+        const prepared=await preview.createRenderer(canvas,requested,controller.signal);
+        if(stale()){prepared.dispose();return;}
+        renderer=prepared;renderer.draw(0);
         visual.append(canvas);picture.setAttribute('aria-hidden','true');visual.classList.add('is-guide-motion-preview');
         if(mustPause||motionPreference.matches){
           mode='paused';refresh();
           status.textContent='已依減少動態效果設定暫停。可按繼續播放，或查看原圖。';
         }else if(document.hidden){mode='paused';refresh();}else play();
-      }catch{fail();}
+      }catch{if(!stale())fail();}
     };
     requested.src=preview.source;
   }
@@ -63,7 +79,7 @@ export function createGuideMotionPreview(button,{initialReduced=false,preview}){
     else if(mode==='loading')stop();
     else if(mode==='playing')pause();
     else if(mode==='paused')play();
-    else if(mode==='held'){try{frame=0;draw(0);play();}catch{fail();}}
+    else if(mode==='held'){stop();load();}
   }
   const visibility=()=>{if(document.hidden)pause();};
   const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');

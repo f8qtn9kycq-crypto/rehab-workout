@@ -489,7 +489,11 @@ export default {
       staticArt: '查看原圖',
       labelPlaying: '{title}動作示範（播放中）',
       labelPaused: '{title}動作示範（已暫停）',
+      labelHeld: '{title}動作示範（停留於示意姿勢）',
       note: '僅供動作示意；實際幅度與速度請依下方步驟。',
+      replay: '重播動畫',
+      assessmentLabel: '依左側預備圖製作、尚未碰牆的局部姿勢示意。後膝跪地、前腳跟貼地。',
+      assessmentNote: '後膝跪地、前腳跟貼地；前膝尚未碰牆。選看的左側預備圖局部姿勢示意，右圖不是動畫終點。進入示意姿勢後停留，不表示碰牆、測量數值、角度、活動幅度或速度；請依文字測量步驟。',
       unavailable: '動畫無法載入，請參考原圖或文字步驟。',
     },
     benchAngle: {

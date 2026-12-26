@@ -4,7 +4,7 @@ import type { ExerciseMotion } from '../data/exerciseMotion';
 import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval, type PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { useI18n } from '../services/i18n';
 
-type Mode = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
+type Mode = 'idle' | 'loading' | 'playing' | 'paused' | 'held' | 'failed';
 
 function isCanvasOnscreen(canvas: HTMLCanvasElement | null) {
   if (!canvas) return false;
@@ -13,7 +13,7 @@ function isCanvasOnscreen(canvas: HTMLCanvasElement | null) {
     && rect.top < window.innerHeight && rect.left < window.innerWidth;
 }
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children }: { motion: ExerciseMotion; exerciseTitle: string; children: ReactNode }) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, visualLabel, description, enabled = true }: { motion: ExerciseMotion; exerciseTitle: string; children: ReactNode; visualLabel?: string; description?: string; enabled?: boolean }) {
   const { t } = useI18n();
   const descriptionId = useId();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -28,8 +28,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
   modeRef.current = mode;
   const [reducedNotice, setReducedNotice] = useState(false);
   const [onscreen, setOnscreen] = useState(false);
-  const active = mode === 'playing' || mode === 'paused';
-  const requested = mode === 'loading' || active;
+  const active = enabled && (mode === 'playing' || mode === 'paused' || mode === 'held');
+  const requested = enabled && (mode === 'loading' || active);
+  const once = 'playback' in motion && motion.playback === 'once';
+  useEffect(() => { if (!enabled) { pendingLoad.current?.abort(); setMode('idle'); setReducedNotice(false); } }, [enabled]);
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
 
@@ -112,7 +114,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
   }, [active]);
 
   useEffect(() => {
-    if (mode !== 'playing' || !onscreen || !isCanvasOnscreen(canvasRef.current)) return;
+    if (!enabled || mode !== 'playing' || !onscreen || !isCanvasOnscreen(canvasRef.current)) return;
     let cancelled=false;
     const renderer=render.current;
     if(!renderer)return;
@@ -125,7 +127,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
     };
     const prepareNext=()=>{
       if (cancelled || !isCanvasOnscreen(canvasRef.current)) return;
-      const next=(frame.current+1)%frameCount;
+      const next=once?Math.min(frame.current+1,frameCount-1):(frame.current+1)%frameCount;
       if(!renderer.has(next))void renderer.prepare(next).catch(fail);
     };
     prepareNext();
@@ -139,17 +141,18 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
       // worker patch can finish offscreen; it never draws or queues another.
       if (!isCanvasOnscreen(canvasRef.current)) return;
       try {
-        const next=(frame.current+1)%frameCount;
+        const next=once?Math.min(frame.current+1,frameCount-1):(frame.current+1)%frameCount;
         if(!renderer.has(next))return; // Preserve order if worker is late.
         renderer.draw(next);
         frame.current=next;
-        prepareNext();
+        if(once&&next===frameCount-1)setMode('held');else prepareNext();
       } catch { fail(); }
     }, frameInterval);
     return () => {cancelled=true;window.clearInterval(timer);};
-  }, [mode, onscreen, frameCount, frameInterval]);
+  }, [mode, onscreen, frameCount, frameInterval, enabled, once]);
 
   useEffect(() => {
+    if (!enabled) return;
     const pause = () => {
       pendingLoad.current?.abort();
       setMode(current => current === 'playing' ? 'paused' : current === 'loading' ? 'idle' : current);
@@ -172,7 +175,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, []);
+  }, [enabled]);
 
   // Return focus only when the focused restore control was removed by an
   // explicit restore or playback failure. Never steal unrelated focus.
@@ -188,7 +191,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
     if (mode === 'loading') { pendingLoad.current?.abort(); setMode('idle'); }
     else if (mode === 'playing') setMode('paused');
     else if (mode === 'paused') setMode('playing');
-    else setMode('loading');
+    else if (mode === 'held') {
+      try { frame.current=0; render.current?.draw(0); setMode('playing'); } catch { setMode('failed'); }
+    } else setMode('loading');
   }
 
   return (
@@ -198,17 +203,17 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
         ref={canvasRef}
         hidden={!active}
         role="img"
-        aria-label={active ? t(mode === 'playing' ? 'movementArt.motion.labelPlaying' : 'movementArt.motion.labelPaused', { title: exerciseTitle }) : undefined}
+        aria-label={active ? [t(mode === 'playing' ? 'movementArt.motion.labelPlaying' : mode === 'held' ? 'movementArt.motion.labelHeld' : 'movementArt.motion.labelPaused', { title: exerciseTitle }), visualLabel].filter(Boolean).join(' ') : undefined}
         width={motion.canvasSize[0]}
         height={motion.canvasSize[1]}
         className="mx-auto max-w-full rounded-lg bg-[#faf1e5] object-contain"
         style={{ width: 'auto', height: 'auto', maxHeight: '22rem', backgroundColor: 'background' in motion ? motion.background : undefined }}
       />}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      {enabled && <div className="flex flex-wrap items-center justify-center gap-2">
         <button ref={toggleRef} type="button" onClick={toggle} aria-describedby={descriptionId}
           className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-calm-700 px-3 text-sm font-semibold text-calm-800">
           {mode === 'playing' ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-          {t(mode === 'loading' ? 'movementArt.motion.cancel' : mode === 'playing' ? 'movementArt.motion.pause' : mode === 'paused' ? 'movementArt.motion.resume' : 'movementArt.motion.play')}
+          {t(mode === 'loading' ? 'movementArt.motion.cancel' : mode === 'playing' ? 'movementArt.motion.pause' : mode === 'paused' ? 'movementArt.motion.resume' : mode === 'held' ? 'movementArt.motion.replay' : 'movementArt.motion.play')}
         </button>
         {active && <button ref={restoreRef} type="button" onClick={event => {
           restoreFocus.current = document.activeElement === event.currentTarget;
@@ -218,10 +223,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children 
           className="focus-ring inline-flex min-h-11 items-center justify-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4">
           {t('movementArt.motion.staticArt')}
         </button>}
-      </div>
-      <p id={descriptionId} className="text-center text-xs text-slate-600">{t('movementArt.motion.note')}</p>
-      {reducedNotice && <p role="status" className="text-center text-sm text-slate-600">{t(mode === 'paused' ? 'movementArt.motion.reducedPaused' : 'movementArt.motion.reducedCancelled')}</p>}
-      {mode === 'failed' && <p role="status" className="text-center text-sm text-slate-600">{t('movementArt.motion.unavailable')}</p>}
+      </div>}
+      {enabled && <p id={descriptionId} className="text-center text-xs text-slate-600">{description ?? t('movementArt.motion.note')}</p>}
+      {enabled && reducedNotice && <p role="status" className="text-center text-sm text-slate-600">{t(mode === 'paused' ? 'movementArt.motion.reducedPaused' : 'movementArt.motion.reducedCancelled')}</p>}
+      {enabled && mode === 'failed' && <p role="status" className="text-center text-sm text-slate-600">{t('movementArt.motion.unavailable')}</p>}
     </div>
   );
 }

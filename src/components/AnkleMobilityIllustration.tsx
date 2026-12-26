@@ -1,14 +1,16 @@
+import ExerciseMotionPreview from './ExerciseMotionPreview';
+import { ankleAssessmentMotion, standaloneAnkleStanceWebp } from '../data/ankleAssessmentMotion';
 import { useState } from 'react';
 import { useI18n } from '../services/i18n';
 
 export const standaloneAnkleStanceImage = '/assessment-visuals/ankle-mobility-standalone-stance.png';
 
-const standaloneAnkleStanceWebp = '/assessment-visuals/ankle-mobility-standalone-stance.webp';
 
 export default function AnkleMobilityIllustration({
   landing = false,
   standalone = false,
-}: { landing?: boolean; standalone?: boolean }) {
+  motionPreview = false,
+}: { landing?: boolean; standalone?: boolean; motionPreview?: boolean }) {
   const { t } = useI18n();
   const directLabels = landing || standalone;
   const [usePngFallback, setUsePngFallback] = useState(false);
@@ -17,7 +19,7 @@ export default function AnkleMobilityIllustration({
       width={1774} height={887} loading={landing ? 'eager' : 'lazy'} decoding="async" className="h-auto w-full rounded-md"
       onError={standalone && !usePngFallback ? () => setUsePngFallback(true) : undefined} />
   );
-  return (
+  const figure = (
     <figure className="space-y-1">
       <div className={directLabels ? 'relative' : 'relative mb-3'}>
         {image}
@@ -50,4 +52,7 @@ export default function AnkleMobilityIllustration({
       <figcaption className="text-sm leading-5 text-slate-700">{t('ankleMobility.illustrationCaption')}</figcaption>
     </figure>
   );
+  return landing && standalone
+    ? <ExerciseMotionPreview motion={ankleAssessmentMotion} enabled={motionPreview} exerciseTitle={t('ankleMobility.standaloneTitle')} visualLabel={t('movementArt.motion.assessmentLabel')} description={t('movementArt.motion.assessmentNote')}>{figure}</ExerciseMotionPreview>
+    : figure;
 }

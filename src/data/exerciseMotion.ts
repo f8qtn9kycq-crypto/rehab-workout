@@ -32,6 +32,7 @@ export type StandardMotion = MotionSource & {
 type CustomMotion = MotionSource & {
   frameCount: number;
   frameInterval: number;
+  playback?: 'once';
   background: string;
   createRenderer: (canvas: HTMLCanvasElement, image: HTMLImageElement, signal?:AbortSignal) => Promise<PreparedMotionRenderer>;
 };

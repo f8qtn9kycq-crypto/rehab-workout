@@ -489,7 +489,11 @@ export default {
       staticArt: 'Show original illustration',
       labelPlaying: '{title}: animation playing',
       labelPaused: '{title}: animation paused',
+      labelHeld: '{title}: final illustrated posture held',
       note: 'Visual demonstration only; follow the written instructions for your own range and pace.',
+      replay: 'Replay animation',
+      assessmentLabel: 'Partial illustrative motion based on the left preparation image, before wall contact. Rear knee on the floor, front heel flat.',
+      assessmentNote: 'Rear knee on the floor, front heel flat; the front knee has not touched the wall. Optional partial posture illustration based on the left preparation image; the right image is not its endpoint. It enters once and stays still. It does not establish wall contact or measurement values, angles, motion range or pace. Follow the written measurement steps.',
       unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
     },
     benchAngle: {

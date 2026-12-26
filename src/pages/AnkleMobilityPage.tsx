@@ -216,7 +216,7 @@ export function AnkleMobilityLanding() {
                 <Link to={resultHash} className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-white underline underline-offset-4">{t('ankleMobility.viewResults')}</Link>
               </div>
               <div id="ankle-diagram" tabIndex={-1} className="focus-ring scroll-mt-4 rounded-xl bg-white p-3 text-ink">
-                <AnkleMobilityIllustration landing standalone />
+                <AnkleMobilityIllustration landing standalone motionPreview={stage === 'home' && tab === 'method'} />
               </div>
             </div>
           </section>

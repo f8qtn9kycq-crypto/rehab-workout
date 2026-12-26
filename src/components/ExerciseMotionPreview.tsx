@@ -1,0 +1,147 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Pause, Play } from 'lucide-react';
+import type { ExerciseMotion } from '../data/exerciseMotion';
+import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval } from '../utils/exerciseMotionRenderer';
+import { useI18n } from '../services/i18n';
+
+type Mode = 'idle' | 'loading' | 'playing' | 'paused' | 'failed';
+
+export default function ExerciseMotionPreview({ motion, children }: { motion: ExerciseMotion; children: ReactNode }) {
+  const { t } = useI18n();
+  const descriptionId = useId();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const render = useRef<((frame: number) => void) | null>(null);
+  const frame = useRef(0);
+  const pendingLoad = useRef<AbortController | null>(null);
+  const [mode, setMode] = useState<Mode>('idle');
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const [reducedNotice, setReducedNotice] = useState(false);
+  const active = mode === 'playing' || mode === 'paused';
+  const requested = mode === 'loading' || active;
+  const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
+  const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
+
+  // The illustration stays visible until the first complete frame is ready.
+  // Load the calibrated source only after an explicit user action. No network
+  // source is selected from external data, and the static illustration remains
+  // mounted, including any later direction cues and existing fallback behavior.
+  useEffect(() => {
+    if (!requested) {
+      render.current = null;
+      frame.current = 0;
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const controller = new AbortController();
+    pendingLoad.current = controller;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const initialReduced = preference.matches;
+    let cancelled = false;
+    const stale = () => cancelled || controller.signal.aborted;
+    const image = new Image();
+    const fail = () => { if (!stale()) setMode('failed'); };
+    image.onerror = fail;
+    image.onload = () => {
+      if (stale()) return;
+      try {
+        const draw = createExerciseMotionRenderer(canvas, image, motion);
+        if (!initialReduced && preference.matches) { controller.abort(); setReducedNotice(true); setMode('idle'); return; }
+        draw(0);
+        if (pendingLoad.current === controller) pendingLoad.current = null;
+        render.current = draw;
+        if (initialReduced || preference.matches) { setReducedNotice(true); setMode('paused'); }
+        else setMode(document.hidden ? 'paused' : 'playing');
+      } catch { fail(); }
+    };
+    image.src = motion.source;
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (pendingLoad.current === controller) pendingLoad.current = null;
+      image.onload = null;
+      image.onerror = null;
+      render.current = null;
+      frame.current = 0;
+    };
+  }, [motion, requested]);
+
+  useEffect(() => {
+    if (mode !== 'playing') return;
+    const timer = window.setInterval(() => {
+      if (document.hidden) {
+        setMode('paused');
+        return;
+      }
+      try {
+        frame.current = (frame.current + 1) % frameCount;
+        render.current?.(frame.current);
+      } catch { setMode('failed'); }
+    }, frameInterval);
+    return () => window.clearInterval(timer);
+  }, [mode, frameCount, frameInterval]);
+
+  useEffect(() => {
+    const pause = () => {
+      pendingLoad.current?.abort();
+      setMode(current => current === 'playing' ? 'paused' : current === 'loading' ? 'idle' : current);
+    };
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onPreference = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        if (modeRef.current === 'playing' || modeRef.current === 'loading') setReducedNotice(true);
+        pause();
+      }
+    };
+    if (preference.addEventListener) preference.addEventListener('change', onPreference);
+    else preference.addListener?.(onPreference);
+    const onVisibility = () => { if (document.hidden) pause(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', pause);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', pause);
+      if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
+      else preference.removeListener?.(onPreference);
+    };
+  }, []);
+
+  function toggle() {
+    setReducedNotice(false);
+    if (mode === 'loading') { pendingLoad.current?.abort(); setMode('idle'); }
+    else if (mode === 'playing') setMode('paused');
+    else if (mode === 'paused') setMode('playing');
+    else setMode('loading');
+  }
+
+  return (
+    <div data-exercise-motion className="space-y-2">
+      <div hidden={active}>{children}</div>
+      {requested && <canvas
+        ref={canvasRef}
+        hidden={!active}
+        role="img"
+        aria-label={t('movementArt.motion.label')}
+        width={motion.canvasSize[0]}
+        height={motion.canvasSize[1]}
+        className="mx-auto max-w-full rounded-lg bg-[#faf1e5] object-contain"
+        style={{ width: 'auto', height: 'auto', maxHeight: '22rem', backgroundColor: 'background' in motion ? motion.background : undefined }}
+      />}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" onClick={toggle} aria-describedby={descriptionId}
+          className="focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-calm-700 px-3 text-sm font-semibold text-calm-800">
+          {mode === 'playing' ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+          {t(mode === 'loading' ? 'movementArt.motion.cancel' : mode === 'playing' ? 'movementArt.motion.pause' : mode === 'paused' ? 'movementArt.motion.resume' : 'movementArt.motion.play')}
+        </button>
+        {active && <button type="button" onClick={() => { setReducedNotice(false); setMode('idle'); }}
+          className="focus-ring inline-flex min-h-11 items-center justify-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4">
+          {t('movementArt.motion.staticArt')}
+        </button>}
+      </div>
+      <p id={descriptionId} className="text-center text-xs text-slate-600">{t('movementArt.motion.note')}</p>
+      {reducedNotice && <p role="status" className="text-center text-sm text-slate-600">{t(mode === 'paused' ? 'movementArt.motion.reducedPaused' : 'movementArt.motion.reducedCancelled')}</p>}
+      {mode === 'failed' && <p role="status" className="text-center text-sm text-slate-600">{t('movementArt.motion.unavailable')}</p>}
+    </div>
+  );
+}

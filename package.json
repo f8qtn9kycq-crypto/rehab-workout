@@ -32,7 +32,9 @@
     "test:records-discovery": "node scripts/records-discovery-regression.mjs",
     "test:exercise-taxonomy": "node scripts/exercise-taxonomy-regression.mjs",
     "test:calf-guide": "node scripts/calf-guide-video-regression.mjs",
-    "audit:calf-guide-videos": "node scripts/calf-guide-video-regression.mjs --online"
+    "audit:calf-guide-videos": "node scripts/calf-guide-video-regression.mjs --online",
+    "test:wall-squat-responsive": "npm run build && node scripts/wall-squat-responsive-browser-qa.cjs",
+    "verify:wall-squat-responsive-art": "node scripts/generate-wall-squat-responsive.cjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
@@ -46,6 +48,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
+    "playwright": "1.60.0",
     "postcss": "^8.5.26",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.0"

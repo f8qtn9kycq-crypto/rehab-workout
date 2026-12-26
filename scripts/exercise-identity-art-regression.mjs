@@ -234,6 +234,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
       assert.equal(browse.includes('data-catalog-frame-pair'), approvedFrames !== null);
       assert(!card.includes('data-catalog-frame-pair'));
       const detail = app.renderDetail(exercise);
+      assert(![card, browse, detail].some(markup => markup.includes('data-heel-lift-cue')), 'heel lift cue requires decoded artwork; absent in static markup');
       const bench = exercise.id === 'catalog-bench-press';
       assert.equal(detail.includes('data-bench-angle="default"'), bench, 'only bench detail has an alternate-angle control');
       assert(![detail, browse, card].some(markup => markup.includes(benchAlternateSrc)), 'alternate angle is never requested by the initial markup');
@@ -274,6 +275,7 @@ export function renderMissing() { return renderToStaticMarkup(<I18nProvider><Exe
           assert(markup.includes('<img src="' + source + '"'), surface + ': unchanged canonical fallback');
         } else assert(!markup.includes('data-frozen-art-picture'), surface + ': keep other non-library IDs canonical');
         assert(!markup.includes('data-circle-direction-caption'), surface + ': direction cue requires actual loaded artwork');
+        assert(!markup.includes('data-heel-lift-cue'), surface + ': heel cue requires actual loaded artwork');
       }
       assertSharedPresentation(card, 'non-library card');
 

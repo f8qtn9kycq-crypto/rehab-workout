@@ -52,12 +52,22 @@ const subscribeToImageMount = () => () => {};
 const getMountedImageSnapshot = () => false;
 const getServerImageSnapshot = () => true;
 
+// Geometry measured on the original, approved two-panel WebPs. Keep these
+// cues dormant when an exercise is displaying different or fallback artwork.
+const heelLiftCues = {
+  'ankle-calf-raise': { width: 1654, height: 951, x: 1397, y: 785 },
+  'ankle-seated-soleus-raise': { width: 1654, height: 951, x: 1184, y: 809 },
+  'knee-calf-raise': { width: 1655, height: 950, x: 967, y: 773 },
+} as const;
+type HeelLiftCue = typeof heelLiftCues[keyof typeof heelLiftCues];
+
 const circleDirectionArt = '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp';
 
-function FrozenMovementPicture({ art, src, surface, loading, showCircleDirections }: FrozenWebpArt & {
-  art: MovementArt; loading: 'eager' | 'lazy'; showCircleDirections: boolean;
+function FrozenMovementPicture({ art, src, surface, loading, showCircleDirections, heelLiftCue }: FrozenWebpArt & {
+  art: MovementArt; loading: 'eager' | 'lazy'; showCircleDirections: boolean; heelLiftCue?: HeelLiftCue;
 }) {
   const [directionArtLoaded, setDirectionArtLoaded] = useState(false);
+  const [cueImageLoaded, setCueImageLoaded] = useState(false);
   const [failed, setFailed] = useState<'webp' | 'png'>();
   const [mounted, setMounted] = useState(false);
   const isStaticRender = useSyncExternalStore(subscribeToImageMount, getMountedImageSnapshot, getServerImageSnapshot);
@@ -76,21 +86,32 @@ function FrozenMovementPicture({ art, src, surface, loading, showCircleDirection
   }
 
   return (<>
-    <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    <span aria-hidden="true" className={`block aspect-[40/23] w-full overflow-hidden bg-white${heelLiftCue ? ' relative' : ''}`}>
       <picture data-frozen-art-picture={surface}>
         {failed !== 'webp' && <source type="image/webp" srcSet={src} />}
         <img src={mounted || isStaticRender ? art.src : undefined} alt="" width={art.width} height={art.height} loading={loading} decoding="async"
           className="h-full w-full object-contain"
-          onLoad={showCircleDirections ? ({ currentTarget: img }) => {
+          onLoad={showCircleDirections || heelLiftCue ? ({ currentTarget: img }) => {
             if (!img.currentSrc) return;
             const selected = new URL(img.currentSrc);
-            setDirectionArtLoaded(selected.origin === img.ownerDocument.location.origin && selected.pathname === circleDirectionArt);
+            if (showCircleDirections) setDirectionArtLoaded(selected.origin === img.ownerDocument.location.origin && selected.pathname === circleDirectionArt);
+            if (heelLiftCue) setCueImageLoaded(selected.origin === img.ownerDocument.location.origin &&
+              selected.pathname === src && img.naturalWidth === heelLiftCue.width &&
+              img.naturalHeight === heelLiftCue.height);
           } : undefined}
           onError={event => {
             const { currentSrc, src: originalSrc } = event.currentTarget;
             setFailed(failed === 'webp' || currentSrc === originalSrc ? 'png' : 'webp');
           }} />
       </picture>
+      {heelLiftCue && cueImageLoaded && !failed && (
+        <svg aria-hidden="true" focusable="false" data-heel-lift-cue=""
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox={`0 0 ${heelLiftCue.width} ${heelLiftCue.height}`} preserveAspectRatio="xMidYMid meet">
+          <path d={`M${heelLiftCue.x} ${heelLiftCue.y + 49}V${heelLiftCue.y}m-13 14 13 -14 13 14`}
+            fill="none" stroke="#40766b" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      )}
     </span>
     {showCircleDirections && directionArtLoaded && !failed && (
       <span data-circle-direction-caption="" className="block text-center text-sm font-semibold text-slate-700">
@@ -107,10 +128,14 @@ export default function WorkoutMovementArt({ id, loading = 'lazy', webp, frozenW
   const shared = !webp && !frozenWebp ? getSharedFrozenExerciseWebp(id) : undefined;
   const displayed: FrozenWebpArt | undefined = frozenWebp ?? (shared ? { src: shared, surface: 'shared' } : undefined);
   const showCircleDirections = id === 'ankle-circles' && displayed?.src === circleDirectionArt;
+  const isHeelLift = Object.hasOwn(heelLiftCues, id);
+  const heelLiftCue = isHeelLift && displayed?.src === `/exercise-visuals/detail/${id}/breathing-style-v2.webp`
+    ? heelLiftCues[id as keyof typeof heelLiftCues]
+    : undefined;
 
   return <span className="block w-full" data-caption-webp={webp?.surface}>
-    {displayed ? <FrozenMovementPicture key={id === 'ankle-circles' ? `${id}:${displayed.src}` : id} art={art} {...displayed}
-      loading={loading} showCircleDirections={showCircleDirections} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
+    {displayed ? <FrozenMovementPicture key={id === 'ankle-circles' || isHeelLift ? `${id}:${displayed.src}` : id} art={art} {...displayed}
+      loading={loading} showCircleDirections={showCircleDirections} heelLiftCue={heelLiftCue} /> : webp ? <WebpMovementImage key={webp.src} {...webp} loading={loading} /> : <span aria-hidden="true" className="block aspect-[40/23] w-full overflow-hidden bg-white">
       <img
         src={art.src}
         alt=""

@@ -1,6 +1,5 @@
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { ankleCircleMotion } from './ankleProjectedPathMotion';
-import { cableRowMotion } from './cableRowMotion';
 import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
@@ -13,6 +12,8 @@ type MotionSource = {
   sourceSha256: string;
   sourceSize: readonly [number, number];
   canvasSize: readonly [number, number];
+  // Only explicitly approved cyclic sources loop; future entry/hold stays finite.
+  playback?: 'cycle' | 'once';
 };
 
 // The standard local warp serves simple and masked illustrations. A separate
@@ -33,8 +34,6 @@ export type StandardMotion = MotionSource & {
 };
 
 export type CustomMotion = MotionSource & {
-  // One-way movement holds its terminal phase; it never wraps to phase zero.
-  playback?: 'once';
   descriptionKey?: string;
   frameCount: number;
   frameInterval: number;
@@ -46,6 +45,7 @@ export type ExerciseMotion = StandardMotion | CustomMotion;
 
 const kneeCalf: CustomMotion = {
   ...kneeCalfMotion,
+  playback: 'cycle',
   createRenderer: createKneeCalfMotionRenderer,
 };
 
@@ -55,6 +55,5 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
       : id === 'knee-calf-raise' ? kneeCalf
         : id === 'ankle-circles' ? ankleCircleMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
-            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
-              : id === 'catalog-seated-row' ? cableRowMotion : undefined;
+            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion : undefined;
 }

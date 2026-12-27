@@ -6,7 +6,6 @@ const root=process.env.QA_DIST||path.join(__dirname,'../dist'),out=process.env.Q
 const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.html':'text/html'};
 const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://localhost').pathname;try{r.setHeader('Content-Type',mime[path.extname(p)]||'text/html');r.end(fs.readFileSync(path.join(root,path.extname(p)?p:'index.html')))}catch{r.writeHead(404);r.end()}});
 const ids=['ankle-seated-soleus-raise','ankle-calf-raise','knee-calf-raise'];
-const catalogueIds=[...ids,'ankle-circles','ankle-gastrocnemius-stretch','ankle-soleus-stretch','catalog-seated-row'];
 const targets={
   'ankle-seated-soleus-raise':{frames:34,hash:'9b3d7811c6002157ebd0cdcc7c460c6c0baacd1643bed5d3c2196483835da7f2'},
   'ankle-calf-raise':{frames:34,hash:'69d61dc68e43d315e5828a9714b383256ae64698fde7185890dee4d54ec43bf9'},
@@ -110,21 +109,25 @@ async function launch(engine){
               await p.waitForFunction(()=>window.__motionQA.draws.length>=6);
               const progress=await readCanvas(canvas);assert.notEqual(initial,progress,'visible canvas did not move');
               if(out)await canvas.screenshot({path:path.join(out,engine.name()+'-'+width+'-'+locale+'-'+id+'-motion.png')});
-              await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]')?.dataset.motionState==='held',{},{timeout:6500});
-              const held=await readCanvas(canvas),before=await snapshot(p);assert.equal(await canvas.getAttribute('aria-label'),labels[locale].held(title));
-              assert.notEqual(held,progress,'final frame did not return from movement');assert.equal(before.draws,targets[id].frames,'actual cycle frame count');assert(before.last-before.first<=5000,'visible motion interval exceeded five seconds');
-              await delay(p,600);const after=await snapshot(p);assert.equal(after.draws,before.draws);assert.equal(after.framePosts,before.framePosts);assert.equal(after.started,1);
-              assert.equal(await readCanvas(canvas),held,'held frame changed');assert.deepEqual(await wrap.boundingBox(),box,'illustration layout shifted while demonstrating');
-              // Re-localize the already held illustration without replay or name mismatch.
+              await p.waitForFunction(count=>window.__motionQA.draws.length>count*2,targets[id].frames,{timeout:15000});
+              const before=await snapshot(p);assert.equal(await canvas.getAttribute('aria-label'),labels[locale].playing(title));
+              assert(before.last-before.first>5000,'repeat must continue beyond the former deadline');
+              const control=p.locator('[data-motion-page-control]');assert(await control.isVisible());assert.equal(await control.getAttribute('aria-checked'),'true');
+              assert.deepEqual(await wrap.boundingBox(),box,'illustration layout shifted while demonstrating');
+              // Relocalize a running animation without new renderer work or label mismatch.
               const newLocale=locale==='en'?'zh-TW':'en';
               await p.locator('.app-language-switch').getByRole('button').filter({hasText:newLocale==='en'?'EN':'TW'}).click();
               const newTitle=await p.locator('#overview h1').textContent();
-              assert.equal(await canvas.getAttribute('aria-label'),labels[newLocale].held(newTitle));
-              await delay(p,250);assert.equal((await snapshot(p)).started,1);assert.equal((await snapshot(p)).draws,before.draws);
+              assert.equal(await canvas.getAttribute('aria-label'),labels[newLocale].playing(newTitle));
+              assert.equal((await snapshot(p)).started,1);
+              await control.focus();await p.keyboard.press('Space');
+              await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]')?.dataset.motionState==='paused');
+              await pic.waitFor({state:'visible'});assert(!(await canvas.isVisible()));assert.equal(await control.getAttribute('aria-checked'),'false');assert(await control.evaluate(e=>e===document.activeElement));
+              const paused=await snapshot(p);await delay(p,600);const after=await snapshot(p);assert.equal(after.draws,paused.draws);assert.equal(after.framePosts,paused.framePosts);assert.equal(after.started,1);
               assert.equal(await p.locator('#steps,#safety,#start,#record').count(),4);
               const storage=await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
               assert(!Object.keys(storage).some(k=>/logs|records|session/i.test(k)),'unexpected training record storage');
-              if(out)await canvas.screenshot({path:path.join(out,engine.name()+'-'+width+'-'+locale+'-'+id+'-held.png')});
+              if(out)await pic.screenshot({path:path.join(out,engine.name()+'-'+width+'-'+locale+'-'+id+'-paused.png')});
               addRow({case:'normal',engine:engine.name(),id,width,locale,frames:before.draws,activeMs:before.last-before.first,workerStarts:after.started,canvas:[visual.width,visual.height],labelMutations:changes});
             });
           }
@@ -151,7 +154,7 @@ async function launch(engine){
                   await p.evaluate(()=>window.__motionQA.heldFrame.shift().error());
                   await wrap.getByText(labels[locale].failure,{exact:true}).waitFor();assert(await back.evaluate(e=>e===document.activeElement),'failure stole focus');
                 }
-                await delay(p,300);if(ending!=='unmount'){assert(!(await canvas.isVisible()));await p.evaluate(()=>window.__motionQA.heldFrame.splice(0).forEach(f=>{try{f.release()}catch{}}));await delay(p,300);if(ending==='offscreen')await wrap.scrollIntoViewIfNeeded();if(ending==='reduce')await p.emulateMedia({reducedMotion:'no-preference'});await delay(p,300);assert(await pic.isVisible());const b=await snapshot(p);assert.equal(b.started,a.started);assert.equal(b.framePosts,a.framePosts);assert.equal(b.draws,a.draws);assert(b.terminated>=1);}
+                await delay(p,300);if(ending!=='unmount'){assert(!(await canvas.isVisible()));await p.evaluate(()=>window.__motionQA.heldFrame.splice(0).forEach(f=>{try{f.release()}catch{}}));await delay(p,300);assert(await pic.isVisible());const b=await snapshot(p);assert.equal(b.started,a.started);assert.equal(b.framePosts,a.framePosts);assert.equal(b.draws,a.draws);assert(b.terminated>=1);if(ending==='offscreen'){await p.evaluate(()=>window.__motionQA.holdFrame=false);await wrap.scrollIntoViewIfNeeded();await canvas.waitFor({state:'visible'});assert.equal((await snapshot(p)).started,a.started+1);}if(ending==='reduce'){await p.emulateMedia({reducedMotion:'no-preference'});await delay(p,300);assert.equal((await snapshot(p)).started,a.started);}}
                 else {const b=await snapshot(p);assert(b.terminated>=1);assert.equal(await p.locator('[data-exercise-motion]').count(),0)}
                 addRow({case:'loading-'+ending,engine:engine.name(),id,width,locale});
               });
@@ -176,14 +179,15 @@ async function launch(engine){
                 else if(ending==='hidden')await p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))});
                 else {await p.locator('a[href="/exercises"]:visible').first().click();await p.waitForURL('**/exercises')}
                 await canvas.waitFor({state:'hidden'});const a=await snapshot(p);
-                if(ending==='offscreen')await wrap.scrollIntoViewIfNeeded();
-                if(ending==='reduce')await p.emulateMedia({reducedMotion:'no-preference'});
-                if(ending==='hidden')await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});
-                if(ending==='pagehide')await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
-                await delay(p,350);const b=await snapshot(p);
-                if(ending!=='unmount')assert(await pic.isVisible());
-                else assert.equal(await p.locator('[data-exercise-motion]').count(),0);
-                assert.equal(b.draws,a.draws);assert.equal(b.framePosts,a.framePosts);assert.equal(b.started,a.started);assert(b.terminated>=1);
+                await delay(p,350);const stopped=await snapshot(p);
+                assert.equal(stopped.draws,a.draws);assert.equal(stopped.framePosts,a.framePosts);assert.equal(stopped.started,a.started);assert(stopped.terminated>=1);
+                if(ending==='unmount')assert.equal(await p.locator('[data-exercise-motion]').count(),0);
+                else {assert(await pic.isVisible());
+                  if(ending==='offscreen'){await wrap.scrollIntoViewIfNeeded();await canvas.waitFor({state:'visible'});assert.equal((await snapshot(p)).started,a.started+1);}
+                  if(ending==='hidden'){await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});await canvas.waitFor({state:'visible'});assert.equal((await snapshot(p)).started,a.started+1);}
+                  if(ending==='reduce'){await p.emulateMedia({reducedMotion:'no-preference'});await delay(p,350);assert.equal((await snapshot(p)).started,a.started);}
+                  if(ending==='pagehide'){await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await delay(p,350);assert.equal((await snapshot(p)).started,a.started);}
+                }
                 addRow({case:'playing-'+ending,engine:engine.name(),id,width,locale});
               });
             }
@@ -194,15 +198,17 @@ async function launch(engine){
               await canvas.waitFor({state:'visible'});assert.deepEqual(await wrap.boundingBox(),box,'layout shifted as loading completed');
               addRow({case:'delayed-preparation-layout',engine:engine.name(),id,width,locale});
             });
-            // Deliberately slow timer: no uninterruptible motion beyond 5 s.
-            // It must show the original even if an engine delays frame ticks.
+            // Cyclic auto-motion may exceed five seconds only with the
+            // always available page-level stop; deliberately slow ticks
+            // must not speed up or skip phases to catch up.
             await context({slowVisible:true},async({p,wrap,canvas,pic,url})=>{
-              await p.goto(url);await canvas.waitFor({state:'visible'});
-              await wrap.getByText(labels[locale].failure,{exact:true}).waitFor({timeout:6500});
-              assert(await pic.isVisible());assert(!(await canvas.isVisible()));
-              const a=await snapshot(p);assert(a.draws<targets[id].frames);assert(a.last-a.first<5000);
-              await delay(p,650);assert.equal((await snapshot(p)).draws,a.draws);
-              addRow({case:'visible-deadline',engine:engine.name(),id,width,locale,frames:a.draws});
+              await p.goto(url);await canvas.waitFor({state:'visible'});await delay(p,5500);
+              const a=await snapshot(p);assert(a.draws>0&&a.draws<targets[id].frames);
+              assert.equal(await wrap.getAttribute('data-motion-state'),'playing');
+              const control=p.locator('[data-motion-page-control]');assert(await control.isVisible());assert.equal(await control.getAttribute('aria-checked'),'true');
+              await control.focus();await p.keyboard.press('Space');await pic.waitFor({state:'visible'});assert(!(await canvas.isVisible()));
+              const stopped=await snapshot(p);await delay(p,650);assert.equal((await snapshot(p)).draws,stopped.draws);
+              addRow({case:'slow-visible-accessible-stop',engine:engine.name(),id,width,locale,frames:a.draws});
             });
             // A short viewport must not prepare an illustration that has not
             // been reached. Scroll into view and verify automatic first start.
@@ -220,9 +226,9 @@ async function launch(engine){
               const nextLocale=locale==='en'?'zh-TW':'en';
               await p.locator('.app-language-switch').getByRole('button').filter({hasText:nextLocale==='en'?'EN':'TW'}).click();
               const title=await p.locator('#overview h1').textContent();assert.equal(await canvas.getAttribute('aria-label'),labels[nextLocale].playing(title));
-              await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]')?.dataset.motionState==='held');
-              const a=await snapshot(p);assert.equal(a.started,1);assert.equal(a.draws,targets[id].frames);
-              assert.equal(await canvas.getAttribute('aria-label'),labels[nextLocale].held(title));
+              await p.waitForFunction(count=>window.__motionQA.draws.length>count,targets[id].frames);
+              const a=await snapshot(p);assert.equal(a.started,1);assert(a.draws>targets[id].frames);
+              assert.equal(await canvas.getAttribute('aria-label'),labels[nextLocale].playing(title));
               addRow({case:'locale-during-motion',engine:engine.name(),id,width,locale});
             });
             await context({},async({p,canvas,url})=>{
@@ -271,12 +277,12 @@ async function launch(engine){
                 assert(enough>=.25&&enough<.5,'fixture did not reach sufficient intersection');
                 await p.waitForFunction(()=>window.__motionQA.heldInit.length===1);
                 assert(await pic.isVisible());assert(!(await canvas.isVisible()));
-                // A scroll-away during preparation is terminal on this mount,
-                // even if the person scrolls back during worker initialization.
+                // A scroll-away cancels all preparation. A visible re-entry
+                // requests a fresh bounded worker, never catches up old work.
                 await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
                 await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='fallback');
-                await setVisible(p,.35);await delay(p,350);
                 const a=await snapshot(p);assert.equal(a.started,1);assert(a.terminated>=1);assert.equal(a.framePosts,0);assert(!(await canvas.isVisible()));
+                await setVisible(p,.35);await p.waitForFunction(()=>window.__motionQA.started===2);assert.equal((await snapshot(p)).framePosts,0);
                 addRow({case:noObserver?'no-observer-threshold':'observer-threshold',engine:engine.name(),id,width,locale,sliver,enough,workerStarts:a.started});
               });
               await context({initiallyHidden:true,noObserver,holdInit:true},async({p,wrap,canvas,pic,url})=>{
@@ -314,7 +320,7 @@ async function launch(engine){
               const before=await picture.screenshot(),pictureBox=await picture.boundingBox(),slot=await figure.boundingBox(),cuePath=await cue.locator('path').getAttribute('d');
               if(out)fs.writeFileSync(path.join(out,engine.name()+'-'+width+'-'+locale+'-'+id+'-picture-before.png'),before);
               await p.evaluate(()=>{const s=window.__motionQA;s.holdInit=false;s.heldInit.splice(0).forEach(f=>f())});
-              await canvas.waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='held');
+              await canvas.waitFor({state:'visible'});await p.waitForFunction(count=>window.__motionQA.draws.length>=count,targets[id].frames);
               await p.emulateMedia({reducedMotion:'reduce'});await cue.waitFor();
               assert.equal(await wrap.getByRole('status').count(),1,'duplicate or missing active fallback status');
               const restored=await picture.screenshot(),after=await picture.boundingBox();
@@ -345,10 +351,10 @@ async function launch(engine){
               await p.goto(origin+'/exercises?mode=all&bodyArea=all');
               await p.waitForSelector('a[href^="/exercise/'+id+'"]');
               const wraps=p.locator('[data-exercise-motion][data-motion-surface=catalog]');
-              assert.equal(await wraps.count(),catalogueIds.length);
-              assert.equal(await p.locator('[data-exercise-motion]').count(),catalogueIds.length);
-              assert.equal(await p.locator('canvas[role=img]').count(),catalogueIds.length);
-              for(const target of catalogueIds){
+              assert.equal(await wraps.count(),ids.length+3);
+              assert.equal(await p.locator('[data-exercise-motion]').count(),ids.length+3);
+              assert.equal(await p.locator('canvas[role=img]').count(),ids.length+3);
+              for(const target of [...ids,'ankle-circles','ankle-gastrocnemius-stretch','ankle-soleus-stretch']){
                 const card=p.locator('article').filter({has:p.locator('a[href^="/exercise/'+target+'?"]')});
                 const motion=card.locator('[data-exercise-motion][data-motion-surface=catalog]');
                 assert.equal(await motion.count(),1);

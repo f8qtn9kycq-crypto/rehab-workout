@@ -12,7 +12,7 @@ export default function AnkleCircleMotionPreview({ exerciseTitle, children }: { 
   const motion = useMemo(() => getAnkleCircleMotion(direction), [direction]);
   // Selecting a direction replaces the illustration, not the workout state.
   // The common visibility-gated controller automatically shows the newly
-  // selected direction once, without a Play or Replay control.
+  // selected direction continuously, with the page-level stop control.
   return <div data-ankle-projected-path className="space-y-2">
     <div className="flex flex-wrap items-center justify-center gap-2">
       <label htmlFor={fieldId} className="text-sm font-semibold text-slate-700">{t('movementArt.motion.circleDirection')}</label>

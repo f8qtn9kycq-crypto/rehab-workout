@@ -31,10 +31,18 @@ Every exercise should follow this shape:
   equipment,
   youtubeEmbedUrl,
   youtubeSearchUrl,
-  sourceRef
+  alternateVideos?, // ordered alternate App demonstrations
+  supplementalVideoSources?, // attributed sources; explicit detail placements may opt in
+  sourceRef,
   catalogOnly? // searchable in All exercises; excluded from recommendations
 }
 ```
+
+### Supplemental video sources
+
+`supplementalVideoSources` is optional. Each entry contains the original normalized HTTPS YouTube watch `url`, `credit`, a bilingual `label: { 'zh-TW', en }`, and an optional bilingual `note: { 'zh-TW', en }` when a material difference from the App's prescribed movement needs clarification. The default detail presentation is a clearly labeled external link opening a new tab (`noopener noreferrer`), with each optional note associated with its link for assistive technology. The explicitly owner-approved wall-squat and wall-posture detail placements instead render the selected sources as main or lower-intensity players; canonical guided versions and archival source fields remain intact.
+
+Unlike `alternateVideos`, supplemental sources do not automatically change primary video order. The wall-exercise exception is explicitly scoped by exercise and source ID, with bilingual main-squat detail cues; no change to canonical guided steps, dose, recommendation, safety or recording eligibility. The main wall players have a collapsed, keyboard-accessible playback-help disclosure opening the exact source if playback is unavailable; no third-party player script runs in the App origin. Keep source verification and limitations in `sourceRef` and linked QA records.
 
 ## Body Area IDs
 

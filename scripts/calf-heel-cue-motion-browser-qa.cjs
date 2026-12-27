@@ -1,14 +1,15 @@
-// #523: persistent positive/negative decoded heel-cue + optional-motion QA.
+// #523: persistent positive/negative decoded heel-cue + direct-motion QA.
 // npm run build; PW_PACKAGE=/absolute/path/to/playwright node scripts/calf-heel-cue-motion-browser-qa.cjs
 // Same optional Playwright convention as existing browser QA; no new dependency.
 // Local loopback and disposable synthetic browser contexts only.
 const { chromium, webkit } = require(process.env.PW_PACKAGE || 'playwright');
+const {holdMotionObservation,launchBrowser,enginesFor}=require('./motion-qa-autoplay-fixture.cjs');
 const assert = require('node:assert/strict');
 const { readFileSync, writeFileSync } = require('node:fs');
 const { createHash } = require('node:crypto');
 const { createServer } = require('node:http');
 const path = require('node:path');
-const root = path.join(__dirname, '..', 'dist');
+const root = process.env.QA_DIST || path.join(__dirname, '..', 'dist');
 const mime = { '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.svg':'image/svg+xml', '.html':'text/html', '.json':'application/json' };
 const server = createServer((request,response)=>{
   const name=new URL(request.url,'http://localhost').pathname;
@@ -23,8 +24,8 @@ const fixtures = [
   { id:'knee-calf-raise', sha:'9cbcf4a1744259a33df9a971c2bd3ebccf2d03ce3cf6b5145892bb46f12700dd', size:[1655,950], arrow:'M967 822V773m-13 14 13 -14 13 14' },
 ];
 const labels = {
-  en: ['Play animation','Pause animation','Cancel loading','Show original illustration','Animation unavailable. Refer to the original illustration or written steps.'],
-  'zh-TW': ['播放動畫','暫停動畫','取消載入','查看原圖','動畫無法載入，請參考原圖或文字步驟。'],
+  en: ['Play animation','Animation unavailable. Refer to the original illustration or written steps.'],
+  'zh-TW': ['播放動畫','動畫無法載入，請參考原圖或文字步驟。'],
 };
 const paths=id=>({webp:'/exercise-visuals/detail/'+id+'/breathing-style-v2.webp',png:'/exercise-visuals/movements/'+id+'.png'});
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -59,16 +60,17 @@ const rows=[];
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const base='http://127.0.0.1:'+server.address().port;
  try {
-  await Promise.all([chromium,webkit].map(async engine=>{
-   const browser=await engine.launch();
+  await Promise.all(enginesFor(chromium,webkit).map(async engine=>{
+   const browser=await launchBrowser(engine);
    try {
     for(const locale of ['zh-TW','en'])for(const fixture of fixtures){
-     const {id,size}=fixture,{webp,png}=paths(id),[play,pause,cancel,restore,unavailable]=labels[locale];
+     const {id,size}=fixture,{webp,png}=paths(id),[play,unavailable]=labels[locale];
      const wrongDimensions=readFileSync(path.join(root,png));
      for(const mode of ['normal','pending','webp404','corrupt','wrong-dimensions','both404']){
       const context=await browser.newContext({viewport:{width:390,height:844},locale,reducedMotion:'no-preference',serviceWorkers:'block'});
       try{
        await context.addInitScript(setup,locale);
+       if(mode==='normal')await context.addInitScript(holdMotionObservation,{origin:base});
        let unblock,requested;const gate=new Promise(resolve=>unblock=resolve),seen=new Promise(resolve=>requested=resolve);
        await context.route('**/*',async route=>{
         const url=new URL(route.request().url());if(url.origin!==base)return route.abort();
@@ -84,26 +86,27 @@ const rows=[];
        const page=await context.newPage();
        await page.goto(base+'/exercise/'+id,{waitUntil:'domcontentloaded'});
        const motion=page.locator('#overview [data-exercise-motion]'),cue=motion.locator('[data-heel-lift-cue]'),canvas=motion.locator('canvas'),button=label=>motion.getByRole('button',{name:label,exact:true});
-       await button(play).waitFor();
+       await motion.waitFor();assert.equal(await button(play).count(),0,'no Play interaction');
        if(mode==='pending'){
         await seen;assert.equal(await cue.count(),0);
-        await button(play).click();await button(cancel).waitFor();assert.equal(await motion.locator('canvas:visible').count(),0);assert.equal(await cue.count(),0);
-        await button(cancel).click();await canvas.waitFor({state:'detached'});unblock();
+        assert.equal(await motion.locator('canvas:visible').count(),0);
+        await page.emulateMedia({reducedMotion:'reduce'});unblock();
         await decoded(motion,webp,size);await positiveCue(motion,fixture);
+        await canvas.waitFor({state:'hidden'});
        }else if(mode==='normal'){
-        await decoded(motion,webp,size);await positiveCue(motion,fixture);assert.equal(await canvas.count(),0);
-        await button(play).click();await button(pause).waitFor();assert(await canvas.isVisible());assert.equal(await motion.locator('[data-heel-lift-cue]:visible').count(),0);
-        await button(restore).click();await canvas.waitFor({state:'detached'});await positiveCue(motion,fixture);
+        await decoded(motion,webp,size);await positiveCue(motion,fixture);assert(!(await canvas.isVisible()));
+        await page.evaluate(()=>window.__releaseMotionObserver());await canvas.waitFor({state:'visible'});assert.equal(await motion.locator('[data-heel-lift-cue]:visible').count(),0);
+        await page.emulateMedia({reducedMotion:'reduce'});await canvas.waitFor({state:'hidden'});await positiveCue(motion,fixture);
        }else{
         if(mode==='both404')await motion.locator('[data-frozen-art-fallback="detail"] a[href="#steps"]').waitFor();
         else await decoded(motion,mode==='wrong-dimensions'?webp:png,[320,184]);
-        assert.equal(await cue.count(),0);await button(play).click();await motion.getByText(unavailable,{exact:true}).waitFor();await canvas.waitFor({state:'detached'});
+        assert.equal(await cue.count(),0);await motion.getByText(unavailable,{exact:true}).waitFor();await canvas.waitFor({state:'hidden'});
         assert.equal(await cue.count(),0);assert(await page.locator('#steps').isVisible());
         if(mode==='both404')assert(await motion.locator('[data-frozen-art-fallback="detail"] a[href="#steps"]').isVisible());
        }
        if(mode==='normal'||mode==='webp404'){
         // Catalog and actual search card must show the same decoded cue, but
-        // never an optional animation control; fallback suppresses the cue.
+        // never an animation canvas; fallback suppresses the cue.
         const title=await page.locator('#overview h1').innerText();
         for(const url of ['/exercises?mode=all&bodyArea=all','/exercises?view=search&mode=all&bodyArea=all&q='+encodeURIComponent(title)]){
          await page.goto(base+url,{waitUntil:'domcontentloaded'});

@@ -17,7 +17,7 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen overflow-x-clip">
-      <DesktopNav />
+      <DesktopNav reserveMotionControl={showMotionControl} />
       <div className="app-language-switch safe-top fixed right-3 top-3 z-50 flex items-center gap-1 min-[769px]:right-5 min-[769px]:top-4">
         {showMotionControl && <MotionPlaybackControl />}
         <div className="inline-grid grid-cols-2 gap-0.5 rounded-full border border-slate-200 bg-white/80 p-0.5 shadow-sm backdrop-blur" role="group" aria-label={t('app.languageGroup')}>

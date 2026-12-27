@@ -491,6 +491,7 @@ export default {
       labelPaused: '{title}: animation paused',
       labelHeld: '{title}: animation complete',
       reducedStatic: 'Original illustration shown to respect reduced-motion preference.',
+      catalogNote: 'Visual demonstration only; open exercise details for written instructions and your own range and pace.',
       note: 'Visual demonstration only; follow the written instructions for your own range and pace.',
       unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
     },

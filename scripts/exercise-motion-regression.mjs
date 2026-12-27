@@ -28,7 +28,7 @@ import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
 export { getExerciseMotion };
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
-export function renderCard(id) { return renderToStaticMarkup(<MemoryRouter><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
+export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
   const result = await build({configFile:false,logLevel:'silent',esbuild:{jsx:'automatic'},build:{ssr:entry,write:false}});
   const file = join(temporary,'entry.mjs');
@@ -86,7 +86,16 @@ export function renderCard(id) { return renderToStaticMarkup(<MemoryRouter><I18n
     globalThis.window={localStorage:{getItem:key=>key==='rehab.language.v1'?language:null,setItem(){assert.fail('write during render')},removeItem(){assert.fail('delete during render')}}};
     for(const id of app.ids){
       const card=app.renderCard(id),detail=app.renderDetail(id);
-      assert(!card.includes('data-exercise-motion'),'motion control leaked into library: '+id);
+      assert.equal(card.includes('data-exercise-motion'),targets.has(id),'catalogue animation inventory: '+id);
+      assert(!app.renderCard(id,'/shoulder-neck').includes('data-exercise-motion'),'motion leaked into other card surface: '+id);
+      if(targets.has(id)){
+        assert(card.includes('data-motion-surface="catalog"'));
+        assert(card.includes('data-frozen-art-picture="catalog"'));
+        assert(card.includes('/exercise-visuals/movements/'+id+'.png'));
+        assert(card.includes('data-motion-state="idle"'));
+        assert.match(card,/<canvas[^>]*width="1" height="1"/,'offscreen catalogue canvas not bounded');
+        assert(!card.includes(language==='en'?'Play animation':'播放動畫'));
+      }
       assert.equal(detail.includes('data-exercise-motion'),targets.has(id),'motion control inventory: '+id);
       assert.equal(detail.includes('<canvas'), targets.has(id), 'only supported details contain the hidden canvas: '+id);
       if(targets.has(id)){
@@ -99,7 +108,7 @@ export function renderCard(id) { return renderToStaticMarkup(<MemoryRouter><I18n
       }
     }
   }
-  console.log('Exercise motion static regression PASS: exact source hash, fixed support/heel motion and '+app.ids.length+' detail/cards in TW/EN; initial original fallback, hidden canvas for supported detail only, no Play or storage writes.');
+  console.log('Exercise motion static regression PASS: exact source hash, fixed support/heel motion and '+app.ids.length+' detail/cards in TW/EN; initial original fallback, hidden canvas for supported library cards/details only, no Play or storage writes.');
 }finally{
   if(beforeWindow===undefined)delete globalThis.window;else globalThis.window=beforeWindow;
   rmSync(temporary,{recursive:true,force:true});

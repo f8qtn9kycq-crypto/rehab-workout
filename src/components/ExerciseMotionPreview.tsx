@@ -26,6 +26,32 @@ function figureVisibilityRatio(figure: HTMLElement | null) {
   return visibleWidth * visibleHeight / (rect.width * rect.height);
 }
 
+// Catalogue cards share one finite preparation/playback slot; visibility is
+// checked again on grant. Held frames do not own a slot.
+type CatalogueRequest = { start: () => void };
+const catalogueQueue = new Set<CatalogueRequest>();
+let catalogueActive: CatalogueRequest | undefined;
+function grantNextCatalogueMotion() {
+  if (catalogueActive) return;
+  const next = catalogueQueue.values().next().value as CatalogueRequest | undefined;
+  if (!next) return;
+  catalogueQueue.delete(next);
+  catalogueActive = next;
+  next.start();
+}
+function queueCatalogueMotion(start: () => void) {
+  const request = { start };
+  catalogueQueue.add(request);
+  queueMicrotask(grantNextCatalogueMotion);
+  return () => {
+    catalogueQueue.delete(request);
+    if (catalogueActive === request) {
+      catalogueActive = undefined;
+      queueMicrotask(grantNextCatalogueMotion);
+    }
+  };
+}
+
 type Props = {
   motion: ExerciseMotion;
   exerciseTitle: string;
@@ -33,10 +59,12 @@ type Props = {
   // For a future tabbed surface: disable while that surface is hidden.
   // A true -> false -> true transition is a deliberate new entry.
   enabled?: boolean;
+  surface?: 'detail' | 'catalog';
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail' }: Props) {
   const { t } = useI18n();
+  const catalog = surface === 'catalog';
   const descriptionId = useId();
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
@@ -57,6 +85,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let disposed = false;
     let started = false;
     let finished = false;
+    let held = false;
+    let releaseSlot: (() => void) | undefined;
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
@@ -66,7 +96,17 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     const valid = () => !disposed && !finished && !controller.signal.aborted;
     const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0;
 
+    function cancelSlot() {
+      releaseSlot?.();
+      releaseSlot = undefined;
+    }
+
+    function releaseCanvas() {
+      if (catalog) { canvas!.width = 1; canvas!.height = 1; }
+    }
+
     function stopWork() {
+      cancelSlot();
       window.clearInterval(clock);
       window.clearTimeout(limit);
       if (image) {
@@ -80,13 +120,18 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function finish(next: Mode) {
       if (disposed) return;
       finished = true;
+      held = next === 'held';
       stopWork();
+      if (!held) releaseCanvas();
       setMode(next);
     }
 
     function fail() { if (valid()) finish('failed'); }
     function stopIfHidden() {
-      if (started && valid() && !canAnimate()) finish(preference.matches ? 'reduced' : 'fallback');
+      if (catalog && !started && !canAnimate()) cancelSlot();
+      if ((started && valid() || catalog && held) && !canAnimate()) {
+        finish(preference.matches ? 'reduced' : 'fallback');
+      }
     }
 
     async function prepare(illustration: HTMLImageElement) {
@@ -139,11 +184,22 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       }, frameInterval);
     }
 
+    const eligible = () => valid() && !started && canStart && canAnimate()
+      && figureVisibilityRatio(figure) >= initialVisibilityRatio;
     function startIfVisible() {
-      if (!valid() || started || !canStart || !canAnimate() || figureVisibilityRatio(figure) < initialVisibilityRatio) return;
+      if (!eligible()) { if (!started) cancelSlot(); return; }
+      if (!catalog) { startWork(); return; }
+      if (!releaseSlot) releaseSlot = queueCatalogueMotion(() => {
+        if (!eligible()) { cancelSlot(); return; }
+        startWork();
+      });
+    }
+
+    function startWork() {
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
         || frameInterval <= 0 || frameCount * frameInterval > maxAutoMotionMs) { fail(); return; }
+      if (catalog) { canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1]; }
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
       image = new Image();
@@ -159,10 +215,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     else if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(entries => {
         const entry = entries.find(item => item.target === figure);
-        if (!entry || !valid()) return;
+        if (!entry || (!valid() && !(catalog && held))) return;
         const visible = entry.isIntersecting && entry.intersectionRatio > 0;
         canStart = visible && entry.intersectionRatio >= initialVisibilityRatio;
-        if (!visible && started) finish('fallback');
+        if (!visible && (started || held)) finish('fallback');
         else startIfVisible();
       }, { threshold: [0, initialVisibilityRatio] });
       observer.observe(figure);
@@ -187,7 +243,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     }
     function onPageHide() {
       // Do not reanimate BFCache restores or create a new worker after leaving.
-      if (valid()) finish('fallback');
+      if (valid() || catalog && held) finish('fallback');
     }
     function onPreference(event: MediaQueryListEvent) {
       // Reduced motion always restores original art, including a finished
@@ -206,6 +262,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       observer?.disconnect();
       if (initialCheck !== undefined) window.cancelAnimationFrame(initialCheck);
       stopWork();
+      releaseCanvas();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('scroll', onGeometry, true);
@@ -213,22 +270,23 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motion, frameCount, frameInterval]);
+  }, [enabled, motion, frameCount, frameInterval, catalog]);
 
   return (
-    <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className="space-y-2">
-      {/* Reserve a single stable visual slot during decoding and when returning
-          to the original. Both surfaces have their original aspect ratio. */}
+    <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>
+      {/* Keep the catalogue fallback in layout, including any original paired
+          captions. Its illustration alone is replaced by a contained portrait
+          canvas inside the existing 40:23 slot. Detail retains its own slot. */}
       <div ref={figureRef} data-motion-figure className="relative mx-auto w-full" style={{
-        aspectRatio: motion.canvasSize.join(' / '), maxHeight: '22rem',
+        aspectRatio: catalog ? undefined : motion.canvasSize.join(' / '), maxHeight: catalog ? undefined : '22rem',
       }}>
-        <div ref={originalRef} hidden={active} className="absolute inset-0">
-          <div className="flex h-full w-full flex-col justify-center gap-2">
+        <div ref={originalRef} hidden={!catalog && active} aria-hidden={catalog && active ? true : undefined} className={catalog ? (active ? 'invisible' : undefined) : 'absolute inset-0'}>
+          <div className={catalog ? undefined : 'flex h-full w-full flex-col justify-center gap-2'}>
             {children}
             {/* Reserve the same localized status row before and after a
                 fallback. Changing a centered flex child at runtime moves
                 the picture onto a different subpixel rendering origin. */}
-            <div className="grid">
+            {!catalog && <div className="grid">
               <p role={enabled && mode === 'reduced' ? 'status' : undefined}
                 aria-hidden={!(enabled && mode === 'reduced')}
                 className={`col-start-1 row-start-1 text-center text-xs text-slate-600${enabled && mode === 'reduced' ? '' : ' invisible'}`}>
@@ -239,24 +297,24 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
                 className={`col-start-1 row-start-1 text-center text-sm text-slate-600${enabled && mode === 'failed' ? '' : ' invisible'}`}>
                 {t('movementArt.motion.unavailable')}
               </p>
-            </div>
+            </div>}
           </div>
         </div>
-        <div hidden={!active} className="absolute inset-0">
+        <div hidden={!active} className={catalog ? 'absolute left-0 right-0 top-0 aspect-[40/23]' : 'absolute inset-0'}>
           <div className="h-full w-full">
             <canvas ref={canvasRef}
               role="img"
               aria-label={active ? t(mode === 'playing' ? 'movementArt.motion.labelPlaying' : 'movementArt.motion.labelHeld', { title: exerciseTitle }) : undefined}
               aria-describedby={active ? descriptionId : undefined}
-              width={motion.canvasSize[0]}
-              height={motion.canvasSize[1]}
+              width={catalog ? 1 : motion.canvasSize[0]}
+              height={catalog ? 1 : motion.canvasSize[1]}
               className="block h-full w-full rounded-lg bg-[#faf1e5] object-contain"
               style={{ backgroundColor: 'background' in motion ? motion.background : undefined }}
             />
           </div>
         </div>
       </div>
-      <p id={descriptionId} className="text-center text-xs text-slate-600">{t('movementArt.motion.note')}</p>
+      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note')}</p>
     </div>
   );
 }

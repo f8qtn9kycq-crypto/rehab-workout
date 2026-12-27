@@ -498,6 +498,11 @@ export default {
       pageOff: '關閉',
       catalogNote: '僅供動作示意；請開啟動作詳情，依文字步驟調整幅度及速度。',
       note: '僅供動作示意；實際幅度與速度請依下方步驟。',
+      wallStretchNote: '僅示意小幅靠牆進入伸展姿勢後停留，並非固定幅度、速度或伸展時間；實際動作依文字步驟。',
+      circleDirection: '投影方向',
+      circleDirectionOne: '方向一',
+      circleDirectionTwo: '方向二',
+      circlePathNote: '二維投影路徑示意，並非三維關節角度、完整活動幅度或訓練速度；實際動作依文字步驟。',
       unavailable: '動畫無法載入，請參考原圖或文字步驟。',
     },
     benchAngle: {

@@ -9,6 +9,7 @@ const smooth = (a: number, b: number, value: number) => {
 // Knees and thighs lift slightly as the ankle rises; the resting hand follows.
 // This asset is deliberately independent of future static direction-arrow overlays.
 export const seatedSoleus: StandardMotion = {
+  playback: 'cycle',
   source: '/exercise-visuals/detail/ankle-seated-soleus-raise/breathing-style-v2.webp',
   sourceSha256: '9b3d7811c6002157ebd0cdcc7c460c6c0baacd1643bed5d3c2196483835da7f2',
   sourceSize: [1654, 951],

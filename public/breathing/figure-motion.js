@@ -1,4 +1,4 @@
-// One illustrative expansion/recovery cycle, not a breathing timer or dose.
+// Repeated illustrative expansion/recovery, not a breathing timer or dose.
 // Body motion is limited to the lower trunk and its resting hand(s), using the
 // approved WebP of the selected setup. The written steps and static arrow
 // overlays on other steps, modal enlargement and active training stay intact.
@@ -28,10 +28,14 @@ function phaseImage(spec,base,p){
  }
  return new ImageData(out,rw,rh);
 }
+// One page preference shared by guide and picker; never persisted or counted.
+let motionEnabled=true;
+const motionListeners=new Set();
+function setMotionEnabled(value){motionEnabled=value;for(const listener of motionListeners)listener();}
 export function mountGuideMotion(root){
  const pref=matchMedia('(prefers-reduced-motion: reduce)'), controllers=[],pending=new Set();
- let active=null,disposed=false,observer=null;
- const allowed=()=>!disposed&&!document.hidden&&!pref.matches&&(root instanceof HTMLDialogElement?root.open:!document.querySelector('dialog[open]'));
+ let active=null,disposed=false,halted=false,observer=null;
+ const allowed=()=>!disposed&&!halted&&motionEnabled&&!document.hidden&&!pref.matches&&(root instanceof HTMLDialogElement?root.open:!document.querySelector('dialog[open]'));
  function drain(){
   if(active||!allowed())return;
   for(const c of pending){pending.delete(c);if(!c.visible||c.finished)continue;active=c;void c.prepare();break;}
@@ -41,8 +45,8 @@ export function mountGuideMotion(root){
   const spec=specs[stage.dataset.guideMotion];if(!spec)continue;
   const original=stage.querySelector('img'),picture=stage.querySelector('picture'),source=stage.querySelector('source');
   const canvas=stage.querySelector('canvas'),error=stage.querySelector('.guide-motion-error'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  let png=false,clock,limit,base=null,patches=[],started=false,frame=0,activeAt=0;
-  const c={stage,visible:false,finished:false,prepare,stop};
+  let png=false,clock,limit,base=null,patches=[],started=false,frame=0,generation=0;
+  const c={stage,visible:false,finished:false,retry:false,prepare,stop,resume};
   const state=value=>{stage.dataset.guideMotionState=value;};
   function imageError(){
    if(!png){png=true;source?.remove();original.src=original.getAttribute('src');}
@@ -56,59 +60,85 @@ export function mountGuideMotion(root){
    if(error.hidden)picture.classList.remove('guide-motion-source-hidden');
    stage.removeAttribute('aria-busy');state(value);
   }
-  function stop(value='fallback'){
-   if(!c.finished){c.finished=true;clear();staticArt(value);release(c);}
-   else if(value==='reduced'||value==='disposed')staticArt(value);
+  function stop(value='fallback',retry=false){
+   generation++;c.finished=true;c.retry=retry;clear();staticArt(value);canvas.width=1;canvas.height=1;release(c);
+  }
+  function resume(){
+   if(!c.retry||!c.visible||!allowed()||png||!ctx)return;
+   c.finished=false;c.retry=false;started=false;frame=0;stage.removeAttribute('data-guide-motion-phase');state('idle');pending.add(c);drain();
   }
   function display(index){ctx.putImageData(base,0,0);const [x,y]=spec.roi;ctx.putImageData(patches[index],x,y);stage.dataset.guideMotionPhase=String(index);}
   async function prepare(){
    if(started||c.finished||!ctx||!allowed()||!c.visible)return stop();
-   started=true;state('loading');stage.setAttribute('aria-busy','true');
-   limit=setTimeout(()=>stop('failed'),4000);
+   const run=++generation,valid=()=>run===generation&&!c.finished&&!disposed;
+   started=true;canvas.width=W;canvas.height=H;state('loading');stage.setAttribute('aria-busy','true');
+   limit=setTimeout(()=>{if(valid())stop('failed');},4000);
    try{
-    await original.decode();if(c.finished||!allowed()||!c.visible)return stop();
+    await original.decode();if(!valid())return;if(!allowed()||!c.visible)return stop('fallback',true);
     if(png)return stop();
     if(original.naturalWidth!==1584||original.naturalHeight!==993)throw Error('Unexpected source size');
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(original,0,0,W,H);base=ctx.getImageData(0,0,W,H);
     let memory=base.data.byteLength;
     for(let i=0;i<frames;i++){
-     if(c.finished||!allowed()||!c.visible)return stop();
+     if(!valid())return;if(!allowed()||!c.visible)return stop('fallback',true);
      const p=(1-Math.cos(2*Math.PI*i/(frames-1)))/2,patch=phaseImage(spec,base,p);
      memory+=patch.data.byteLength;if(memory>cap)throw Error('Motion budget');
      patches.push(patch);await new Promise(r=>setTimeout(r,0));
     }
-    if(c.finished||!allowed()||!c.visible)return stop();
+    if(!valid())return;if(!allowed()||!c.visible)return stop('fallback',true);
     clearTimeout(limit);display(0);picture.classList.add('guide-motion-source-hidden');canvas.hidden=false;
-    stage.removeAttribute('aria-busy');state('playing');activeAt=performance.now();
-    limit=setTimeout(()=>stop('failed'),5000);
+    stage.removeAttribute('aria-busy');state('playing');
     clock=setInterval(()=>{
-     if(!allowed()||!c.visible||performance.now()-activeAt>=5000)return stop();
-     display(++frame);
-     if(frame===frames-1){c.finished=true;clear();state('held');release(c);}
+     if(!valid())return;if(!allowed()||!c.visible)return stop(pref.matches?'reduced':'fallback',true);
+     try{
+      display(++frame);
+      if(frame===frames-1){
+       // Exact source recovery at phase32. Next phase1 avoids a duplicate
+       // neutral frame and changes neither the authored timing nor amplitude.
+       frame=0;
+       if(pending.size){stop('fallback',true);resume();}
+      }
+     }catch{stop('failed');}
     },interval);
-   }catch{if(!original.naturalWidth&&!png)imageError();stop('failed');}
+   }catch{if(!valid())return;if(!original.naturalWidth&&!png)imageError();stop('failed');}
   }
   c.cleanup=()=>original.removeEventListener('error',imageError);
-  controllers.push(c);if(pref.matches)stop('reduced');else if(!ctx||typeof IntersectionObserver!=='function')stop();
+  controllers.push(c);if(pref.matches)stop('reduced',true);else if(!motionEnabled)stop('paused',true);else if(!ctx||typeof IntersectionObserver!=='function')stop();
  }
  if(!controllers.length)return ()=>{};
- if(typeof IntersectionObserver==='function'&&controllers.some(c=>!c.finished)){
+ // Exactly one reachable switch in the currently active guide/picker scope.
+ const control=document.createElement('div');control.className='guide-motion-control';
+ const button=document.createElement('button');button.type='button';button.setAttribute('role','switch');button.dataset.guideMotionControl='';control.append(button);
+ if(root instanceof HTMLDialogElement)root.querySelector('.dialog-head')?.after(control);else root.prepend(control);
+ function updateControl(){
+  const reduced=pref.matches,on=motionEnabled&&!reduced;
+  button.disabled=reduced;button.setAttribute('aria-checked',String(on));
+  button.setAttribute('aria-label',reduced?'動畫已依減少動態效果關閉 / Motion off for reduced motion':'呼吸示意動畫 / Breathing illustration motion');
+  button.textContent=`動畫 / Motion · ${on?'開啟 On':'關閉 Off'}`;
+ }
+ function toggle(){if(!pref.matches)setMotionEnabled(!motionEnabled);}
+ function onToggle(){updateControl();if(!motionEnabled)for(const c of controllers){if(!c.finished||c.retry)c.stop(pref.matches?'reduced':'paused',true);}else for(const c of controllers)c.resume();}
+ button.addEventListener('click',toggle);motionListeners.add(onToggle);updateControl();
+ if(pref.matches&&motionEnabled)setMotionEnabled(false);
+ if(typeof IntersectionObserver==='function'&&controllers.some(c=>!c.finished||c.retry)){
   observer=new IntersectionObserver(entries=>{
    for(const entry of entries){
     const c=controllers.find(x=>x.stage===entry.target);if(!c)continue;
     c.visible=entry.intersectionRatio>=.25;
-    if(!c.visible){pending.delete(c);if(active===c) c.stop();}
-    else if(!c.finished)pending.add(c);
+    if(!c.visible){pending.delete(c);if(active===c)c.stop('fallback',true);}
+    else if(c.retry)c.resume();else if(!c.finished)pending.add(c);
    }
    drain();
   },{threshold:[0,.25]});
-  for(const c of controllers)if(!c.finished)observer.observe(c.stage);
+  for(const c of controllers)if(!c.finished||c.retry)observer.observe(c.stage);
  }
- function pause(){if(document.hidden)for(const c of controllers)if(!c.finished)c.stop();}
- function hide(){for(const c of controllers)if(!c.finished)c.stop();}
- function preference(){if(pref.matches)for(const c of controllers)c.stop('reduced');}
+ function resumeVisible(){if(allowed()){for(const c of controllers)c.resume();drain();}}
+ function pause(){if(document.hidden){for(const c of controllers)if(!c.finished)c.stop('fallback',true);}else resumeVisible();}
+ function hide(){halted=true;for(const c of controllers)c.stop('fallback');}
+ function preference(){if(pref.matches){setMotionEnabled(false);for(const c of controllers)if(c.retry)c.stop('reduced',true);}else updateControl();}
+ document.addEventListener('close',resumeVisible,true);
  document.addEventListener('visibilitychange',pause);
  window.addEventListener('pagehide',hide);
- pref.addEventListener?.('change',preference);
- return ()=>{disposed=true;observer?.disconnect();for(const c of controllers){c.stop('disposed');c.cleanup();}pending.clear();document.removeEventListener('visibilitychange',pause);window.removeEventListener('pagehide',hide);pref.removeEventListener?.('change',preference);};
+ if(pref.addEventListener)pref.addEventListener('change',preference);else pref.addListener?.(preference);
+ return ()=>{disposed=true;observer?.disconnect();for(const c of controllers){c.stop('disposed');c.cleanup();}pending.clear();document.removeEventListener('visibilitychange',pause);window.removeEventListener('pagehide',hide);document.removeEventListener('close',resumeVisible,true);motionListeners.delete(onToggle);button.removeEventListener('click',toggle);control.remove();if(pref.removeEventListener)pref.removeEventListener('change',preference);else pref.removeListener?.(preference);};
 }

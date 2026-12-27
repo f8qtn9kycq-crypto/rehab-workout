@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ExerciseMotion } from '../data/exerciseMotion';
 import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval, type PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { useI18n } from '../services/i18n';
+import { useMotionPlaybackEnabled } from './MotionPlaybackControl';
+import { createCatalogueMotionScheduler, type CatalogueSlot } from '../utils/catalogueMotionScheduler';
 
-type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | 'failed';
+type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | 'paused' | 'failed';
 
 // A single short visual example, not a training timer. Motion that cannot fit
 // into this window must retain its static art until it has an accessible stop
@@ -26,31 +28,9 @@ function figureVisibilityRatio(figure: HTMLElement | null) {
   return visibleWidth * visibleHeight / (rect.width * rect.height);
 }
 
-// Catalogue cards share one finite preparation/playback slot; visibility is
-// checked again on grant. Held frames do not own a slot.
-type CatalogueRequest = { start: () => void };
-const catalogueQueue = new Set<CatalogueRequest>();
-let catalogueActive: CatalogueRequest | undefined;
-function grantNextCatalogueMotion() {
-  if (catalogueActive) return;
-  const next = catalogueQueue.values().next().value as CatalogueRequest | undefined;
-  if (!next) return;
-  catalogueQueue.delete(next);
-  catalogueActive = next;
-  next.start();
-}
-function queueCatalogueMotion(start: () => void) {
-  const request = { start };
-  catalogueQueue.add(request);
-  queueMicrotask(grantNextCatalogueMotion);
-  return () => {
-    catalogueQueue.delete(request);
-    if (catalogueActive === request) {
-      catalogueActive = undefined;
-      queueMicrotask(grantNextCatalogueMotion);
-    }
-  };
-}
+// Expensive preparation is serialized; at most three visible cache slots.
+// A waiting card receives a slot when a looping card completes a natural cycle.
+const queueCatalogueMotion = createCatalogueMotionScheduler();
 
 type Props = {
   motion: ExerciseMotion;
@@ -65,20 +45,23 @@ type Props = {
 export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail' }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
+  const motionEnabled = useMotionPlaybackEnabled();
+  const looping = motion.playback === 'cycle';
   const descriptionId = useId();
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
-  const active = enabled && (mode === 'playing' || mode === 'held');
+  const [visibilityEpoch, setVisibilityEpoch] = useState(0);
+  const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
 
   useEffect(() => {
-    setMode('idle');
+    setMode(motionEnabled ? 'idle' : 'paused');
     const figure = figureRef.current;
     const canvas = canvasRef.current;
-    if (!enabled || !figure || !canvas) return;
+    if (!enabled || !motionEnabled || !figure || !canvas) return;
 
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const controller = new AbortController();
@@ -86,7 +69,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let started = false;
     let finished = false;
     let held = false;
-    let releaseSlot: (() => void) | undefined;
+    let releaseSlot: CatalogueSlot | undefined;
+    let restartOnVisibility = false;
+    let restartIssued = false;
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
@@ -97,12 +82,12 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0;
 
     function cancelSlot() {
-      releaseSlot?.();
+      releaseSlot?.release();
       releaseSlot = undefined;
     }
 
     function releaseCanvas() {
-      if (catalog) { canvas!.width = 1; canvas!.height = 1; }
+      canvas!.width = 1; canvas!.height = 1;
     }
 
     function stopWork() {
@@ -117,9 +102,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       controller.abort();
     }
 
-    function finish(next: Mode) {
+    function finish(next: Mode, retryVisible = false) {
       if (disposed) return;
       finished = true;
+      restartOnVisibility = looping && retryVisible;
       held = next === 'held';
       stopWork();
       if (!held) releaseCanvas();
@@ -130,7 +116,14 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function stopIfHidden() {
       if (catalog && !started && !canAnimate()) cancelSlot();
       if ((started && valid() || catalog && held) && !canAnimate()) {
-        finish(preference.matches ? 'reduced' : 'fallback');
+        finish(preference.matches ? 'reduced' : 'fallback', !preference.matches);
+      }
+    }
+
+    function restartIfVisible() {
+      if (restartOnVisibility && !restartIssued && canAnimate() && figureVisibilityRatio(figure) >= initialVisibilityRatio) {
+        restartIssued = true;
+        setVisibilityEpoch(epoch => epoch + 1);
       }
     }
 
@@ -144,11 +137,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         // One request is in flight at a time, and cancellation stops the rest.
         for (let next = 1; next < frameCount; next++) {
           if (!valid()) return;
-          if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
+          if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
           if (!renderer.has(next)) await renderer.prepare(next);
         }
         if (!valid()) return;
-        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
+        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
         // An original-image fallback can contain a focusable written-steps link.
         // Never remove the focused control automatically.
         if (originalRef.current?.contains(document.activeElement)) { finish('fallback'); return; }
@@ -160,25 +153,30 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       window.clearTimeout(limit);
       renderer.draw(0);
       setMode('playing');
+      releaseSlot?.prepared();
       const visibleSince = performance.now();
       let drawn = 0;
       // Even when worker preparation is slow, do not leave automatic motion
       // running indefinitely. Fall back to the original if the cycle stalls.
-      limit = window.setTimeout(fail, maxAutoMotionMs);
+      if (!looping) limit = window.setTimeout(fail, maxAutoMotionMs);
       clock = window.setInterval(() => {
         if (!valid()) return;
-        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
-        if (performance.now() - visibleSince >= maxAutoMotionMs) { fail(); return; }
+        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
+        if (!looping && performance.now() - visibleSince >= maxAutoMotionMs) { fail(); return; }
         try {
           const next = (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
           renderer.draw(next);
           drawn++;
           if (drawn === frameCount) {
-            // One complete return to the starting pose, then hold the last
-            // rendered frame. Abort releases workers and cached patches; it
-            // does not clear the already displayed canvas.
-            finish('held');
+            if (!looping) { finish('held'); return; }
+            drawn = 0; // one exact return, then next phase; no clock catch-up
+            if (catalog && releaseSlot?.waiting()) {
+              // The next visible card has waited for a bounded cache slot. A
+              // completed cycle yields the slot and re-enters at the queue tail.
+              finish('fallback', true);
+              restartIfVisible();
+            }
           }
         } catch { fail(); }
       }, frameInterval);
@@ -199,7 +197,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
         || frameInterval <= 0 || frameCount * frameInterval > maxAutoMotionMs) { fail(); return; }
-      if (catalog) { canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1]; }
+      canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
       image = new Image();
@@ -215,10 +213,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     else if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(entries => {
         const entry = entries.find(item => item.target === figure);
-        if (!entry || (!valid() && !(catalog && held))) return;
+        if (!entry) return;
         const visible = entry.isIntersecting && entry.intersectionRatio > 0;
         canStart = visible && entry.intersectionRatio >= initialVisibilityRatio;
-        if (!visible && (started || held)) finish('fallback');
+        if (!visible && (started && valid() || catalog && held)) finish('fallback', true);
+        else if (finished) restartIfVisible();
         else startIfVisible();
       }, { threshold: [0, initialVisibilityRatio] });
       observer.observe(figure);
@@ -231,6 +230,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
 
     function onGeometry() {
       stopIfHidden();
+      if (finished) restartIfVisible();
       if (!observer && valid() && !started) {
         canStart = figureVisibilityRatio(figure) >= initialVisibilityRatio;
         startIfVisible();
@@ -238,12 +238,13 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     }
     function onVisibility() {
       if (document.hidden) stopIfHidden();
+      else if (finished) restartIfVisible();
       else if (!observer) onGeometry();
       else startIfVisible();
     }
     function onPageHide() {
       // Do not reanimate BFCache restores or create a new worker after leaving.
-      if (valid() || catalog && held) finish('fallback');
+      if (valid() || catalog && held || restartOnVisibility) finish('fallback');
     }
     function onPreference(event: MediaQueryListEvent) {
       // Reduced motion always restores original art, including a finished
@@ -270,7 +271,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motion, frameCount, frameInterval, catalog]);
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, visibilityEpoch]);
 
   return (
     <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>

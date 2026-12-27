@@ -19,8 +19,9 @@ async function newPage(browser,origin,source,width,test){
   const original=CanvasRenderingContext2D.prototype.putImageData;
   CanvasRenderingContext2D.prototype.putImageData=function(...a){
    const v=original.apply(this,a),stage=this.canvas.closest('[data-guide-motion]');if(!stage||a[1]===0&&a[2]===0)return v;
-   const key=stage.dataset.guideMotion,n=Number(stage.dataset.guideMotionPhase??-1)+1,s=window.__guideQA.samples[key]??={};
-   if(n===0||n===16||n===32)s[n]=new Uint8ClampedArray(this.getImageData(0,0,this.canvas.width,this.canvas.height).data);
+   const key=stage.dataset.guideMotion,previous=Number(stage.dataset.guideMotionPhase??-1),n=previous===32?1:previous+1,s=window.__guideQA.samples[key]??={};
+   if(n===0||n===16||n===32){const raw=new Uint8ClampedArray(this.getImageData(0,0,this.canvas.width,this.canvas.height).data);if(!s[n])s[n]=raw;if(n===32){s.cycles=(s.cycles??0)+1;s.wrapMismatch=(s.wrapMismatch??0)+raw.reduce((count,value,i)=>count+(value!==s[0][i]),0);}}
+   s.ticks=(s.ticks??0)+1;
    s.latest=n;window.__guideQA.samples[key]=s;return v;
   };
   const o=new MutationObserver(()=>{window.__guideQA.maxActive=Math.max(window.__guideQA.maxActive,document.querySelectorAll('[data-guide-motion-state="loading"],[data-guide-motion-state="playing"]').length);});
@@ -36,7 +37,7 @@ async function choose(p,source,idx){
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  try{for(const engine of [chromium,webkit]){const browser=await engine.launch();try{
-  for(const surface of ['guide','picker'])for(const [source,idx,roi] of defs)for(const [test,width] of (process.env.BREATHING_MOTION_QA_375_ONLY?[['normal',375]]:[['normal',320],['normal',390],['reduced',375],['webp404',375],['dual404',375]])){
+  for(const surface of ['guide','picker'])for(const [source,idx,roi] of defs)for(const [test,width] of (process.env.BREATHING_MOTION_QA_SMOKE?[['normal',320]]:process.env.BREATHING_MOTION_QA_375_ONLY?[['normal',375]]:[['normal',320],['normal',390],['reduced',375],['webp404',375],['dual404',375]])){
    const {context,p,errors}=await newPage(browser,origin,source,width,test);
    try{
     const sel='[data-guide-motion="'+source+'"]';
@@ -48,15 +49,21 @@ async function choose(p,source,idx){
      await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='playing',sel,{timeout:14000});
      await p.waitForFunction(s=>window.__guideQA.samples[s]?.latest>=16,source,{timeout:10000});
      if(width===320)await stage.screenshot({path:path.join(out,engine.name()+'-'+surface+'-'+source+'-apex.png')});
-     await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='held',sel,{timeout:12000});
+     await p.waitForFunction(s=>window.__guideQA.samples[s]?.cycles>=3,source,{timeout:14000});
      const d=await p.evaluate(({source,roi})=>{
       const q=window.__guideQA,s=q.samples[source];const a=s[0],b=s[16],c=s[32];let outside=0,changed=0,terminal=0;
       for(let i=0;i<a.length;i+=4){let diff=false;for(let k=0;k<4;k++){if(a[i+k]!==b[i+k])diff=true;if(a[i+k]!==c[i+k])terminal++;}
        if(diff){changed++;const x=(i/4)%792,y=Math.floor(i/4/792);if(x<roi[0]||x>=roi[0]+roi[2]||y<roi[1]||y>=roi[1]+roi[3])outside++;}}
-      const el=document.querySelector('[data-guide-motion="'+source+'"]');return {outside,changed,terminal,last:s.latest,maxActive:q.maxActive,errors:q.errors,actual:el.querySelector('img').currentSrc,alt:el.querySelector('img').alt,canvasHidden:el.querySelector('canvas').hidden,pictureOpacity:getComputedStyle(el.querySelector('picture')).opacity,overflow:document.documentElement.scrollWidth>innerWidth,store:localStorage.length};
+      const el=document.querySelector('[data-guide-motion="'+source+'"]');return {outside,changed,terminal,last:s.latest,cycles:s.cycles,wrapMismatch:s.wrapMismatch,maxActive:q.maxActive,errors:q.errors,actual:el.querySelector('img').currentSrc,alt:el.querySelector('img').alt,canvasHidden:el.querySelector('canvas').hidden,pictureOpacity:getComputedStyle(el.querySelector('picture')).opacity,overflow:document.documentElement.scrollWidth>innerWidth,store:localStorage.length};
      },{source,roi});
-     assert(d.changed>100);assert.equal(d.terminal,0);assert.equal(d.outside,0);assert.equal(d.last,32);assert(d.maxActive<=1);assert(d.actual.endsWith(source)&&d.alt&&!d.canvasHidden&&d.pictureOpacity==='0'&&!d.overflow);assert.equal(d.store,0);assert.deepEqual(d.errors,[]);
+     assert(d.changed>100);assert.equal(d.terminal,0);assert.equal(d.outside,0);assert(d.cycles>=3);assert.equal(d.wrapMismatch,0);assert(d.maxActive<=1);assert(d.actual.endsWith(source)&&d.alt&&!d.canvasHidden&&d.pictureOpacity==='0'&&!d.overflow);assert.equal(d.store,0);assert.deepEqual(d.errors,[]);
      if(width===320)await stage.screenshot({path:path.join(out,engine.name()+'-'+surface+'-'+source+'-terminal.png')});
+     const scope=surface==='picker'?p.locator('#practice-picker'):p.locator('main'),control=scope.locator('[data-guide-motion-control]');
+     assert.equal(await control.count(),1);assert.equal(await control.getAttribute('aria-checked'),'true');assert((await control.boundingBox()).height>=44);assert(await control.isVisible());
+     await control.click();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='paused',sel);assert(await stage.locator('canvas').isHidden());assert.equal(await control.getAttribute('aria-checked'),'false');
+     const stopped=await p.evaluate(s=>window.__guideQA.samples[s].ticks,source);await p.waitForTimeout(200);assert.equal(await p.evaluate(s=>window.__guideQA.samples[s].ticks,source),stopped);
+     await control.focus();await p.keyboard.press('Space');assert.equal(await control.getAttribute('aria-checked'),'true');await stage.scrollIntoViewIfNeeded();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='playing',sel,{timeout:14000});
+
      // Prior/current step controls, original enlarged art, and next-step text stay available.
      if(surface==='guide'){
      const diagram=stage.locator('xpath=ancestor::section[contains(@class,"diagram")]');

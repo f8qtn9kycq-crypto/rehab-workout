@@ -10,6 +10,8 @@ type MotionSource = {
   sourceSha256: string;
   sourceSize: readonly [number, number];
   canvasSize: readonly [number, number];
+  // Only explicitly approved cyclic sources loop; future entry/hold stays finite.
+  playback?: 'cycle' | 'once';
 };
 
 // The standard local warp serves simple and masked illustrations. A separate
@@ -40,6 +42,7 @@ export type ExerciseMotion = StandardMotion | CustomMotion;
 
 const kneeCalf: CustomMotion = {
   ...kneeCalfMotion,
+  playback: 'cycle',
   createRenderer: createKneeCalfMotionRenderer,
 };
 

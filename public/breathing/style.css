@@ -142,3 +142,8 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
 .guide-motion-error{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center;background:#f6f7f2}
 .picker-motion-visual{max-height:min(200px,36dvh)}
 .picker-motion-visual picture img{height:100%;max-height:none}
+
+/* One visible, keyboard reachable switch for repeated breathing illustrations. */
+.guide-motion-control{position:sticky;top:0;z-index:9;display:flex;justify-content:flex-end;padding:4px 0;background:#f6f7f2}
+.guide-motion-control button{min-height:44px;max-width:100%;padding:6px 12px;font-size:.8rem;white-space:normal}
+.guide-motion-control button:focus-visible{outline:2px solid #214d45;outline-offset:2px}

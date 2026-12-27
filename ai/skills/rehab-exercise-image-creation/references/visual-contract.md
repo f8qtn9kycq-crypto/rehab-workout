@@ -2,7 +2,7 @@
 
 Use this reference for movement art, exercise-library images, selected-record images, and interactive body-map visuals.
 
-This is the legacy frozen-sheet profile. For a movement explicitly assigned Breathing-style art, apply [the Breathing paired-art protocol](breathing-paired-art.md) to the new art only; retain the frozen baseline and common safety/review requirements below.
+This is the legacy frozen-sheet profile. For a movement explicitly assigned Breathing-style art, apply [the Breathing paired-art protocol](breathing-paired-art.md) to the new art only; retain the frozen baseline and common safety/review requirements below. The canvas, equal halves, and divider below apply to the legacy two-phase asset; they do not cap views in new or revised illustrations. Use the [phase and view selection protocol](breathing-paired-art.md#3-show-motion-not-two-unrelated-pictures) for the non-frozen layout decision.
 
 ## Canonical style
 

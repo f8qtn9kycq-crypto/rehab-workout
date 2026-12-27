@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { hasReviewedProgressionField } from './exercise-progression-policy.mjs';
 import { execSync } from 'node:child_process';
 
 const rootDir = process.cwd();
@@ -171,7 +172,7 @@ const manualCoverageRows = manualSelectableIds.map((id) => {
 });
 const requiredExerciseFields = ['id', 'title', 'joint', 'bodyArea', 'condition', 'type', 'level', 'description', 'detail', 'steps', 'sets', 'reps', 'holdSeconds', 'restSeconds', 'durationText', 'benefits', 'cautions', 'stopRules', 'regressions', 'progressions', 'equipment', 'youtubeEmbedUrl', 'youtubeSearchUrl', 'sourceRef'];
 const missingRequiredFields = exercises.flatMap((exercise) => requiredExerciseFields
-  .filter((field) => exercise[field] === undefined || exercise[field] === null || exercise[field] === '' && !['youtubeEmbedUrl'].includes(field) || Array.isArray(exercise[field]) && exercise[field].length === 0)
+  .filter((field) => field === 'progressions' ? !hasReviewedProgressionField(exercise) : exercise[field] === undefined || exercise[field] === null || exercise[field] === '' && !['youtubeEmbedUrl'].includes(field) || Array.isArray(exercise[field]) && exercise[field].length === 0)
   .map((field) => `${exercise.id}.${field}`));
 const manualRecommendationLeaks = quickManualExerciseIds.filter((id) => exerciseById.get(id)?.catalogOnly !== true);
 const pickerHasCustomExercise = manualWorkoutPageSource.includes("selectedIds[index] === 'custom'") || manualWorkoutPageSource.includes("id === 'custom'");
@@ -285,7 +286,7 @@ const missingSafetyMetadata = {
   cautions: exercises.filter((exercise) => !exercise.cautions || exercise.cautions.length === 0),
   stopRules: exercises.filter((exercise) => !exercise.stopRules || exercise.stopRules.length === 0),
   regressions: exercises.filter((exercise) => !exercise.regressions || exercise.regressions.length === 0),
-  progressions: exercises.filter((exercise) => !exercise.progressions || exercise.progressions.length === 0),
+  progressions: exercises.filter((exercise) => !hasReviewedProgressionField(exercise)),
 };
 const missingRequiredEquipment = exercises.filter((exercise) => !exercise.requiredEquipment || exercise.requiredEquipment.length === 0);
 
@@ -414,6 +415,8 @@ const dataQualityFindings = [
   ],
 ];
 
+const rollerExercises = exercises.filter(exercise => allExerciseEquipment(exercise).includes('foam_roller'));
+const guidedRollerCount = rollerExercises.filter(exercise => !exercise.catalogOnly).length;
 const rootCauseRows = [
   [
     'Some equipment/difficulty selections produce no matching exercise.',
@@ -424,12 +427,12 @@ const rootCauseRows = [
     `${appEmptyCombinationRows.length} app-realistic empty bodyArea + difficulty + equipment combinations; ${rawEmptyCombinationRows.length} raw equipment-field gaps.`,
   ],
   [
-    'Canonical foam_roller option has zero total exercise coverage.',
+    'Canonical foam_roller option has no guided exercise coverage.',
     'Yes',
     'No current evidence',
     'No current evidence',
     'Potentially',
-    'foam_roller appears in EQUIPMENT_IDS/EQUIPMENT_OPTIONS and has 0 exercises.',
+    `foam_roller appears in EQUIPMENT_IDS/EQUIPMENT_OPTIONS and has ${rollerExercises.length} catalog matches, of which ${guidedRollerCount} are guided-eligible.`,
   ],
   [
     'Advanced coverage is sparse and absent outside ankle.',
@@ -525,7 +528,7 @@ const mobileUxRows = [
 
 const topGaps = [
   'shoulder_neck has 0 intermediate and 0 advanced exercises.',
-  `foam_roller has 0 total exercise coverage.`,
+  `foam_roller has ${rollerExercises.length} total catalog matches and ${guidedRollerCount} guided-eligible matches.`,
   `Advanced coverage is missing for ${displayList(zeroLevelByAreaRows.filter(([, level]) => level === 'advanced').map(([bodyArea]) => bodyArea))}; overall, ${appEmptyCombinationRows.length} app-realistic bodyArea + difficulty + equipment combinations have 0 matching exercises.`,
   '「為我推薦」/Recommended for me is a copy and explanation issue, not current evidence of recommendation logic failure.',
   'shoulder_hip is a user/audit mental model while the app stores shoulder and hip separately, which may confuse copy and reporting.',

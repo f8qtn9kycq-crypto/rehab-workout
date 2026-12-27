@@ -121,8 +121,9 @@ export function mountGuideMotion(root){
  function updateControl(){
   const reduced=pref.matches,on=motionEnabled&&!reduced;
   button.disabled=reduced;button.setAttribute('aria-checked',String(on));
-  button.setAttribute('aria-label',reduced?'動畫已依減少動態效果關閉 / Motion off for reduced motion':'呼吸示意動畫 / Breathing illustration motion');
-  button.textContent=`動畫 / Motion · ${on?'開啟 On':'關閉 Off'}`;
+  const label=`動畫 / Motion · ${on?'開啟 On':'關閉 Off'}`;
+  button.textContent=label;
+  button.setAttribute('aria-label',reduced?`${label}（依減少動態效果設定 / Reduced motion preference）`:label);
  }
  function toggle(){if(!pref.matches)setMotionEnabled(!motionEnabled);}
  function onToggle(){updateControl();if(!motionEnabled)for(const c of controllers){if(!c.finished||c.retry)c.stop(pref.matches?'reduced':'paused',true);}else for(const c of controllers)c.resume();}

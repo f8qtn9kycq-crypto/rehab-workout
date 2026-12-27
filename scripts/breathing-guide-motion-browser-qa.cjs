@@ -45,6 +45,14 @@ async function choose(p,source,idx){
     const stage=surface==='guide'?await choose(p,source,idx):p.locator('#practice-picker '+sel);
     if(surface==='picker'){await p.locator('[data-picker-move="'+pickerIndex+'"]').click();await stage.waitFor({state:'visible'});}
 
+    const scope=surface==='picker'?p.locator('#practice-picker'):p.locator('main'),control=scope.locator('[data-guide-motion-control]');
+    assert.equal(await control.count(),1);assert(await control.isVisible());
+    async function assertVisibleSwitchLabel(){
+      const visible=(await control.innerText()).trim(),name=await control.getAttribute('aria-label');
+      assert(visible.includes('動畫 / Motion'));assert(name?.includes(visible),`Accessible name "${name}" must contain visible label "${visible}"`);
+      assert.equal(await scope.getByRole('switch',{name:visible,exact:false}).count(),1);
+    }
+    await assertVisibleSwitchLabel();
     if(test==='normal'){
      await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='playing',sel,{timeout:14000});
      await p.waitForFunction(s=>window.__guideQA.samples[s]?.latest>=16,source,{timeout:10000});
@@ -58,11 +66,10 @@ async function choose(p,source,idx){
      },{source,roi});
      assert(d.changed>100);assert.equal(d.terminal,0);assert.equal(d.outside,0);assert(d.cycles>=3);assert.equal(d.wrapMismatch,0);assert(d.maxActive<=1);assert(d.actual.endsWith(source)&&d.alt&&!d.canvasHidden&&d.pictureOpacity==='0'&&!d.overflow);assert.equal(d.store,0);assert.deepEqual(d.errors,[]);
      if(width===320)await stage.screenshot({path:path.join(out,engine.name()+'-'+surface+'-'+source+'-terminal.png')});
-     const scope=surface==='picker'?p.locator('#practice-picker'):p.locator('main'),control=scope.locator('[data-guide-motion-control]');
      assert.equal(await control.count(),1);assert.equal(await control.getAttribute('aria-checked'),'true');assert((await control.boundingBox()).height>=44);assert(await control.isVisible());
-     await control.click();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='paused',sel);assert(await stage.locator('canvas').isHidden());assert.equal(await control.getAttribute('aria-checked'),'false');
+     await control.click();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='paused',sel);assert(await stage.locator('canvas').isHidden());assert.equal(await control.getAttribute('aria-checked'),'false');await assertVisibleSwitchLabel();
      const stopped=await p.evaluate(s=>window.__guideQA.samples[s].ticks,source);await p.waitForTimeout(200);assert.equal(await p.evaluate(s=>window.__guideQA.samples[s].ticks,source),stopped);
-     await control.focus();await p.keyboard.press('Space');assert.equal(await control.getAttribute('aria-checked'),'true');await stage.scrollIntoViewIfNeeded();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='playing',sel,{timeout:14000});
+     await control.focus();await p.keyboard.press('Space');assert.equal(await control.getAttribute('aria-checked'),'true');await assertVisibleSwitchLabel();await stage.scrollIntoViewIfNeeded();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='playing',sel,{timeout:14000});
 
      // Prior/current step controls, original enlarged art, and next-step text stay available.
      if(surface==='guide'){

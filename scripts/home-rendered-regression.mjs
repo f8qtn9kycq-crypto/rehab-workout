@@ -13,8 +13,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import HomePage from '../src/pages/HomePage';
-export function render(path = '/') {
-  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><I18nProvider><HomePage /></I18nProvider></MemoryRouter>);
+import OnboardingFlow from '../src/components/OnboardingFlow';
+export function render(path = '/', onboardingView = false) {
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><I18nProvider>{onboardingView ? <OnboardingFlow /> : <HomePage />}</I18nProvider></MemoryRouter>);
 }
 `);
   const result = await build({ configFile: false, logLevel: 'silent', build: { ssr: entry, write: false } });
@@ -33,7 +34,7 @@ export function render(path = '/') {
 
   for (const language of ['zh-TW', 'en']) {
     const zh = language === 'zh-TW';
-    function render({ plan = JSON.stringify(one), safety = currentSafety, assessment = true, onboarded = true, path = '/', denied = false } = {}) {
+    function render({ plan = JSON.stringify(one), safety = currentSafety, assessment = true, onboarded = true, path = '/', denied = false, onboardingView = false } = {}) {
       const values = new Map([
         ['rehab.language.v1', language],
         ['rehab.safetyGate.v1', JSON.stringify(safety)],
@@ -51,7 +52,7 @@ export function render(path = '/') {
         setItem() { assert.fail('Today render wrote storage'); },
         removeItem() { assert.fail('Today render removed storage'); },
       } };
-      const html = app.render(path);
+      const html = app.render(path, onboardingView);
       assert.equal(JSON.stringify([...values]), before);
       return html;
     }
@@ -74,6 +75,18 @@ export function render(path = '/') {
       assert(!html.includes('href="/session/ankle-circles"'));
     }
     checkHome(render(), zh ? '查看今日安排' : 'View today’s plan', '/?today=plan');
+    const home = render();
+    const firstUse = render({ onboarded: false, path: '/onboarding', onboardingView: true });
+    const sorenessRow = html => [...html.matchAll(/<a\b[^>]*href="\/logs\/body-response"[^>]*>[\s\S]*?<\/a>/g)].map(match => match[0]);
+    assert.equal(sorenessRow(home).length, 1, 'Home has exactly one soreness row');
+    assert.deepEqual(sorenessRow(firstUse), sorenessRow(home), 'first-use and Home must render exactly the same soreness row');
+    const firstPractice = firstUse.match(/<section\b[^>]*aria-labelledby="onboarding-practice-options"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+    assert.deepEqual([...firstPractice.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(m => m[1]), [
+      '/breathing/index.html', '/exercises?mode=all&amp;bodyArea=all&amp;purpose=rehab',
+      '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength', '/logs/body-response',
+    ]);
+    assert(!firstUse.includes('class="group space-y-4"'));
+
     const homeSummaries = [...render().matchAll(/<details\s[^>]*class="group(?: |")[^>]*><summary\b[^>]*>([\s\S]*?)<\/summary>/g)];
     assert.equal(homeSummaries.length, 2);
     const expectedSummaries = zh ? ['計畫與進度', '活動與週安排'] : ['Plans &amp; progress', 'Activity &amp; weekly schedule'];

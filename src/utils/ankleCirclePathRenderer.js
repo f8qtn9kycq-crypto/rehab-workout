@@ -4,8 +4,11 @@ import {prepareAnkleProjectedPath} from './ankleProjectedPathPreparation';
 export async function createAnkleCirclePathRenderer(can,im,selection,signal){
 const ctx=can.getContext('2d'),S=.66,OX=45,OY=35;
  if(!ctx||im.naturalWidth!==1654||im.naturalHeight!==951)throw new Error('Unexpected ankle path source');
-const cfg={pivot:[569,619],sourceToe:[660,541],center:[91,-5],radius:[14,73],blend:[14,48],crop:[45,35,505/.66,610/.66]};
-const polygon=[[533,573],[553,584],[568,586],[572,581],[584,581],[594,576],[609,568],[628,554],[645,536],[653,531],[661,534],[673,538],[680,549],[681,560],[674,581],[670,595],[660,617],[650,643],[642,668],[632,683],[621,691],[609,692],[600,687],[587,675],[575,665],[565,654],[558,648],[550,644],[540,638],[524,632],[529,609],[530,586]];
+// Keep the projected orbit conservative: a broad rotation can fold the
+// heel/collar inverse warp at this particular illustrated ankle. The neutral
+// pose and cue direction remain exact; only the illustration travels less.
+const cfg={pivot:[569,619],sourceToe:[660,541],center:[91,-45],radius:[14,33],blend:[14,48],crop:[45,35,505/.66,610/.66]};
+const polygon=[[533,573],[553,584],[568,586],[572,581],[584,581],[594,576],[609,568],[628,554],[645,536],[653,531],[661,534],[673,538],[680,549],[681,560],[674,581],[670,595],[660,617],[650,643],[642,668],[632,683],[621,691],[609,692],[600,687],[587,675],[572,669],[561,657],[555,651],[547,646],[540,638],[524,632],[529,609],[530,586]];
 const smooth=(a,b,v)=>{let t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
 const W=im.naturalWidth,H=im.naturalHeight,{clean,srcPixels}=await prepareAnkleProjectedPath(im,polygon,'circle',signal);
 const PX=cfg.pivot[0],PY=cfg.pivot[1],a0=Math.atan2(cfg.sourceToe[1]-PY,cfg.sourceToe[0]-PX),L=Math.hypot(cfg.sourceToe[0]-PX,cfg.sourceToe[1]-PY),u=Math.cos(a0),v=Math.sin(a0);
@@ -14,7 +17,9 @@ function geometry(p){
  const a=Math.atan2(dy,dx),delta=a-a0,scale=Math.hypot(dx,dy)/L,wide=1+.08*(1-scale);
  const cd=Math.cos(delta),sd=Math.sin(delta);
  function map(x,y){
-   const ax=x-PX,ay=y-PY,w=smooth(-12,32,ax+.32*ay);
+   // Bring full rotation onto the heel and collar; the proximal
+   // trouser edge (weight zero) remains the original, stationary source.
+   const ax=x-PX,ay=y-PY,w=smooth(-18,15,ax+.32*ay);
    const al=(ax*u+ay*v)*(1+(scale-1)*w),tr=(-ax*v+ay*u)*(1+(wide-1)*w);
    const xx=al*u-tr*v,yy=al*v+tr*u,c=Math.cos(delta*w),s=Math.sin(delta*w);
    return[PX+xx*c-yy*s,PY+xx*s+yy*c];
@@ -62,6 +67,10 @@ function renderPose(p){
   if(a>0){for(let k=0;k<3;k++)dst[o+k]=(a0*src[q0+k]+a1*src[q1+k]+a2*src[q2+k]+a3*src[q3+k])/255+dst[o+k]*(1-a)}
  }
  ctx.putImageData(patch,left,top);
+ // At neutral, recover the authored cuff directly (no inverse-resampling
+ // seam). The clipping rectangle ends before the old arrow; the live cue
+ // and distal shoe remain drawn by the renderer.
+ if(p===0){ctx.save();ctx.beginPath();ctx.rect(475,503,125,190);ctx.clip();ctx.drawImage(im,0,0);ctx.restore();}
 };
  return frame=>{if(!Number.isInteger(frame)||frame<0||frame>32)throw new Error('Invalid circle frame');renderPose(frame/32*direction);};
 }

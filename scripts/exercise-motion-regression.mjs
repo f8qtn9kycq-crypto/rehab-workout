@@ -23,12 +23,13 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import { exercises } from '../src/data/exercises';
 import { getExerciseMotion } from '../src/data/exerciseMotion';
+import { WallStretchDeltaCache, WALL_STRETCH_RETAINED_BYTE_CAP } from '../src/utils/wallStretchDeltaCache';
 import { getMovementArt } from '../src/data/movementArtRegistry';
 import ExerciseCard from '../src/components/ExerciseCard';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
 export const catalogOnly = id => Boolean(exercises.find(exercise=>exercise.id===id)?.catalogOnly);
-export { getExerciseMotion, getMovementArt };
+export { getExerciseMotion, getMovementArt, WallStretchDeltaCache, WALL_STRETCH_RETAINED_BYTE_CAP };
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
 export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
@@ -36,6 +37,22 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const file = join(temporary,'entry.mjs');
   writeFileSync(file,(Array.isArray(result)?result[0].output:result.output).find(v=>v.type==='chunk').code);
   const app = await import(pathToFileURL(file));
+  // Lossless adjacent RGB runs retain both base/scratch and exact metadata bytes.
+  assert.equal(app.WALL_STRETCH_RETAINED_BYTE_CAP,12*1024*1024);
+  const cache=new app.WallStretchDeltaCache(16,8), sample=[];
+  for(let phase=0;phase<27;phase++){
+    const pixels=new Uint8ClampedArray(16*8*4);
+    for(let i=0;i<pixels.length;i+=4){pixels[i]=i/4+phase;pixels[i+1]=i%19;pixels[i+2]=phase;pixels[i+3]=255;}
+    sample.push(pixels.slice());cache.append(phase,pixels);
+  }
+  assert.equal(cache.count,27);assert(cache.bytes<=app.WALL_STRETCH_RETAINED_BYTE_CAP);
+  for(const phase of [0,1,14,26,5,0,26])assert.deepEqual(cache.frame(phase),sample[phase],'wall cache byte parity');
+  const limited=new app.WallStretchDeltaCache(16,8,16*8*4*2);
+  limited.append(0,sample[0].slice());assert.equal(limited.bytes,16*8*4*2);
+  assert.throws(()=>limited.append(1,sample[1].slice()),/budget exceeded/);assert.equal(limited.count,1);
+  const bad=sample[1].slice();bad[3]=254;assert.throws(()=>limited.append(1,bad),/Non-opaque/);
+  assert.throws(()=>limited.append(2,sample[2].slice()),/Unexpected/);limited.clear();assert.equal(limited.bytes,0);assert.equal(limited.count,0);
+  cache.clear();assert.equal(cache.bytes,0);
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';

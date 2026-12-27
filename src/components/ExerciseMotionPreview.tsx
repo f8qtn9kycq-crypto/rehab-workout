@@ -60,9 +60,10 @@ type Props = {
   // A true -> false -> true transition is a deliberate new entry.
   enabled?: boolean;
   surface?: 'detail' | 'catalog';
+  onDirectionAvailableChange?: (available: boolean) => void;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail' }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', onDirectionAvailableChange }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const descriptionId = useId();
@@ -70,6 +71,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   const originalRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
+  useEffect(() => {
+    onDirectionAvailableChange?.(enabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed');
+  }, [enabled, mode, onDirectionAvailableChange]);
   const active = enabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;

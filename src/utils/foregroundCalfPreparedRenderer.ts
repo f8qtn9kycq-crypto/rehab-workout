@@ -17,8 +17,8 @@ export async function createForegroundCalfPreparedRenderer(canvas:HTMLCanvasElem
   await yieldTask();
   if(signal?.aborted)throw new Error('Animation load cancelled');
   const raw=sourceContext.getImageData(0,0,width,height).data;
-  // Each required native readback runs in a separate task after Play. This
-  // keeps the cancel control responsive even during source/mask preparation.
+  // Each required native readback runs in a separate task during preparation.
+  // This lets visibility and motion-preference cancellation interrupt setup.
   await yieldTask();
   if(signal?.aborted)throw new Error('Animation load cancelled');
   const polygon=id==='standing'?standingCalf.foreground!.polygon:kneeCalfPolygon;

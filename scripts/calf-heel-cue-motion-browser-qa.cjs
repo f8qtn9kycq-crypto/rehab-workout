@@ -105,8 +105,9 @@ const rows=[];
         if(mode==='both404')assert(await motion.locator('[data-frozen-art-fallback="detail"] a[href="#steps"]').isVisible());
        }
        if(mode==='normal'||mode==='webp404'){
-        // Catalog and actual search card must show the same decoded cue, but
-        // never an animation canvas; fallback suppresses the cue.
+        // Catalogue and actual search use the same approved decoded cue and
+        // automatic wrapper. The original is visible here because motion is
+        // reduced (normal case above) or its approved WebP is unavailable.
         const title=await page.locator('#overview h1').innerText();
         for(const url of ['/exercises?mode=all&bodyArea=all','/exercises?view=search&mode=all&bodyArea=all&q='+encodeURIComponent(title)]){
          await page.goto(base+url,{waitUntil:'domcontentloaded'});
@@ -114,7 +115,12 @@ const rows=[];
          await card.waitFor();await card.scrollIntoViewIfNeeded();
          await decoded(card,mode==='normal'?webp:png,mode==='normal'?size:[320,184]);
          if(mode==='normal')await positiveCue(card,fixture);else assert.equal(await card.locator('[data-heel-lift-cue]').count(),0);
-         assert.equal(await page.locator('[data-exercise-motion], canvas[role="img"]').count(),0);
+         const catalogMotion=card.locator('[data-exercise-motion][data-motion-surface="catalog"]');
+         assert.equal(await catalogMotion.count(),1,'the eligible card must support automatic motion');
+         assert.equal(await catalogMotion.locator('canvas[role="img"]').count(),1);
+         assert.equal(await catalogMotion.locator('canvas:visible').count(),0,'reduced or unavailable motion must keep the original visible');
+         assert.equal(await catalogMotion.getByRole('button').count(),0,'no Play interaction on eligible catalogue cards');
+         if(mode==='normal')assert.equal(await catalogMotion.getAttribute('data-motion-state'),'reduced');
         }
        }
        rows.push({engine:engine.name(),locale,id,mode,sourceSha256:fixture.sha});

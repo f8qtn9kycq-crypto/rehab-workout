@@ -27,7 +27,7 @@ const DIFFICULTY_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export default function SessionTracker({ exercise, onNavigateBack }: SessionTrackerProps) {
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { language, t } = useI18n();
   const [phase, setPhase] = useState<SessionPhase>('before');
   const [painBefore, setPainBefore] = useState<number | null>(null);
   const [painAfter, setPainAfter] = useState<number | null>(null);
@@ -60,7 +60,8 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
   const canSaveLog = hasPainValue(painBefore) && hasPainValue(painAfter);
   const hasStartedExercise = phase === 'active' || phase === 'finish';
   const canSaveExitLog = hasStartedExercise && hasPainValue(painBefore) && hasPainValue(painAfter);
-  const recoverySuggestion = exercise.regressions?.[0];
+  const isStaticHeat = exercise.id === 'neck-heat-relax';
+  const recoverySuggestion = isStaticHeat && language === 'en' ? undefined : exercise.regressions?.[0];
   const supportsSetDetails = exercise.type === 'strength' && exercise.equipment.some(item => item === 'dumbbell' || item === 'kettlebell');
 
   useEffect(() => {
@@ -324,7 +325,7 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
           ) : null}
           {recoveryModeSuggested ? (
             <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
-              <p>{t('session.recoveryCopy')}</p>
+              <p>{t(isStaticHeat ? 'session.staticHeatRecoveryCopy' : 'session.recoveryCopy')}</p>
               {recoverySuggestion ? <p className="font-semibold">{t('session.recoverySuggestion', { value: recoverySuggestion })}</p> : null}
               <label className="flex min-h-11 items-center gap-3 rounded-md bg-white/70 px-3 font-bold">
                 <input type="checkbox" checked={useRecoveryMode} onChange={(event) => setUseRecoveryMode(event.target.checked)} className="h-5 w-5 accent-calm-600" />

@@ -1,4 +1,12 @@
-# 影片彈窗鍵盤與手機 QA
+# 動作詳情內嵌影片 QA
+
+現在的動作詳情不再提供額外的「放大觀看影片」按鈕或 App 彈窗（#436）；直接使用播放器原生控制項。兩支來源的順序、備援及既有安全內容不改。Y/T/W 第二支影片的組次說明限該片，不是其他頁的預設。
+
+啟動 `npm run dev -- --port 4173`，在獨立瀏覽器測試 profile 使用 `scripts/exercise-video-inline-browser-qa.mjs`。測試驗證內嵌播放器維持全螢幕許可，不代表真機原生全螢幕、VoiceOver 或第三方影片可播放均已驗證。
+
+## 歷史：已移除之影片彈窗
+
+以下為 #214 的歷史驗收，不是目前介面的測試步驟。
 
 ## 問題與範圍
 
@@ -8,7 +16,7 @@
 
 ## 可重現驗收
 
-啟動 `npm run dev -- --port 4173`，從 repo 根目錄開啟 playwright-cli session，再把 `scripts/exercise-video-dialog-browser-qa.mjs` 全文傳給該 session 的 `run-code`。腳本需使用預設繁體中文及可讀寫的 `output/playwright/`。
+當時的彈窗腳本需從對應歷史 commit 取得。
 
 Chromium 與 WebKit 各測 320、375、390、1280px × `shoulder-flexion`（fallback）及 `glute-bridge`（iframe），每個案例驗證：
 

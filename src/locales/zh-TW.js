@@ -497,7 +497,10 @@ export default {
       circleDirection: '投影方向',
       circleDirectionOne: '方向一',
       circleDirectionTwo: '方向二',
+      legExtensionNote: '僅示意末段伸膝，膝蓋保留微彎；非完整活動範圍、指定角度、阻力或速度，依文字步驟。',
       circlePathNote: '二維投影路徑示意，並非三維關節角度、完整活動幅度或訓練速度；實際動作依文字步驟。',
+      alphabetSampleCaption: '示範字母 L（僅動作示意）',
+      alphabetSampleNote: '示範字母 L（僅動作示意）。二維腳尖投影路徑，不代表三維關節角度、完整 A–Z、停留時間或訓練速度；實際動作依文字步驟。',
       unavailable: '動畫無法載入，請參考原圖或文字步驟。',
     },
     benchAngle: {

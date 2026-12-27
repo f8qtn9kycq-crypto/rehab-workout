@@ -80,6 +80,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   const once = 'playback' in motion && motion.playback === 'once';
   const transitionCount = once ? frameCount - 1 : frameCount;
   const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
+  const catalogCaptionKey = 'catalogCaptionKey' in motion ? motion.catalogCaptionKey : undefined;
+  const pairedDetail = !catalog && 'pairedPreview' in motion && motion.pairedPreview === true;
 
   useEffect(() => {
     setMode('idle');
@@ -279,13 +281,28 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     };
   }, [enabled, motion, frameCount, frameInterval, catalog, once, transitionCount]);
 
+  const staticStatus = (
+    <div className="grid">
+      <p role={enabled && mode === 'reduced' ? 'status' : undefined}
+        aria-hidden={!(enabled && mode === 'reduced')}
+        className={`col-start-1 row-start-1 text-center text-xs text-slate-600${enabled && mode === 'reduced' ? '' : ' invisible'}`}>
+        {t('movementArt.motion.reducedStatic')}
+      </p>
+      <p role={enabled && mode === 'failed' ? 'status' : undefined}
+        aria-hidden={!(enabled && mode === 'failed')}
+        className={`col-start-1 row-start-1 text-center text-sm text-slate-600${enabled && mode === 'failed' ? '' : ' invisible'}`}>
+        {t('movementArt.motion.unavailable')}
+      </p>
+    </div>
+  );
+
   return (
     <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>
       {/* Keep the catalogue fallback in layout, including any original paired
           captions. Its illustration alone is replaced by a contained portrait
           canvas inside the existing 40:23 slot. Detail retains its own slot. */}
       <div ref={figureRef} data-motion-figure className="relative mx-auto w-full" style={{
-        aspectRatio: catalog ? undefined : motion.canvasSize.join(' / '), maxHeight: catalog ? undefined : '22rem',
+        aspectRatio: catalog ? undefined : pairedDetail ? '40 / 23' : motion.canvasSize.join(' / '), maxHeight: catalog ? undefined : '22rem',
       }}>
         <div ref={originalRef} hidden={!catalog && active} aria-hidden={catalog && active ? true : undefined} className={catalog ? (active ? 'invisible' : undefined) : 'absolute inset-0'}>
           <div className={catalog ? undefined : 'flex h-full w-full flex-col justify-center gap-2'}>
@@ -293,18 +310,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
             {/* Reserve the same localized status row before and after a
                 fallback. Changing a centered flex child at runtime moves
                 the picture onto a different subpixel rendering origin. */}
-            {!catalog && <div className="grid">
-              <p role={enabled && mode === 'reduced' ? 'status' : undefined}
-                aria-hidden={!(enabled && mode === 'reduced')}
-                className={`col-start-1 row-start-1 text-center text-xs text-slate-600${enabled && mode === 'reduced' ? '' : ' invisible'}`}>
-                {t('movementArt.motion.reducedStatic')}
-              </p>
-              <p role={enabled && mode === 'failed' ? 'status' : undefined}
-                aria-hidden={!(enabled && mode === 'failed')}
-                className={`col-start-1 row-start-1 text-center text-sm text-slate-600${enabled && mode === 'failed' ? '' : ' invisible'}`}>
-                {t('movementArt.motion.unavailable')}
-              </p>
-            </div>}
+            {!catalog && !pairedDetail && staticStatus}
           </div>
         </div>
         <div hidden={!active} className={catalog ? 'absolute left-0 right-0 top-0 aspect-[40/23]' : 'absolute inset-0'}>
@@ -321,6 +327,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           </div>
         </div>
       </div>
+      {catalog && catalogCaptionKey && <p aria-hidden={!active || undefined} className={`text-center text-xs text-slate-600${active ? '' : ' invisible'}`}>{t(catalogCaptionKey)}</p>}
+      {/* Wide pairs use the original 40:23 art slot and reserve status below it. */}
+      {pairedDetail && staticStatus}
       <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(descriptionKey ?? (catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note'))}</p>
     </div>
   );

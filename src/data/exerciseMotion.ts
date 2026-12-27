@@ -1,6 +1,7 @@
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
-import { ankleCircleMotion } from './ankleProjectedPathMotion';
+import { ankleCircleMotion, ankleAlphabetSampleMotion } from './ankleProjectedPathMotion';
 import { cableRowMotion } from './cableRowMotion';
+import { legExtensionMotion } from './legExtensionMotion';
 import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
@@ -35,7 +36,10 @@ export type StandardMotion = MotionSource & {
 export type CustomMotion = MotionSource & {
   // One-way movement holds its terminal phase; it never wraps to phase zero.
   playback?: 'once';
+  // Wide paired art reserves the status row below the detail figure.
+  pairedPreview?: true;
   descriptionKey?: string;
+  catalogCaptionKey?: string;
   frameCount: number;
   frameInterval: number;
   background: string;
@@ -56,5 +60,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
         : id === 'ankle-circles' ? ankleCircleMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
-              : id === 'catalog-seated-row' ? cableRowMotion : undefined;
+              : id === 'ankle-alphabet' ? ankleAlphabetSampleMotion
+              : id === 'catalog-seated-row' ? cableRowMotion
+                : id === 'catalog-leg-extension' ? legExtensionMotion : undefined;
 }

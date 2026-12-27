@@ -56,7 +56,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const onceMotions = new Map([['ankle-circles',33],['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['catalog-seated-row',35]]);
+  const onceMotions = new Map([['ankle-circles',33],['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['catalog-seated-row',35],['ankle-alphabet',48],['catalog-leg-extension',21]]);
   const targets = new Set([target, standing, knee, ...onceMotions.keys()]);
   for(const [id,frameCount] of onceMotions){
     const motion=app.getExerciseMotion(id);
@@ -64,7 +64,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
-  assert.equal(app.getExerciseMotion('ankle-alphabet'),undefined,'alphabet >5s must not auto-play');
+  assert.equal(app.getExerciseMotion('ankle-alphabet').descriptionKey,'movementArt.motion.alphabetSampleNote','only the bounded L sample may auto-play');
   assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);

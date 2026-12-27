@@ -497,7 +497,10 @@ export default {
       circleDirection: 'Projected direction',
       circleDirectionOne: 'Direction 1',
       circleDirectionTwo: 'Direction 2',
+      legExtensionNote: 'Partial terminal extension only; the knee remains slightly bent. Not a full range, required angle, resistance or cadence. Follow written steps.',
       circlePathNote: 'Illustrative 2D projected path, not a 3D joint angle, full range or training pace. Follow the written steps.',
+      alphabetSampleCaption: 'Sample letter L (illustration only)',
+      alphabetSampleNote: 'Sample letter L (illustration only). This 2D projected toe path does not demonstrate 3D joint angles, the complete A–Z sequence, a hold duration, or training pace. Follow the written steps.',
       unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
     },
     benchAngle: {

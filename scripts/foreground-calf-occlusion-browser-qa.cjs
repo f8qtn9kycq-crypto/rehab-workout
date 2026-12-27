@@ -95,7 +95,8 @@ function pixelsInPage(canvas,{seeds,arm,floor,basePixels}){
        const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
        c.getContext('2d').drawImage(img,0,0);return c.toDataURL();
      })).split(',')[1],'base64'));
-     const before=await decodedRaster(),beforeCue=await cue.locator('path').getAttribute('d');await shot('static',wrap);
+     const pictureElement=wrap.locator('picture[data-frozen-art-picture]');
+     const before=await decodedRaster(),beforeCue=await cue.locator('path').getAttribute('d'),beforeVisual=digest(await pictureElement.screenshot());await shot('static',wrap);
      await page.evaluate(()=>window.__releaseMotionObserver());await canvas.waitFor({state:'visible'});await page.waitForFunction(()=>typeof window.__motionTick==='function');
      const rect=await canvas.boundingBox();assert(rect.width<=width&&rect.width>0,'mobile canvas clipping');
      const toCanvas=([x,y])=>[Math.round((x-c.cfg.offset[0])*c.cfg.scale),Math.round((y-c.cfg.offset[1])*c.cfg.scale)];
@@ -126,7 +127,7 @@ function pixelsInPage(canvas,{seeds,arm,floor,basePixels}){
      }
      assert.deepEqual(phases.at(-1).hash,first.hash,'return differs from exact approved crop');
      assert.notDeepEqual(phases[c.peak-1].hash,first.hash,'peak unchanged');
-     await page.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='held');await page.emulateMedia({reducedMotion:'reduce'});await cue.waitFor();assert.equal(await decodedRaster(),before,'reduced-motion restore decoded pixels differ from approved paired art');assert.equal(await cue.locator('path').getAttribute('d'),beforeCue,'restored cue geometry differs');await shot('restore',wrap);
+     await page.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='held');await page.emulateMedia({reducedMotion:'reduce'});await cue.waitFor();assert.equal(await decodedRaster(),before,'reduced-motion restore decoded pixels differ from approved paired art');assert.equal(await cue.locator('path').getAttribute('d'),beforeCue,'restored cue geometry differs');assert.equal(digest(await pictureElement.screenshot()),beforeVisual,'restored rendered picture bytes differ');await shot('restore',wrap);
      const row={engine:engine.name(),width,id:c.id,canvas:[rect.width,rect.height],phases,lateTicks,wallMs:Date.now()-timeStart};rows.push(row);
      console.log('PASS',engine.name(),width,c.id,'frames',phases.length,'late polling',lateTicks);
      if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify({geom,rows},null,2));

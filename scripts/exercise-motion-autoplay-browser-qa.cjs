@@ -13,9 +13,17 @@ const targets={
 };
 const labels={en:{playing:title=>title+': animation playing',held:title=>title+': animation complete',failure:'Animation unavailable. Refer to the original illustration or written steps.'},'zh-TW':{playing:title=>title+'動作示範（播放中）',held:title=>title+'動作示範（已完成）',failure:'動畫無法載入，請參考原圖或文字步驟。'}};
 const qaType=process.env.QA_CASE||'all';
-function fixture({origin,locale,holdInit,holdFrame,slowVisible,disableWorker}) {
+function fixture({origin,locale,holdInit,holdFrame,slowVisible,disableWorker,noObserver,initiallyHidden,splitSource}) {
   if(location.origin!==origin)return;
   localStorage.setItem('rehab.language.v1',locale);localStorage.setItem('rehab.onboardingSeen.v1','true');
+  if(noObserver)window.IntersectionObserver=undefined;
+  if(initiallyHidden)Object.defineProperty(document,'hidden',{configurable:true,value:true});
+  // Separate only the motion loader's detached new Image() request from
+  // <picture>'s same-URL request; browser test fixture, never production code.
+  if(splitSource){
+    const NativeImage=window.Image,src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+    window.Image=function(...args){const i=new NativeImage(...args);Object.defineProperty(i,'src',{get:()=>src.get.call(i),set:v=>src.set.call(i,v+'?qa-motion-source=1')});return i};
+  }
   if(slowVisible){const si=window.setInterval.bind(window);window.setInterval=(cb,ms,...args)=>si(cb,ms===100?600:ms,...args)}
   const s=window.__motionQA={documentToken:String(performance.timeOrigin)+':'+Math.random(),started:0,terminated:0,framePosts:0,heldInit:[],heldFrame:[],draws:[],violations:[],holdInit,holdFrame};
   window.addEventListener('unhandledrejection',event=>s.violations.push(String(event.reason)));
@@ -70,9 +78,9 @@ async function launch(engine){
           async function context(options={},task){
             const c=await browser.newContext({viewport:{width,height:options.height||844},locale,reducedMotion:options.reduced?'reduce':'no-preference',serviceWorkers:'block'});
             try{
-              await c.addInitScript(fixture,{origin,locale,holdInit:!!options.holdInit,holdFrame:!!options.holdFrame,slowVisible:!!options.slowVisible,disableWorker:!!options.disableWorker});
+              await c.addInitScript(fixture,{origin,locale,holdInit:!!options.holdInit,holdFrame:!!options.holdFrame,slowVisible:!!options.slowVisible,disableWorker:!!options.disableWorker,noObserver:!!options.noObserver,initiallyHidden:!!options.initiallyHidden,splitSource:!!options.splitSource});
               const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
-              await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(options.failWebp&&u.pathname===webp)return options.failWebp==='404'?r.fulfill({status:404,body:'missing'}):r.fulfill({status:200,contentType:'image/webp',body:options.failWebp==='corrupt'?'bad webp':fs.readFileSync(path.join(root,png))});if(options.failPng&&u.pathname===png)return r.fulfill({status:404,body:'missing'});return r.continue()});
+              await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(options.splitSource&&u.pathname===webp&&u.searchParams.has('qa-motion-source'))return r.continue();if(options.failWebp&&u.pathname===webp)return options.failWebp==='404'?r.fulfill({status:404,body:'missing'}):r.fulfill({status:200,contentType:'image/webp',body:options.failWebp==='corrupt'?'bad webp':fs.readFileSync(path.join(root,png))});if(options.failPng&&u.pathname===png)return r.fulfill({status:404,body:'missing'});return r.continue()});
               const wrap=p.locator('#overview [data-exercise-motion]'),canvas=wrap.locator('canvas'),pic=wrap.locator('picture img'),state=s=>wrap.locator('[data-motion-state="'+s+'"]');
               await task({c,p,wrap,canvas,pic,url,state,webp,png});
               assert.deepEqual(errors,[],'page exceptions');
@@ -239,6 +247,84 @@ async function launch(engine){
               await p.evaluate(()=>window.__motionQA.heldFrame.splice(0).forEach(f=>{try{f.release()}catch{}}));await delay(p,350);
               const b=await snapshot(p);assert.equal(b.framePosts,a.framePosts);assert.equal(b.draws,0);assert(!(await canvas.isVisible()));
               addRow({case:'preparation-deadline',engine:engine.name(),id,width,locale});
+            });
+          }
+
+          if(['all','visibility','accessibility'].includes(qaType)){
+            // Actual viewport geometry, not synthetic intersection ratios.
+            // Position a known sliver of the illustration at the viewport bottom.
+            const setVisible=async(p,fraction)=>p.evaluate(fraction=>{
+              const el=document.querySelector('[data-motion-figure]'),r=el.getBoundingClientRect();
+              window.scrollTo(0,window.scrollY+r.top-innerHeight+r.height*fraction);
+              const b=el.getBoundingClientRect();
+              return Math.max(0,Math.min(b.bottom,innerHeight)-Math.max(b.top,0))/b.height;
+            },fraction);
+            for(const noObserver of [false,true]){
+              await context({height:180,noObserver,holdInit:true},async({p,wrap,canvas,pic,url})=>{
+                await p.goto(url);await wrap.waitFor();await delay(p,300);
+                assert.equal((await snapshot(p)).started,0,'initial offscreen preparation');
+                const sliver=await setVisible(p,.15);
+                assert(sliver>.1&&sliver<.25,'fixture did not reach subthreshold intersection');
+                await delay(p,400);assert.equal((await snapshot(p)).started,0,'subthreshold viewport started preparation');
+                const enough=await setVisible(p,.35);
+                assert(enough>=.25&&enough<.5,'fixture did not reach sufficient intersection');
+                await p.waitForFunction(()=>window.__motionQA.heldInit.length===1);
+                assert(await pic.isVisible());assert(!(await canvas.isVisible()));
+                // A scroll-away during preparation is terminal on this mount,
+                // even if the person scrolls back during worker initialization.
+                await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+                await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='fallback');
+                await setVisible(p,.35);await delay(p,350);
+                const a=await snapshot(p);assert.equal(a.started,1);assert(a.terminated>=1);assert.equal(a.framePosts,0);assert(!(await canvas.isVisible()));
+                addRow({case:noObserver?'no-observer-threshold':'observer-threshold',engine:engine.name(),id,width,locale,sliver,enough,workerStarts:a.started});
+              });
+              await context({initiallyHidden:true,noObserver,holdInit:true},async({p,wrap,canvas,pic,url})=>{
+                await p.goto(url);await wrap.waitFor();await delay(p,400);
+                assert.equal((await snapshot(p)).started,0,'hidden document started preparation');
+                assert(await pic.isVisible());assert(!(await canvas.isVisible()));
+                await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))});
+                await p.waitForFunction(()=>window.__motionQA.heldInit.length===1);
+                const a=await snapshot(p);assert.equal(a.started,1);assert.equal(a.framePosts,0);
+                addRow({case:noObserver?'no-observer-initially-hidden':'observer-initially-hidden',engine:engine.name(),id,width,locale});
+              });
+            }
+            await context({holdInit:true,splitSource:true,failWebp:'404',failPng:true},async({p,wrap,canvas,url})=>{
+              await p.goto(url);await p.waitForFunction(()=>window.__motionQA.heldInit.length===1);
+              const steps=wrap.locator('a[href="#steps"]');await steps.waitFor();
+              await steps.focus();assert(await steps.evaluate(e=>e===document.activeElement));
+              const box=await wrap.boundingBox();
+              await p.evaluate(()=>{const s=window.__motionQA;s.holdInit=false;s.heldInit.splice(0).forEach(f=>f())});
+              await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='fallback');
+              const a=await snapshot(p);assert(a.framePosts>0,'fixture did not prepare successful animation source');
+              assert.equal(a.draws,0);assert(!(await canvas.isVisible()));assert(await steps.evaluate(e=>e===document.activeElement));
+              assert.deepEqual(await wrap.boundingBox(),box,'focused fallback changed layout');
+              await p.keyboard.press('Enter');await p.waitForURL('**#steps');
+              addRow({case:'successful-motion-preserves-focused-steps',engine:engine.name(),id,width,locale});
+            });
+          }
+
+          if(['all','visual-fallback'].includes(qaType)){
+            await context({holdInit:true},async({p,wrap,canvas,pic,url})=>{
+              await p.goto(url);await p.waitForFunction(()=>window.__motionQA.heldInit.length===1);
+              assert.equal(await wrap.getByRole('status').count(),0,'inactive status exposed to accessibility tree');
+              await pic.evaluate(i=>i.decode());const cue=wrap.locator('[data-heel-lift-cue]');await cue.waitFor();
+              const picture=wrap.locator('picture[data-frozen-art-picture]'),figure=wrap.locator('[data-motion-figure]');
+              const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+              const before=await picture.screenshot(),pictureBox=await picture.boundingBox(),slot=await figure.boundingBox(),cuePath=await cue.locator('path').getAttribute('d');
+              if(out)fs.writeFileSync(path.join(out,engine.name()+'-'+width+'-'+locale+'-'+id+'-picture-before.png'),before);
+              await p.evaluate(()=>{const s=window.__motionQA;s.holdInit=false;s.heldInit.splice(0).forEach(f=>f())});
+              await canvas.waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='held');
+              await p.emulateMedia({reducedMotion:'reduce'});await cue.waitFor();
+              assert.equal(await wrap.getByRole('status').count(),1,'duplicate or missing active fallback status');
+              const restored=await picture.screenshot(),after=await picture.boundingBox();
+              if(out)fs.writeFileSync(path.join(out,engine.name()+'-'+width+'-'+locale+'-'+id+'-picture-restore.png'),restored);
+              assert.equal(hash(restored),hash(before),'restored rendered picture bytes differ');
+              assert.equal(await cue.locator('path').getAttribute('d'),cuePath,'restored cue geometry differs');
+              assert.deepEqual(await figure.boundingBox(),slot,'fallback illustration slot changed');
+              assert.deepEqual(after,pictureBox,'restored picture moved within the stable slot');
+              // Record whitespace honestly: native portrait slot is taller than
+              // the unchanged approved landscape paired screenshot.
+              addRow({case:'visual-fallback',engine:engine.name(),id,width,locale,picture:[pictureBox.width,pictureBox.height],slot:[slot.width,slot.height],pictureSha256:hash(before)});
             });
           }
           if(['all','failure','keyboard'].includes(qaType))for(const failWebp of ['404','corrupt','wrong-size'])for(const failPng of failWebp==='wrong-size'?[false]:[false,true]){

@@ -10,12 +10,20 @@ type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | '
 // mechanism; never speed up the approved motion to fit the budget.
 const maxAutoMotionMs = 5000;
 const maxPreparationMs = 8000;
+const initialVisibilityRatio = 0.25;
 
-function isFigureOnscreen(figure: HTMLElement | null) {
-  if (!figure) return false;
+// Match IntersectionObserver's viewport-area threshold without assuming that
+// any single visible pixel means the viewer has reached the illustration.
+function figureVisibilityRatio(figure: HTMLElement | null) {
+  if (!figure) return 0;
   const rect = figure.getBoundingClientRect();
-  return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0
-    && rect.top < window.innerHeight && rect.left < window.innerWidth;
+  if (rect.width <= 0 || rect.height <= 0) return 0;
+  const root = document.documentElement;
+  const width = Math.min(window.innerWidth, root.clientWidth || window.innerWidth);
+  const height = Math.min(window.innerHeight, root.clientHeight || window.innerHeight);
+  const visibleWidth = Math.max(0, Math.min(rect.right, width) - Math.max(rect.left, 0));
+  const visibleHeight = Math.max(0, Math.min(rect.bottom, height) - Math.max(rect.top, 0));
+  return visibleWidth * visibleHeight / (rect.width * rect.height);
 }
 
 type Props = {
@@ -56,7 +64,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let initialCheck: number | undefined;
     let observer: IntersectionObserver | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
-    const canAnimate = () => !document.hidden && !preference.matches && isFigureOnscreen(figure);
+    const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0;
 
     function stopWork() {
       window.clearInterval(clock);
@@ -132,7 +140,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     }
 
     function startIfVisible() {
-      if (!valid() || started || !canStart || !canAnimate()) return;
+      if (!valid() || started || !canStart || !canAnimate() || figureVisibilityRatio(figure) < initialVisibilityRatio) return;
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
         || frameInterval <= 0 || frameCount * frameInterval > maxAutoMotionMs) { fail(); return; }
@@ -153,27 +161,28 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         const entry = entries.find(item => item.target === figure);
         if (!entry || !valid()) return;
         const visible = entry.isIntersecting && entry.intersectionRatio > 0;
-        canStart = visible && entry.intersectionRatio >= 0.25;
+        canStart = visible && entry.intersectionRatio >= initialVisibilityRatio;
         if (!visible && started) finish('fallback');
         else startIfVisible();
-      }, { threshold: [0, 0.25] });
+      }, { threshold: [0, initialVisibilityRatio] });
       observer.observe(figure);
     } else {
       // Native geometry fallback for older browsers. Scroll/resize events
       // drive this check; no invisible polling or repeated playback.
-      const check = () => { canStart = isFigureOnscreen(figure); startIfVisible(); };
+      const check = () => { canStart = figureVisibilityRatio(figure) >= initialVisibilityRatio; startIfVisible(); };
       initialCheck = window.requestAnimationFrame(check);
     }
 
     function onGeometry() {
       stopIfHidden();
       if (!observer && valid() && !started) {
-        canStart = isFigureOnscreen(figure);
+        canStart = figureVisibilityRatio(figure) >= initialVisibilityRatio;
         startIfVisible();
       }
     }
     function onVisibility() {
       if (document.hidden) stopIfHidden();
+      else if (!observer) onGeometry();
       else startIfVisible();
     }
     function onPageHide() {
@@ -216,8 +225,21 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         <div ref={originalRef} hidden={active} className="absolute inset-0">
           <div className="flex h-full w-full flex-col justify-center gap-2">
             {children}
-            {enabled && mode === 'reduced' && <p role="status" className="text-center text-xs text-slate-600">{t('movementArt.motion.reducedStatic')}</p>}
-            {enabled && mode === 'failed' && <p role="status" className="text-center text-sm text-slate-600">{t('movementArt.motion.unavailable')}</p>}
+            {/* Reserve the same localized status row before and after a
+                fallback. Changing a centered flex child at runtime moves
+                the picture onto a different subpixel rendering origin. */}
+            <div className="grid">
+              <p role={enabled && mode === 'reduced' ? 'status' : undefined}
+                aria-hidden={!(enabled && mode === 'reduced')}
+                className={`col-start-1 row-start-1 text-center text-xs text-slate-600${enabled && mode === 'reduced' ? '' : ' invisible'}`}>
+                {t('movementArt.motion.reducedStatic')}
+              </p>
+              <p role={enabled && mode === 'failed' ? 'status' : undefined}
+                aria-hidden={!(enabled && mode === 'failed')}
+                className={`col-start-1 row-start-1 text-center text-sm text-slate-600${enabled && mode === 'failed' ? '' : ' invisible'}`}>
+                {t('movementArt.motion.unavailable')}
+              </p>
+            </div>
           </div>
         </div>
         <div hidden={!active} className="absolute inset-0">

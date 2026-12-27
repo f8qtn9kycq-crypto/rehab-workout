@@ -1,3 +1,4 @@
+import { getManualRuntimeSnapshot } from './manualWorkoutRuntime';
 import { localDate } from './activityStorage';
 import { safeSetItem } from './localStorageService';
 import { BODY_AREAS, type BodyArea } from '../types/rehab';
@@ -47,6 +48,9 @@ export function validManualWorkout(value: unknown): value is ManualWorkout {
 }
 
 export function readManualWorkouts(): { workouts: ManualWorkout[]; error: boolean } {
+  const runtime = getManualRuntimeSnapshot();
+  if (runtime?.mode === 'authoritative') return { workouts: runtime.history, error: false };
+  if (runtime?.mode === 'unavailable' || runtime?.mode === 'loading') return { workouts: [], error: true };
   try {
     const raw = window.localStorage.getItem(MANUAL_WORKOUT_KEY);
     if (raw === null) return { workouts: [], error: false };
@@ -61,6 +65,8 @@ export function readManualWorkouts(): { workouts: ManualWorkout[]; error: boolea
 export type ManualWorkoutSaveResult = 'ok' | 'corrupt' | 'invalid' | 'write-failed';
 
 export function saveManualWorkout(workout: ManualWorkout): ManualWorkoutSaveResult {
+  // Legacy direct API is not used by the real app. Never write from a runtime-aware page.
+  if (getManualRuntimeSnapshot() !== undefined) return 'write-failed';
   const current = readManualWorkouts();
   if (current.error) return 'corrupt';
   if (!validManualWorkout(workout) || workout.exercises.some(exercise => exercise.exerciseId?.startsWith('custom-') && exercise.recordOnly !== true) || workout.date > localDate() || current.workouts.some(item => item.id === workout.id)) return 'invalid';

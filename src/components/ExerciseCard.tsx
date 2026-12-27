@@ -120,7 +120,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
           </span>
         ))}
       </div>
-      {!(exercise.catalogOnly && exercise.dosageStatus === 'unspecified') && <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+      {exercise.id !== 'neck-heat-relax' && !(exercise.catalogOnly && exercise.dosageStatus === 'unspecified') && <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
         <div className="rounded-md bg-slate-50 p-2">
           <strong className="block text-slate-900">{exercise.sets}</strong>{t('exercises.setsUnit')}
         </div>

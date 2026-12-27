@@ -38,7 +38,7 @@ export function mountGuideMotion(root){
  const allowed=()=>!disposed&&!halted&&motionEnabled&&!document.hidden&&!pref.matches&&(root instanceof HTMLDialogElement?root.open:!document.querySelector('dialog[open]'));
  function drain(){
   if(active||!allowed())return;
-  for(const c of pending){pending.delete(c);if(!c.visible||c.finished)continue;active=c;void c.prepare();break;}
+  for(const c of pending){pending.delete(c);if(!c.visible||c.finished||!c.sourceReady())continue;active=c;void c.prepare();break;}
  }
  function release(c){if(active===c)active=null;drain();}
  for(const stage of root.querySelectorAll('[data-guide-motion]')){
@@ -46,14 +46,22 @@ export function mountGuideMotion(root){
   const original=stage.querySelector('img'),picture=stage.querySelector('picture'),source=stage.querySelector('source');
   const canvas=stage.querySelector('canvas'),error=stage.querySelector('.guide-motion-error'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   let png=false,clock,limit,base=null,patches=[],started=false,frame=0,generation=0;
-  const c={stage,visible:false,finished:false,retry:false,prepare,stop,resume};
+  const c={stage,visible:false,finished:false,retry:false,prepare,stop,resume,sourceReady};
   const state=value=>{stage.dataset.guideMotionState=value;};
+  // A visible lazy picture may not have selected or loaded its responsive
+  // source yet. Wait for bitmap readiness before occupying the render slot.
+  function sourceReady(){return !png&&original.complete&&original.naturalWidth>0&&!!source&&original.currentSrc===new URL(source.getAttribute('srcset'),document.baseURI).href;}
+  function imageLoad(){
+   if(!sourceReady()||!c.visible||disposed)return;
+   if(c.retry)c.resume();else if(!c.finished){pending.add(c);drain();}
+  }
   function imageError(){
-   if(!png){png=true;source?.remove();original.src=original.getAttribute('src');}
+   if(!png){png=true;source?.remove();original.src=original.getAttribute('src');stop('fallback');}
    else if(original.complete&&!original.naturalWidth){picture.classList.add('guide-motion-source-hidden');error.hidden=false;}
   }
+  original.addEventListener('load',imageLoad);
   original.addEventListener('error',imageError);
-  if(original.complete&&!original.naturalWidth)imageError();
+  if(original.currentSrc&&original.complete&&!original.naturalWidth)imageError();
   function clear(){clearInterval(clock);clearTimeout(limit);patches=[];base=null;pending.delete(c);}
   function staticArt(value){
    canvas.hidden=true;
@@ -69,7 +77,7 @@ export function mountGuideMotion(root){
   }
   function display(index){ctx.putImageData(base,0,0);const [x,y]=spec.roi;ctx.putImageData(patches[index],x,y);stage.dataset.guideMotionPhase=String(index);}
   async function prepare(){
-   if(started||c.finished||!ctx||!allowed()||!c.visible)return stop();
+   if(started||c.finished||!ctx||!allowed()||!c.visible||!sourceReady())return stop();
    const run=++generation,valid=()=>run===generation&&!c.finished&&!disposed;
    started=true;canvas.width=W;canvas.height=H;state('loading');stage.setAttribute('aria-busy','true');
    limit=setTimeout(()=>{if(valid())stop('failed');},4000);
@@ -100,9 +108,9 @@ export function mountGuideMotion(root){
       }
      }catch{stop('failed');}
     },interval);
-   }catch{if(!valid())return;if(!original.naturalWidth&&!png)imageError();stop('failed');}
+   }catch{if(!valid())return;stop('failed');}
   }
-  c.cleanup=()=>original.removeEventListener('error',imageError);
+  c.cleanup=()=>{original.removeEventListener('load',imageLoad);original.removeEventListener('error',imageError);};
   controllers.push(c);if(pref.matches)stop('reduced',true);else if(!motionEnabled)stop('paused',true);else if(!ctx||typeof IntersectionObserver!=='function')stop();
  }
  if(!controllers.length)return ()=>{};

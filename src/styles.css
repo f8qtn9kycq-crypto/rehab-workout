@@ -242,12 +242,6 @@ button,
   box-shadow: 0 0 0 2px #fff;
 }
 
-.modal-video-close { background-color: transparent; }
-
-@media (hover: hover) and (pointer: fine) {
-  .modal-video-close:hover { background-image: radial-gradient(circle closest-side, #f1f5f9 97%, transparent 100%); }
-}
-
 /* The first and last bottom-navigation items are close to the viewport edge. */
 .mobile-bottom-nav .focus-ring:focus-visible {
   outline-width: 2px;
@@ -281,4 +275,34 @@ button:disabled,
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+
+/* Standalone ankle guide: an inset dock, independent of the app's bottom navigation. */
+.ankle-guide-main {
+  padding-bottom: calc(max(92px, 5.75rem) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  .ankle-guide-tabs :is(a, button, input, select, textarea, summary) {
+    scroll-margin-bottom: calc(max(92px, 5.75rem) + env(safe-area-inset-bottom, 0px));
+  }
+  .ankle-guide-nav {
+    position: fixed;
+    inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    width: auto;
+    max-width: 30rem;
+    margin-inline: auto;
+    box-shadow: 0 12px 36px rgb(30 41 59 / 23%);
+  }
+  .ankle-guide-tabs[data-editing="true"] .ankle-guide-nav {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .ankle-guide-main { padding-bottom: 40px; }
+  .ankle-guide-nav { width: min(100%, 30rem); }
 }

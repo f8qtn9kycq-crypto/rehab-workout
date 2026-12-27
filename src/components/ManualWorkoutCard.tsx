@@ -1,3 +1,4 @@
+import { useManualRuntime } from '../services/useManualRuntime';
 import RecordsPurposeEvidence from './RecordsPurposeEvidence';
 import { isLegacyRevisedCatalogRecord, type RecordsDiscoveryEntry } from '../utils/recordsDiscovery';
 export { isLegacyRevisedCatalogRecord } from '../utils/recordsDiscovery';
@@ -18,6 +19,7 @@ export function isLegacyShoulderPressRecord(exercise: ManualExercise): boolean {
 
 
 export default function ManualWorkoutCard({ workout, discoveryEntries, matchingIndices = [], matchingCycling = false }: { workout: ManualWorkout; discoveryEntries?: RecordsDiscoveryEntry[]; matchingIndices?: number[]; matchingCycling?: boolean }) {
+  useManualRuntime();
   const { t, language } = useI18n();
   const inProgress = readManualDrafts().drafts.some(d => d.id === workout.id);
   return <article className="card space-y-2 p-4">

@@ -42,6 +42,9 @@ function geometry(p){
 const direction=selection===-1?-1:1;
 function renderPose(p){
  if(!clean)return;p=((p%1)+1)%1;
+ // Every phase starts from a transparent canvas: the fractional source edge
+ // must not accumulate alpha or extend the dirty cache across the whole image.
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,can.width,can.height);
  ctx.setTransform(S,0,0,S,-OX*S,-OY*S);ctx.drawImage(clean,0,0);
  const {dx,dy,inverse}=geometry(p);
  // A separate, subtle circular cue alongside the moving foot. Its arrow reverses with direction.

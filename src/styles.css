@@ -306,3 +306,9 @@ button:disabled,
   .ankle-guide-main { padding-bottom: 40px; }
   .ankle-guide-nav { width: min(100%, 30rem); }
 }
+
+/* Reserve the single global motion control alongside the language switch. */
+@media (max-width: 768px) {
+  .exercise-motion-control-present [data-exercise-library-title] { padding-right: 148px; }
+  .exercise-motion-control-present [data-exercise-detail-back] { max-width: calc(100% - 148px); }
+}

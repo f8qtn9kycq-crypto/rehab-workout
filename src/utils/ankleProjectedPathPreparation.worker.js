@@ -14,7 +14,10 @@ self.onmessage=({data})=>{
     const rr=raw[o],gg=raw[o+1],bb=raw[o+2];
     const isArrow=x>645&&y<591&&y>493&&rr>40&&gg>80&&bb>65&&gg>rr+17&&bb>rr+17;
     if(isArrow)a=0;
-    if(mask[o+3]||(x>=640&&x<=730&&y>=490&&y<=591)){const bgidx=(y*W+755)*4;for(let k=0;k<3;k++)bg[o+k]=raw[bgidx+k];}
+    // Preserve the exact fixed trouser pixels below the renderer
+    // cuff-weight threshold; cleaning that seam created a pale line.
+    const movingCuff=x-569+.32*(y-619)>-18;
+    if((mask[o+3]&&movingCuff)||(x>=640&&x<=730&&y>=490&&y<=591)){const bgidx=(y*W+755)*4;for(let k=0;k<3;k++)bg[o+k]=raw[bgidx+k];}
    }else if(mask[o+3]){
     a=Math.round(a*smooth(-15,-8,x-565+.32*(y-620)));
     const bgidx=(y*W+758)*4;for(let k=0;k<3;k++)bg[o+k]=(raw[o+k]*(255-a)+raw[bgidx+k]*a)/255;

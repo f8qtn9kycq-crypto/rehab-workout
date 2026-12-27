@@ -1,16 +1,16 @@
 import type { PreparedMotionRenderer } from './exerciseMotionRenderer';
 import { createAnkleAlphabetPathRenderer } from './ankleAlphabetPathRenderer';
 
-const FRAME_COUNT = 48;
+const FRAME_COUNT = 71;
 const MAX_CACHE_BYTES = 12 * 1024 * 1024;
 type Patch = { left: number; top: number; pixels: ImageData | null };
 
-// Original L phases 0–47 only: 4.7 seconds at the original 100ms interval.
-// Full original return-to-start (phase 70) is NOT part of this sample.
+// Original A–Z phases 0–70: 7 seconds at the original 100ms interval.
+// Selected letter completes its ink and returns to the original toe anchor.
 // Capture the original native raster one phase at a time before displaying
 // anything. Retain only exact dirty rectangles against phase zero. This
 // avoids repeating the expensive inverse geometry calculation during motion.
-export async function createAnkleAlphabetSamplePreparedRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, signal?: AbortSignal): Promise<PreparedMotionRenderer> {
+export async function createAnkleAlphabetPreparedRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement, selection: string, signal?: AbortSignal): Promise<PreparedMotionRenderer> {
   const check = () => { if (signal?.aborted) throw new DOMException('Animation load cancelled', 'AbortError'); };
   check();
   const target = canvas.getContext('2d');
@@ -24,7 +24,7 @@ export async function createAnkleAlphabetSamplePreparedRenderer(canvas: HTMLCanv
   const dispose = () => { if (closed) return; closed = true; base = null; frames.clear(); signal?.removeEventListener('abort', dispose); work.width = 0; work.height = 0; };
   signal?.addEventListener('abort', dispose, { once: true });
   try {
-    const drawNative = await createAnkleAlphabetPathRenderer(work, image, 'L', signal);
+    const drawNative = await createAnkleAlphabetPathRenderer(work, image, selection, signal);
     check();
     const w = canvas.width, h = canvas.height;
     for (let frame = 0; frame < FRAME_COUNT; frame++) {

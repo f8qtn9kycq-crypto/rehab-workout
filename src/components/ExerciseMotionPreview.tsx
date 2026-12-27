@@ -2,14 +2,17 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ExerciseMotion } from '../data/exerciseMotion';
 import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval, type PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { useI18n } from '../services/i18n';
+import { useMotionPlaybackEnabled } from './MotionPlaybackControl';
+import { createCatalogueMotionScheduler, type CatalogueSlot } from '../utils/catalogueMotionScheduler';
 
-type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | 'failed';
+type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | 'paused' | 'failed';
 
 // A single short visual example, not a training timer. Motion that cannot fit
 // into this window must retain its static art until it has an accessible stop
 // mechanism; never speed up the approved motion to fit the budget.
 const maxAutoMotionMs = 5000;
 const maxPreparationMs = 8000;
+const maxExtendedOnceMs = 8000;
 const initialVisibilityRatio = 0.25;
 
 // Match IntersectionObserver's viewport-area threshold without assuming that
@@ -26,31 +29,9 @@ function figureVisibilityRatio(figure: HTMLElement | null) {
   return visibleWidth * visibleHeight / (rect.width * rect.height);
 }
 
-// Catalogue cards share one finite preparation/playback slot; visibility is
-// checked again on grant. Held frames do not own a slot.
-type CatalogueRequest = { start: () => void };
-const catalogueQueue = new Set<CatalogueRequest>();
-let catalogueActive: CatalogueRequest | undefined;
-function grantNextCatalogueMotion() {
-  if (catalogueActive) return;
-  const next = catalogueQueue.values().next().value as CatalogueRequest | undefined;
-  if (!next) return;
-  catalogueQueue.delete(next);
-  catalogueActive = next;
-  next.start();
-}
-function queueCatalogueMotion(start: () => void) {
-  const request = { start };
-  catalogueQueue.add(request);
-  queueMicrotask(grantNextCatalogueMotion);
-  return () => {
-    catalogueQueue.delete(request);
-    if (catalogueActive === request) {
-      catalogueActive = undefined;
-      queueMicrotask(grantNextCatalogueMotion);
-    }
-  };
-}
+// Expensive preparation is serialized; at most three visible cache slots.
+// A waiting card receives a slot when a looping card completes a natural cycle.
+const queueCatalogueMotion = createCatalogueMotionScheduler();
 
 type Props = {
   motion: ExerciseMotion;
@@ -66,36 +47,48 @@ type Props = {
 export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', onDirectionAvailableChange }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
+  const motionEnabled = useMotionPlaybackEnabled();
+  const looping = motion.playback === 'cycle';
+  const once = motion.playback === 'once';
+  const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
   const descriptionId = useId();
+  const extendedOnce = once && 'extendedOnce' in motion && motion.extendedOnce === true;
+  const catalogCaptionKey = 'catalogCaptionKey' in motion ? motion.catalogCaptionKey : undefined;
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
   useEffect(() => {
-    onDirectionAvailableChange?.(enabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed');
-  }, [enabled, mode, onDirectionAvailableChange]);
-  const active = enabled && (mode === 'playing' || mode === 'held');
+    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed' && mode !== 'paused');
+  }, [enabled, motionEnabled, mode, onDirectionAvailableChange]);
+  const [visibilityEpoch, setVisibilityEpoch] = useState(0);
+  const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
-  const once = 'playback' in motion && motion.playback === 'once';
   const transitionCount = once ? frameCount - 1 : frameCount;
-  const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
-  const catalogCaptionKey = 'catalogCaptionKey' in motion ? motion.catalogCaptionKey : undefined;
-  const pairedDetail = !catalog && 'pairedPreview' in motion && motion.pairedPreview === true;
 
   useEffect(() => {
-    setMode('idle');
+    setMode(motionEnabled ? 'idle' : 'paused');
     const figure = figureRef.current;
     const canvas = canvasRef.current;
-    if (!enabled || !figure || !canvas) return;
+    if (!enabled || !motionEnabled || !figure || !canvas) return;
 
+    // A longer authored letter path is allowed only when the page owns a
+    // visible, enabled stop switch. Other motions retain the five-second cap.
+    const hasStopControl = () => {
+      const control = document.querySelector<HTMLButtonElement>('button[data-motion-page-control][role="switch"]');
+      return !!control && !control.disabled && control.getAttribute('aria-checked') === 'true' && control.getClientRects().length > 0;
+    };
+    const motionLimitMs = extendedOnce ? maxExtendedOnceMs : maxAutoMotionMs;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const controller = new AbortController();
     let disposed = false;
     let started = false;
     let finished = false;
     let held = false;
-    let releaseSlot: (() => void) | undefined;
+    let releaseSlot: CatalogueSlot | undefined;
+    let restartOnVisibility = false;
+    let restartIssued = false;
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
@@ -103,15 +96,15 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let initialCheck: number | undefined;
     let observer: IntersectionObserver | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
-    const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0;
+    const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
 
     function cancelSlot() {
-      releaseSlot?.();
+      releaseSlot?.release();
       releaseSlot = undefined;
     }
 
     function releaseCanvas() {
-      if (catalog) { canvas!.width = 1; canvas!.height = 1; }
+      canvas!.width = 1; canvas!.height = 1;
     }
 
     function stopWork() {
@@ -126,9 +119,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       controller.abort();
     }
 
-    function finish(next: Mode) {
+    function finish(next: Mode, retryVisible = false) {
       if (disposed) return;
       finished = true;
+      restartOnVisibility = looping && retryVisible;
       held = next === 'held';
       stopWork();
       if (!held) releaseCanvas();
@@ -139,7 +133,14 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function stopIfHidden() {
       if (catalog && !started && !canAnimate()) cancelSlot();
       if ((started && valid() || catalog && held) && !canAnimate()) {
-        finish(preference.matches ? 'reduced' : 'fallback');
+        finish(preference.matches ? 'reduced' : 'fallback', !preference.matches);
+      }
+    }
+
+    function restartIfVisible() {
+      if (restartOnVisibility && !restartIssued && canAnimate() && figureVisibilityRatio(figure) >= initialVisibilityRatio) {
+        restartIssued = true;
+        setVisibilityEpoch(epoch => epoch + 1);
       }
     }
 
@@ -153,11 +154,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         // One request is in flight at a time, and cancellation stops the rest.
         for (let next = 1; next < frameCount; next++) {
           if (!valid()) return;
-          if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
+          if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
           if (!renderer.has(next)) await renderer.prepare(next);
         }
         if (!valid()) return;
-        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
+        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
         // An original-image fallback can contain a focusable written-steps link.
         // Never remove the focused control automatically.
         if (originalRef.current?.contains(document.activeElement)) { finish('fallback'); return; }
@@ -169,25 +170,30 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       window.clearTimeout(limit);
       renderer.draw(0);
       setMode('playing');
+      releaseSlot?.prepared();
       const visibleSince = performance.now();
       let drawn = 0;
       // Even when worker preparation is slow, do not leave automatic motion
       // running indefinitely. Fall back to the original if the cycle stalls.
-      limit = window.setTimeout(fail, maxAutoMotionMs);
+      if (!looping) limit = window.setTimeout(fail, motionLimitMs);
       clock = window.setInterval(() => {
         if (!valid()) return;
-        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
-        if (performance.now() - visibleSince >= maxAutoMotionMs) { fail(); return; }
+        if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
+        if (!looping && performance.now() - visibleSince >= motionLimitMs) { fail(); return; }
         try {
           const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
           renderer.draw(next);
           drawn++;
           if (drawn === transitionCount) {
-            // Hold the authored terminal phase for one-way illustrations;
-            // cyclic motions return to phase zero (existing behavior). Abort releases workers and cached patches; it
-            // does not clear the already displayed canvas.
-            finish('held');
+            if (!looping) { finish('held'); return; }
+            drawn = 0; // one exact return, then next phase; no clock catch-up
+            if (catalog && releaseSlot?.waiting()) {
+              // The next visible card has waited for a bounded cache slot. A
+              // completed cycle yields the slot and re-enters at the queue tail.
+              finish('fallback', true);
+              restartIfVisible();
+            }
           }
         } catch { fail(); }
       }, frameInterval);
@@ -207,8 +213,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function startWork() {
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
-        || frameInterval <= 0 || transitionCount * frameInterval > maxAutoMotionMs) { fail(); return; }
-      if (catalog) { canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1]; }
+        || frameInterval <= 0 || transitionCount * frameInterval > motionLimitMs) { fail(); return; }
+      canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
       image = new Image();
@@ -224,10 +230,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     else if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(entries => {
         const entry = entries.find(item => item.target === figure);
-        if (!entry || (!valid() && !(catalog && held))) return;
+        if (!entry) return;
         const visible = entry.isIntersecting && entry.intersectionRatio > 0;
         canStart = visible && entry.intersectionRatio >= initialVisibilityRatio;
-        if (!visible && (started || held)) finish('fallback');
+        if (!visible && (started && valid() || catalog && held)) finish('fallback', true);
+        else if (finished) restartIfVisible();
         else startIfVisible();
       }, { threshold: [0, initialVisibilityRatio] });
       observer.observe(figure);
@@ -240,6 +247,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
 
     function onGeometry() {
       stopIfHidden();
+      if (finished) restartIfVisible();
       if (!observer && valid() && !started) {
         canStart = figureVisibilityRatio(figure) >= initialVisibilityRatio;
         startIfVisible();
@@ -247,12 +255,13 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     }
     function onVisibility() {
       if (document.hidden) stopIfHidden();
+      else if (finished) restartIfVisible();
       else if (!observer) onGeometry();
       else startIfVisible();
     }
     function onPageHide() {
       // Do not reanimate BFCache restores or create a new worker after leaving.
-      if (valid() || catalog && held) finish('fallback');
+      if (valid() || catalog && held || restartOnVisibility) finish('fallback');
     }
     function onPreference(event: MediaQueryListEvent) {
       // Reduced motion always restores original art, including a finished
@@ -279,22 +288,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motion, frameCount, frameInterval, catalog, once, transitionCount]);
-
-  const staticStatus = (
-    <div className="grid">
-      <p role={enabled && mode === 'reduced' ? 'status' : undefined}
-        aria-hidden={!(enabled && mode === 'reduced')}
-        className={`col-start-1 row-start-1 text-center text-xs text-slate-600${enabled && mode === 'reduced' ? '' : ' invisible'}`}>
-        {t('movementArt.motion.reducedStatic')}
-      </p>
-      <p role={enabled && mode === 'failed' ? 'status' : undefined}
-        aria-hidden={!(enabled && mode === 'failed')}
-        className={`col-start-1 row-start-1 text-center text-sm text-slate-600${enabled && mode === 'failed' ? '' : ' invisible'}`}>
-        {t('movementArt.motion.unavailable')}
-      </p>
-    </div>
-  );
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, extendedOnce]);
 
   return (
     <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>
@@ -302,7 +296,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           captions. Its illustration alone is replaced by a contained portrait
           canvas inside the existing 40:23 slot. Detail retains its own slot. */}
       <div ref={figureRef} data-motion-figure className="relative mx-auto w-full" style={{
-        aspectRatio: catalog ? undefined : pairedDetail ? '40 / 23' : motion.canvasSize.join(' / '), maxHeight: catalog ? undefined : '22rem',
+        aspectRatio: catalog ? undefined : motion.canvasSize.join(' / '), maxHeight: catalog ? undefined : '22rem',
       }}>
         <div ref={originalRef} hidden={!catalog && active} aria-hidden={catalog && active ? true : undefined} className={catalog ? (active ? 'invisible' : undefined) : 'absolute inset-0'}>
           <div className={catalog ? undefined : 'flex h-full w-full flex-col justify-center gap-2'}>
@@ -310,7 +304,18 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
             {/* Reserve the same localized status row before and after a
                 fallback. Changing a centered flex child at runtime moves
                 the picture onto a different subpixel rendering origin. */}
-            {!catalog && !pairedDetail && staticStatus}
+            {!catalog && <div className="grid">
+              <p role={enabled && mode === 'reduced' ? 'status' : undefined}
+                aria-hidden={!(enabled && mode === 'reduced')}
+                className={`col-start-1 row-start-1 text-center text-xs text-slate-600${enabled && mode === 'reduced' ? '' : ' invisible'}`}>
+                {t('movementArt.motion.reducedStatic')}
+              </p>
+              <p role={enabled && mode === 'failed' ? 'status' : undefined}
+                aria-hidden={!(enabled && mode === 'failed')}
+                className={`col-start-1 row-start-1 text-center text-sm text-slate-600${enabled && mode === 'failed' ? '' : ' invisible'}`}>
+                {t('movementArt.motion.unavailable')}
+              </p>
+            </div>}
           </div>
         </div>
         <div hidden={!active} className={catalog ? 'absolute left-0 right-0 top-0 aspect-[40/23]' : 'absolute inset-0'}>
@@ -327,9 +332,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           </div>
         </div>
       </div>
-      {catalog && catalogCaptionKey && <p aria-hidden={!active || undefined} className={`text-center text-xs text-slate-600${active ? '' : ' invisible'}`}>{t(catalogCaptionKey)}</p>}
-      {/* Wide pairs use the original 40:23 art slot and reserve status below it. */}
-      {pairedDetail && staticStatus}
+      {catalog && catalogCaptionKey && <p aria-hidden={!active} className={`text-center text-xs text-slate-600${active ? '' : ' invisible'}`}>{t(catalogCaptionKey)}</p>}
       <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(descriptionKey ?? (catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note'))}</p>
     </div>
   );

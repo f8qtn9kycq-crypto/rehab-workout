@@ -28,8 +28,8 @@ import { getMovementArt } from '../src/data/movementArtRegistry';
 import ExerciseCard from '../src/components/ExerciseCard';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
-export const catalogOnly = id => Boolean(exercises.find(exercise=>exercise.id===id)?.catalogOnly);
 export { getExerciseMotion, getMovementArt, WallStretchDeltaCache, WALL_STRETCH_RETAINED_BYTE_CAP };
+export { createCatalogueMotionScheduler, MAX_CATALOGUE_ACTIVE } from '../src/utils/catalogueMotionScheduler';
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
 export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
@@ -37,6 +37,29 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const file = join(temporary,'entry.mjs');
   writeFileSync(file,(Array.isArray(result)?result[0].output:result.output).find(v=>v.type==='chunk').code);
   const app = await import(pathToFileURL(file));
+  // Larger future registries must not retain unbounded simultaneous caches.
+  assert.equal(app.MAX_CATALOGUE_ACTIVE,3);
+  assert.throws(()=>app.createCatalogueMotionScheduler(4),/Invalid motion cache capacity/);
+  const queue=app.createCatalogueMotionScheduler(),starts=[],slots=new Map(),tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const submit=id=>slots.set(id,queue(()=>starts.push(id)));
+  for(const id of [0,1,2,3,4,5])submit(id);
+  slots.get(5).release(); // queued offscreen/cancelled never obtains a slot
+  await tick();assert.deepEqual(starts,[0]);
+  assert.equal(slots.get(0).waiting(),false,'preparation queue is not contention while cache capacity remains');
+  slots.get(0).prepared();
+  await tick();assert.deepEqual(starts,[0,1]);
+  assert.equal(slots.get(0).waiting(),false,'slow preparation must not evict a playing cache when active < maxActive');
+  slots.get(1).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);
+  assert.equal(slots.get(0).waiting(),true,'a full cache with queued work must yield at a natural cycle boundary');
+  slots.get(2).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);assert(slots.get(0).waiting());
+  slots.get(0).release();submit(0);await tick();assert.deepEqual(starts,[0,1,2,3]);
+  slots.get(3).prepared();slots.get(1).release();submit(1);await tick();assert.deepEqual(starts,[0,1,2,3,4]);
+  slots.get(4).prepared();slots.get(2).release();await tick();assert.deepEqual(starts,[0,1,2,3,4,0]);
+  slots.get(0).prepared();slots.get(3).release();await tick();assert.deepEqual(starts,[0,1,2,3,4,0,1]);
+  for(const slot of slots.values())slot.release();
+  await tick();assert.deepEqual(starts,[0,1,2,3,4,0,1]);
   // Lossless adjacent RGB runs retain both base/scratch and exact metadata bytes.
   assert.equal(app.WALL_STRETCH_RETAINED_BYTE_CAP,12*1024*1024);
   const cache=new app.WallStretchDeltaCache(16,8), sample=[];
@@ -56,15 +79,20 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const onceMotions = new Map([['ankle-circles',33],['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['catalog-seated-row',35],['ankle-alphabet',48],['catalog-leg-extension',21]]);
-  const targets = new Set([target, standing, knee, ...onceMotions.keys()]);
-  for(const [id,frameCount] of onceMotions){
+  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71]]);
+  const targets = new Set([target, standing, knee, 'ankle-circles', ...onceMotions.keys()]);
+  for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
+  for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
-    assert(motion && motion.playback==='once');
+    assert(motion && motion.playback===(id==='ankle-circles'?'cycle':'once'));
     assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
-  assert.equal(app.getExerciseMotion('ankle-alphabet').descriptionKey,'movementArt.motion.alphabetSampleNote','only the bounded L sample may auto-play');
+  assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
+  assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');
+  for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');
+  assert.match(previewSource,/const maxExtendedOnceMs = 8000/);
+  assert.match(previewSource,/!extendedOnce \|\| hasStopControl\(\)/);
   assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);
@@ -119,7 +147,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       if(targets.has(id)){
         assert(card.includes('data-motion-surface="catalog"'));
         assert(card.includes('data-frozen-art-picture="catalog"'));
-        assert(card.includes(app.getMovementArt(id).src),'canonical catalogue PNG missing: '+id);
+        assert(card.includes(app.getMovementArt(id).src));
         assert(card.includes('data-motion-state="idle"'));
         assert.match(card,/<canvas[^>]*width="1" height="1"/,'offscreen catalogue canvas not bounded');
         assert(!card.includes(language==='en'?'Play animation':'播放動畫'));
@@ -127,13 +155,17 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       assert.equal(detail.includes('data-exercise-motion'),targets.has(id),'motion control inventory: '+id);
       assert.equal(detail.includes('<canvas'), targets.has(id), 'only supported details contain the hidden canvas: '+id);
       if(targets.has(id)){
+        if(id==='ankle-alphabet'){
+          assert.equal((detail.match(/<option /g)||[]).filter(Boolean).length >=26,true);
+          assert(detail.includes('data-ankle-alphabet-path'));
+          assert(!card.includes('data-ankle-alphabet-path'),'letter selection only in detail');
+        }
         assert(!detail.includes(language==='en'?'Play animation':'播放動畫'),'manual activation must not be needed');
         assert(detail.includes('data-motion-state="idle"'));
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
-        assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing: '+id);
-        for(const anchor of ['steps','safety','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+id+' '+anchor);
-        assert.equal(detail.includes('id="start"'),!app.catalogOnly(id),'guided start must follow existing catalogue-only contract: '+id);
+        assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
+        for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
       }
     }
   }

@@ -1,7 +1,5 @@
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
-import { ankleCircleMotion, ankleAlphabetSampleMotion } from './ankleProjectedPathMotion';
-import { cableRowMotion } from './cableRowMotion';
-import { legExtensionMotion } from './legExtensionMotion';
+import { ankleCircleMotion, ankleAlphabetMotion } from './ankleProjectedPathMotion';
 import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
@@ -14,6 +12,8 @@ type MotionSource = {
   sourceSha256: string;
   sourceSize: readonly [number, number];
   canvasSize: readonly [number, number];
+  // Only explicitly approved cyclic sources loop; future entry/hold stays finite.
+  playback?: 'cycle' | 'once';
 };
 
 // The standard local warp serves simple and masked illustrations. A separate
@@ -34,11 +34,8 @@ export type StandardMotion = MotionSource & {
 };
 
 export type CustomMotion = MotionSource & {
-  // One-way movement holds its terminal phase; it never wraps to phase zero.
-  playback?: 'once';
-  // Wide paired art reserves the status row below the detail figure.
-  pairedPreview?: true;
   descriptionKey?: string;
+  extendedOnce?: true;
   catalogCaptionKey?: string;
   frameCount: number;
   frameInterval: number;
@@ -50,6 +47,7 @@ export type ExerciseMotion = StandardMotion | CustomMotion;
 
 const kneeCalf: CustomMotion = {
   ...kneeCalfMotion,
+  playback: 'cycle',
   createRenderer: createKneeCalfMotionRenderer,
 };
 
@@ -58,9 +56,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
     : id === 'ankle-calf-raise' ? standingCalf
       : id === 'knee-calf-raise' ? kneeCalf
         : id === 'ankle-circles' ? ankleCircleMotion
+          : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
-            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
-              : id === 'ankle-alphabet' ? ankleAlphabetSampleMotion
-              : id === 'catalog-seated-row' ? cableRowMotion
-                : id === 'catalog-leg-extension' ? legExtensionMotion : undefined;
+            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion : undefined;
 }

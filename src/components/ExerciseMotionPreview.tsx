@@ -73,6 +73,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   const active = enabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
+  const once = 'playback' in motion && motion.playback === 'once';
+  const transitionCount = once ? frameCount - 1 : frameCount;
+  const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
 
   useEffect(() => {
     setMode('idle');
@@ -170,13 +173,13 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback'); return; }
         if (performance.now() - visibleSince >= maxAutoMotionMs) { fail(); return; }
         try {
-          const next = (drawn + 1) % frameCount;
+          const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
           renderer.draw(next);
           drawn++;
-          if (drawn === frameCount) {
-            // One complete return to the starting pose, then hold the last
-            // rendered frame. Abort releases workers and cached patches; it
+          if (drawn === transitionCount) {
+            // Hold the authored terminal phase for one-way illustrations;
+            // cyclic motions return to phase zero (existing behavior). Abort releases workers and cached patches; it
             // does not clear the already displayed canvas.
             finish('held');
           }
@@ -198,7 +201,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function startWork() {
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
-        || frameInterval <= 0 || frameCount * frameInterval > maxAutoMotionMs) { fail(); return; }
+        || frameInterval <= 0 || transitionCount * frameInterval > maxAutoMotionMs) { fail(); return; }
       if (catalog) { canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1]; }
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
@@ -270,7 +273,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motion, frameCount, frameInterval, catalog]);
+  }, [enabled, motion, frameCount, frameInterval, catalog, once, transitionCount]);
 
   return (
     <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>
@@ -314,7 +317,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           </div>
         </div>
       </div>
-      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note')}</p>
+      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(descriptionKey ?? (catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note'))}</p>
     </div>
   );
 }

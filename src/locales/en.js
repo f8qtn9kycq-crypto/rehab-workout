@@ -493,6 +493,11 @@ export default {
       reducedStatic: 'Original illustration shown to respect reduced-motion preference.',
       catalogNote: 'Visual demonstration only; open exercise details for written instructions and your own range and pace.',
       note: 'Visual demonstration only; follow the written instructions for your own range and pace.',
+      wallStretchNote: 'Small entry into the illustrated stretch, then remains still. Not a fixed range, speed, or stretch duration; follow the written steps.',
+      circleDirection: 'Projected direction',
+      circleDirectionOne: 'Direction 1',
+      circleDirectionTwo: 'Direction 2',
+      circlePathNote: 'Illustrative 2D projected path, not a 3D joint angle, full range or training pace. Follow the written steps.',
       unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
     },
     benchAngle: {

@@ -6,6 +6,7 @@ const root=process.env.QA_DIST||path.join(__dirname,'../dist'),out=process.env.Q
 const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.html':'text/html'};
 const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://localhost').pathname;try{r.setHeader('Content-Type',mime[path.extname(p)]||'text/html');r.end(fs.readFileSync(path.join(root,path.extname(p)?p:'index.html')))}catch{r.writeHead(404);r.end()}});
 const ids=['ankle-seated-soleus-raise','ankle-calf-raise','knee-calf-raise'];
+const catalogueIds=[...ids,'ankle-circles','ankle-gastrocnemius-stretch','ankle-soleus-stretch','catalog-seated-row'];
 const targets={
   'ankle-seated-soleus-raise':{frames:34,hash:'9b3d7811c6002157ebd0cdcc7c460c6c0baacd1643bed5d3c2196483835da7f2'},
   'ankle-calf-raise':{frames:34,hash:'69d61dc68e43d315e5828a9714b383256ae64698fde7185890dee4d54ec43bf9'},
@@ -344,10 +345,10 @@ async function launch(engine){
               await p.goto(origin+'/exercises?mode=all&bodyArea=all');
               await p.waitForSelector('a[href^="/exercise/'+id+'"]');
               const wraps=p.locator('[data-exercise-motion][data-motion-surface=catalog]');
-              assert.equal(await wraps.count(),ids.length);
-              assert.equal(await p.locator('[data-exercise-motion]').count(),ids.length);
-              assert.equal(await p.locator('canvas[role=img]').count(),ids.length);
-              for(const target of ids){
+              assert.equal(await wraps.count(),catalogueIds.length);
+              assert.equal(await p.locator('[data-exercise-motion]').count(),catalogueIds.length);
+              assert.equal(await p.locator('canvas[role=img]').count(),catalogueIds.length);
+              for(const target of catalogueIds){
                 const card=p.locator('article').filter({has:p.locator('a[href^="/exercise/'+target+'?"]')});
                 const motion=card.locator('[data-exercise-motion][data-motion-surface=catalog]');
                 assert.equal(await motion.count(),1);

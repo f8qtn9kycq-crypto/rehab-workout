@@ -11,7 +11,7 @@ assert.match(previewSource,/if \(event\.matches\)/);
 assert.match(previewSource,/if \(preference\.matches\) finish\('reduced'\)/);
 assert.match(previewSource,/controller\.abort\(\)/);
 assert.match(previewSource,/const maxAutoMotionMs = 5000/);
-assert.match(previewSource,/if \(drawn === frameCount\)/);
+assert.match(previewSource,/if \(drawn === transitionCount\)/);
 assert.match(previewSource,/preference\.removeEventListener\('change', onPreference\)/);
 const temporary = mkdtempSync(join(process.cwd(), '.exercise-motion-regression-'));
 const beforeWindow = globalThis.window;
@@ -23,10 +23,12 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import { exercises } from '../src/data/exercises';
 import { getExerciseMotion } from '../src/data/exerciseMotion';
+import { getMovementArt } from '../src/data/movementArtRegistry';
 import ExerciseCard from '../src/components/ExerciseCard';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
-export { getExerciseMotion };
+export const catalogOnly = id => Boolean(exercises.find(exercise=>exercise.id===id)?.catalogOnly);
+export { getExerciseMotion, getMovementArt };
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
 export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
@@ -37,7 +39,16 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const targets = new Set([target, standing, knee]);
+  const onceMotions = new Map([['ankle-circles',33],['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['catalog-seated-row',35]]);
+  const targets = new Set([target, standing, knee, ...onceMotions.keys()]);
+  for(const [id,frameCount] of onceMotions){
+    const motion=app.getExerciseMotion(id);
+    assert(motion && motion.playback==='once');
+    assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
+    assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
+  }
+  assert.equal(app.getExerciseMotion('ankle-alphabet'),undefined,'alphabet >5s must not auto-play');
+  assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);
   assert.equal(createHash('sha256').update(readFileSync('public'+config.source)).digest('hex'), config.sourceSha256, 'calibration source bytes changed');
@@ -91,7 +102,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       if(targets.has(id)){
         assert(card.includes('data-motion-surface="catalog"'));
         assert(card.includes('data-frozen-art-picture="catalog"'));
-        assert(card.includes('/exercise-visuals/movements/'+id+'.png'));
+        assert(card.includes(app.getMovementArt(id).src),'canonical catalogue PNG missing: '+id);
         assert(card.includes('data-motion-state="idle"'));
         assert.match(card,/<canvas[^>]*width="1" height="1"/,'offscreen catalogue canvas not bounded');
         assert(!card.includes(language==='en'?'Play animation':'播放動畫'));
@@ -103,8 +114,9 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert(detail.includes('data-motion-state="idle"'));
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
-        assert(detail.includes('/exercise-visuals/movements/'+id+'.png'),'canonical image fallback missing');
-        for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing: '+id);
+        for(const anchor of ['steps','safety','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+id+' '+anchor);
+        assert.equal(detail.includes('id="start"'),!app.catalogOnly(id),'guided start must follow existing catalogue-only contract: '+id);
       }
     }
   }

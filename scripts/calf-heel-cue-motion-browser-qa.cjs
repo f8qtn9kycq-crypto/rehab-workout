@@ -128,15 +128,21 @@ const rows=[];
       }finally{await context.close();}
      }
     }
-    // Non-target exercise on actual detail and search: no cue or player.
+    // A stretch now has its own animation, but must never acquire a heel-raise cue.
+    // Reduced motion keeps both original source pictures visible and starts no worker.
     for(const locale of ['zh-TW','en']){
-     const c=await browser.newContext({viewport:{width:390,height:844},locale,serviceWorkers:'block'});
-     try{await c.addInitScript(setup,locale);await c.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+     const c=await browser.newContext({viewport:{width:390,height:844},locale,reducedMotion:'reduce',serviceWorkers:'block'});
+     try{await c.addInitScript(setup,locale);await c.addInitScript(()=>{window.__heelCueWorkerStarts=0;const Native=window.Worker;window.Worker=class extends Native{constructor(...args){super(...args);window.__heelCueWorkerStarts++}}});await c.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
       const p=await c.newPage();await p.goto(base+'/exercise/ankle-gastrocnemius-stretch');await p.locator('#overview picture img').evaluate(i=>i.decode());
-      assert.equal(await p.locator('[data-heel-lift-cue], [data-exercise-motion]').count(),0);
+      const detailMotion=p.locator('#overview [data-exercise-motion]');
+      assert.equal(await detailMotion.count(),1);assert.equal(await detailMotion.getAttribute('data-motion-state'),'reduced');
+      assert.equal(await p.locator('[data-heel-lift-cue]').count(),0);assert(!(await detailMotion.locator('canvas').isVisible()));assert.equal(await p.evaluate(()=>window.__heelCueWorkerStarts),0);
       const title=await p.locator('#overview h1').innerText();await p.goto(base+'/exercises?view=search&mode=all&bodyArea=all&q='+encodeURIComponent(title));
       const other=p.locator('article').filter({has:p.locator('a[href^="/exercise/ankle-gastrocnemius-stretch"]')});await other.scrollIntoViewIfNeeded();await other.locator('picture img').evaluate(i=>i.decode());
-      assert.equal(await other.locator('[data-heel-lift-cue], [data-exercise-motion]').count(),0);rows.push({engine:engine.name(),locale,id:'ankle-gastrocnemius-stretch',mode:'other-id'});
+      const catalogMotion=other.locator('[data-exercise-motion]');
+      assert.equal(await catalogMotion.count(),1);assert.equal(await catalogMotion.getAttribute('data-motion-state'),'reduced');
+      assert.equal(await other.locator('[data-heel-lift-cue]').count(),0);assert(!(await catalogMotion.locator('canvas').isVisible()));assert.equal(await p.evaluate(()=>window.__heelCueWorkerStarts),0);
+      rows.push({engine:engine.name(),locale,id:'ankle-gastrocnemius-stretch',mode:'stretch-reduced-no-heel-cue'});
      }finally{await c.close()}
     }
    }finally{await browser.close();}

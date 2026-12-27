@@ -397,6 +397,23 @@ const exerciseEnglishContent: Record<string, Partial<ExerciseDisplayFields>> = {
   'catalog-lat-pulldown': {"title": "Lat pulldown", "description": "Use light controllable resistance on a lat pulldown machine.", "detail": "The video shows a shared bar and two separate handles, one in each hand. Choose a setup you can control steadily without shoulder pain, and avoid leaning back to swing the weight. The reference dose is not a personalized prescription.", "steps": ["Adjust the seat and thigh restraint and plant the feet.", "Hold the handle with a steady trunk and relaxed shoulders.", "Draw the elbows down and pull the handle or handles in front of the body through a comfortable, controlled range. Do not force contact with the chest or pull behind the neck.", "Return slowly with control."], "benefits": "Provides a back and shoulder-blade control reference.", "durationText": "App reference dose: 2 sets of 8 reps; not a video prescription"},
   'catalog-seated-row': {"title": "Machine seated row", "description": "Use light controllable resistance on a seated row machine.", "detail": "Catalog-only machine content; keep the shoulders relaxed and trunk steady.", "steps": ["Adjust the seat and keep the feet stable on the footplates.", "Hold the handle and pull the elbows back near the body.", "Move the shoulder blades gently back and down without shrugging or arching.", "Return the handle slowly with control."], "benefits": "Provides an upper-back and shoulder-blade control reference.", "durationText": "2 sets of 8 reps"},
   'catalog-leg-extension': {"title": "Machine leg extension", "description": "Use light controllable machine resistance to straighten both knees slowly.", "detail": "Catalog-only machine content; align the seat and machine pivot appropriately.", "steps": ["Adjust the seat and backrest, align the knees with the pivot, and place the shin pad above the ankles.", "Keep the thighs stable and straighten both knees through a comfortable controlled range.", "Pause briefly without locking the knees or swinging.", "Lower both legs slowly with control."], "benefits": "Provides a quadriceps-strength and knee-control reference.", "durationText": "2 sets of 8 reps"},
+  'catalog-quadriceps-foam-roller': {
+    title: 'Prone quadriceps foam roller release',
+    description: 'Use forearm support while lying face down and roll gently over a short range of the front thigh muscles.',
+    detail: 'Share your weight through both forearms and feet, rolling gently over a short range of the front thigh muscles.',
+    steps: [
+      'Lie face down on a non-slip mat, support yourself steadily on both forearms, keep your head and neck neutral, and breathe normally.',
+      'Place a soft, stable, smooth foam roller crosswise under the muscles at the front of both thighs, away from the hip bones and knees. Share your weight through your forearms and feet.',
+      'Glide your body slowly a short distance forward and back so the roller moves gently along the front thigh muscles. Use only a small, comfortable range without rolling over the hips or knees.',
+      'Gradually take pressure off the roller, remove it, and get up safely.'
+    ],
+    durationText: 'No prescribed dose; record the amount actually completed',
+    benefits: 'Provides a reference for gentle front-thigh muscle release.',
+    cautions: ['You need to be able to safely get on and off the floor and support yourself on your forearms and feet. Do not force the movement if your shoulders, neck, back, hips, or knees are uncomfortable.', 'Apply light pressure to muscles only; avoid bones, hip joints, groin, knees, or acute injuries. Avoid high-pressure tools, added load, or breath-holding.', 'Regress or rest when pain exceeds 3/10. Do not push through pain or seek a greater rolling range.'],
+    stopRules: ['Stop for pain of 6/10 or higher, sharp pain, or increasing pain or swelling, and seek advice from a physician or physical therapist.', 'Stop for numbness, tingling, weakness, dizziness, loss of support, or other red-flag symptoms.'],
+    regressions: ['Reduce the gliding distance and share more weight through your support points. If you cannot maintain comfortable support, remove the roller and rest.'],
+    progressions: [],
+  },
 };
 
 function getFallbackContent(exercise: Exercise): ExerciseDisplayFields {

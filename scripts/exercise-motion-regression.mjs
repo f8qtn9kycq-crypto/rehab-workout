@@ -27,6 +27,7 @@ import ExerciseCard from '../src/components/ExerciseCard';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
 export { getExerciseMotion };
+export { createCatalogueMotionScheduler, MAX_CATALOGUE_ACTIVE } from '../src/utils/catalogueMotionScheduler';
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
 export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
@@ -34,10 +35,34 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const file = join(temporary,'entry.mjs');
   writeFileSync(file,(Array.isArray(result)?result[0].output:result.output).find(v=>v.type==='chunk').code);
   const app = await import(pathToFileURL(file));
+  // Larger future registries must not retain unbounded simultaneous caches.
+  assert.equal(app.MAX_CATALOGUE_ACTIVE,3);
+  assert.throws(()=>app.createCatalogueMotionScheduler(4),/Invalid motion cache capacity/);
+  const queue=app.createCatalogueMotionScheduler(),starts=[],slots=new Map(),tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const submit=id=>slots.set(id,queue(()=>starts.push(id)));
+  for(const id of [0,1,2,3,4,5])submit(id);
+  slots.get(5).release(); // queued offscreen/cancelled never obtains a slot
+  await tick();assert.deepEqual(starts,[0]);
+  assert.equal(slots.get(0).waiting(),false,'preparation queue is not contention while cache capacity remains');
+  slots.get(0).prepared();
+  await tick();assert.deepEqual(starts,[0,1]);
+  assert.equal(slots.get(0).waiting(),false,'slow preparation must not evict a playing cache when active < maxActive');
+  slots.get(1).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);
+  assert.equal(slots.get(0).waiting(),true,'a full cache with queued work must yield at a natural cycle boundary');
+  slots.get(2).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);assert(slots.get(0).waiting());
+  slots.get(0).release();submit(0);await tick();assert.deepEqual(starts,[0,1,2,3]);
+  slots.get(3).prepared();slots.get(1).release();submit(1);await tick();assert.deepEqual(starts,[0,1,2,3,4]);
+  slots.get(4).prepared();slots.get(2).release();await tick();assert.deepEqual(starts,[0,1,2,3,4,0]);
+  slots.get(0).prepared();slots.get(3).release();await tick();assert.deepEqual(starts,[0,1,2,3,4,0,1]);
+  for(const slot of slots.values())slot.release();
+  await tick();assert.deepEqual(starts,[0,1,2,3,4,0,1]);
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
   const targets = new Set([target, standing, knee]);
+  for(const id of [target,standing,knee])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   const config = app.getExerciseMotion(target);
   assert(config);
   assert.equal(createHash('sha256').update(readFileSync('public'+config.source)).digest('hex'), config.sourceSha256, 'calibration source bytes changed');

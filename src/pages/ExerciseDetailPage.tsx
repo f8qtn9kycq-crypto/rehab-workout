@@ -109,6 +109,7 @@ export default function ExerciseDetailPage() {
       <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-slate-50/95 px-4 py-2 backdrop-blur md:top-[72px]">
         <Link
           to={backTarget}
+          data-exercise-detail-back
           className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
         >
           {t(fromShoulderNeck ? 'discovery.bodyAreas.shoulder_neck' : fromBreathingRelated ? 'exercises.breathingRelated' : 'detail.backToLibrary')}

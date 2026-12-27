@@ -1,3 +1,7 @@
+import { notifyManualRuntimeChanged, refreshManualRuntime } from './manualWorkoutRuntime';
+import { clearManualWorkoutData, MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY } from './manualWorkoutPersistence';
+import { clearFunctionalTestData, FUNCTIONAL_TEST_KEY } from './functionalTestPersistence';
+
 const APP_STORAGE_KEYS = [
   'rehab.sorenessEntries.v1',
   'rehab.sorenessEntries.v2',
@@ -5,14 +9,15 @@ const APP_STORAGE_KEYS = [
   'rehab.favoriteExercises.v1',
   'rehab.trainingGoals.v1',
   'rehab.customExercises.v1',
-  'rehab.manualWorkouts.v1',
-  'rehab.manualWorkoutDrafts.v1',
+  MANUAL_HISTORY_KEY,
+  MANUAL_DRAFTS_KEY,
   'rehab.activities.v1',
   'rehab.weeklyActivityPlan.v1',
   'rehab.trainingLogs.v1',
   'rehab.trainingLogs.v2',
   'rehab.functionalOutcomes.v1',
   'rehab.functionalOutcomes.v2',
+  FUNCTIONAL_TEST_KEY,
   'rehab.safetyGate.v1',
   'rehab.onboardingSeen.v1',
   'rehab.assessment.v1',
@@ -69,8 +74,8 @@ export function safeReadJson<T>(key: string, fallback: T): T {
   }
 }
 
-export function clearRehabLocalData(): ClearLocalDataResult {
-  return getAppStorageKeys().reduce<ClearLocalDataResult>(
+export async function clearRehabLocalData(): Promise<ClearLocalDataResult> {
+  const result = getAppStorageKeys().filter(key => key !== FUNCTIONAL_TEST_KEY && key !== MANUAL_HISTORY_KEY && key !== MANUAL_DRAFTS_KEY).reduce<ClearLocalDataResult>(
     (result, key) => {
       if (safeRemoveItem(key)) {
         result.clearedKeys.push(key);
@@ -82,4 +87,14 @@ export function clearRehabLocalData(): ClearLocalDataResult {
     },
     { clearedKeys: [], failedKeys: [] },
   );
+  const [ankle, manual] = await Promise.all([
+    clearFunctionalTestData().catch(() => false),
+    clearManualWorkoutData().catch(() => ({ history: false, drafts: false })),
+  ]);
+  (ankle ? result.clearedKeys : result.failedKeys).push(FUNCTIONAL_TEST_KEY);
+  (manual.history ? result.clearedKeys : result.failedKeys).push(MANUAL_HISTORY_KEY);
+  (manual.drafts ? result.clearedKeys : result.failedKeys).push(MANUAL_DRAFTS_KEY);
+  await refreshManualRuntime();
+  notifyManualRuntimeChanged();
+  return result;
 }

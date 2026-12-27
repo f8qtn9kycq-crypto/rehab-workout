@@ -1,3 +1,4 @@
+import { useManualRuntime } from '../services/useManualRuntime';
 import type { ReactNode } from 'react';
 import { readManualWorkouts } from '../services/manualWorkoutStorage';
 import ActivityPlan from './ActivityPlan';
@@ -12,6 +13,7 @@ import { getLocalizedTrainingLogTitle } from '../utils/localizedExercise';
 const newSegment = (phase: SessionPhase = 'main'): SessionSegment => ({ phase, exerciseLogIds: [], exerciseResults: [] });
 
 export default function ActivityTracking({ onActivitiesChange = () => {}, activities, initialKind = null, allowCycling = true, historyActivities, renderHistoryEvidence }: { onActivitiesChange?: () => void; activities?: Activity[]; initialKind?: Activity['kind'] | null; allowCycling?: boolean; historyActivities?: Activity[]; renderHistoryEvidence?: (activity: Activity) => ReactNode }) {
+  useManualRuntime();
   const { t, language } = useI18n();
   const titleId = useId();
   const [savedActivity, setSavedActivity] = useState<Activity | null>(null);

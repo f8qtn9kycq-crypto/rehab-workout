@@ -40,22 +40,29 @@ type Props = {
   // A true -> false -> true transition is a deliberate new entry.
   enabled?: boolean;
   surface?: 'detail' | 'catalog';
+  onDirectionAvailableChange?: (available: boolean) => void;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail' }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', onDirectionAvailableChange }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const motionEnabled = useMotionPlaybackEnabled();
   const looping = motion.playback === 'cycle';
+  const once = motion.playback === 'once';
+  const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
   const descriptionId = useId();
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
+  useEffect(() => {
+    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed' && mode !== 'paused');
+  }, [enabled, motionEnabled, mode, onDirectionAvailableChange]);
   const [visibilityEpoch, setVisibilityEpoch] = useState(0);
   const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
+  const transitionCount = once ? frameCount - 1 : frameCount;
 
   useEffect(() => {
     setMode(motionEnabled ? 'idle' : 'paused');
@@ -164,11 +171,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
         if (!looping && performance.now() - visibleSince >= maxAutoMotionMs) { fail(); return; }
         try {
-          const next = (drawn + 1) % frameCount;
+          const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
           renderer.draw(next);
           drawn++;
-          if (drawn === frameCount) {
+          if (drawn === transitionCount) {
             if (!looping) { finish('held'); return; }
             drawn = 0; // one exact return, then next phase; no clock catch-up
             if (catalog && releaseSlot?.waiting()) {
@@ -196,7 +203,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function startWork() {
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
-        || frameInterval <= 0 || frameCount * frameInterval > maxAutoMotionMs) { fail(); return; }
+        || frameInterval <= 0 || transitionCount * frameInterval > maxAutoMotionMs) { fail(); return; }
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
@@ -271,7 +278,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, visibilityEpoch]);
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch]);
 
   return (
     <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>
@@ -315,7 +322,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           </div>
         </div>
       </div>
-      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note')}</p>
+      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(descriptionKey ?? (catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note'))}</p>
     </div>
   );
 }

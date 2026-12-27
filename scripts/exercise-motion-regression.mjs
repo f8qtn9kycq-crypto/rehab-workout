@@ -8,8 +8,11 @@ import { build } from 'vite';
 const previewSource = readFileSync('src/components/ExerciseMotionPreview.tsx','utf8');
 assert.match(previewSource,/matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
 assert.match(previewSource,/if \(event\.matches\)/);
-assert.match(previewSource,/if \(initialReduced \|\| preference\.matches\)/);
-assert.match(previewSource,/pendingLoad\.current\?\.abort\(\)/);
+assert.match(previewSource,/if \(preference\.matches\) finish\('reduced'\)/);
+assert.match(previewSource,/controller\.abort\(\)/);
+assert.match(previewSource,/const maxAutoMotionMs = 5000/);
+assert.match(previewSource,/const lastDraw = once \? frameCount - 1 : frameCount/);
+assert.match(previewSource,/if \(drawn === lastDraw\)/);
 assert.match(previewSource,/preference\.removeEventListener\('change', onPreference\)/);
 const temporary = mkdtempSync(join(process.cwd(), '.exercise-motion-regression-'));
 const beforeWindow = globalThis.window;
@@ -26,7 +29,7 @@ import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
 export { getExerciseMotion };
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
-export function renderCard(id) { return renderToStaticMarkup(<MemoryRouter><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
+export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
   const result = await build({configFile:false,logLevel:'silent',esbuild:{jsx:'automatic'},build:{ssr:entry,write:false}});
   const file = join(temporary,'entry.mjs');
@@ -84,18 +87,29 @@ export function renderCard(id) { return renderToStaticMarkup(<MemoryRouter><I18n
     globalThis.window={localStorage:{getItem:key=>key==='rehab.language.v1'?language:null,setItem(){assert.fail('write during render')},removeItem(){assert.fail('delete during render')}}};
     for(const id of app.ids){
       const card=app.renderCard(id),detail=app.renderDetail(id);
-      assert(!card.includes('data-exercise-motion'),'motion control leaked into library: '+id);
-      assert.equal(detail.includes('data-exercise-motion'),targets.has(id),'motion control inventory: '+id);
-      assert(!detail.includes('<canvas'),'motion canvas mounted before explicit activation: '+id);
+      assert.equal(card.includes('data-exercise-motion'),targets.has(id),'catalogue animation inventory: '+id);
+      assert(!app.renderCard(id,'/shoulder-neck').includes('data-exercise-motion'),'motion leaked into other card surface: '+id);
       if(targets.has(id)){
-        assert(detail.includes(language==='en'?'Play animation':'播放動畫'));
+        assert(card.includes('data-motion-surface="catalog"'));
+        assert(card.includes('data-frozen-art-picture="catalog"'));
+        assert(card.includes('/exercise-visuals/movements/'+id+'.png'));
+        assert(card.includes('data-motion-state="idle"'));
+        assert.match(card,/<canvas[^>]*width="1" height="1"/,'offscreen catalogue canvas not bounded');
+        assert(!card.includes(language==='en'?'Play animation':'播放動畫'));
+      }
+      assert.equal(detail.includes('data-exercise-motion'),targets.has(id),'motion control inventory: '+id);
+      assert.equal(detail.includes('<canvas'), targets.has(id), 'only supported details contain the hidden canvas: '+id);
+      if(targets.has(id)){
+        assert(!detail.includes(language==='en'?'Play animation':'播放動畫'),'manual activation must not be needed');
+        assert(detail.includes('data-motion-state="idle"'));
+        assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes('/exercise-visuals/movements/'+id+'.png'),'canonical image fallback missing');
         for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
       }
     }
   }
-  console.log('Exercise motion static regression PASS: exact source hash, fixed support/heel motion and '+app.ids.length+' detail/cards in TW/EN; no automatic canvas or storage writes.');
+  console.log('Exercise motion static regression PASS: exact source hash, fixed support/heel motion and '+app.ids.length+' detail/cards in TW/EN; initial original fallback, hidden canvas for supported library cards/details only, no Play or storage writes.');
 }finally{
   if(beforeWindow===undefined)delete globalThis.window;else globalThis.window=beforeWindow;
   rmSync(temporary,{recursive:true,force:true});

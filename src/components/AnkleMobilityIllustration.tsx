@@ -1,10 +1,16 @@
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import ExerciseMotionPreview from './ExerciseMotionPreview';
 import { ankleAssessmentMotion, standaloneAnkleStanceWebp } from '../data/ankleAssessmentMotion';
-import { useState } from 'react';
 import { useI18n } from '../services/i18n';
 
 export const standaloneAnkleStanceImage = '/assessment-visuals/ankle-mobility-standalone-stance.png';
 
+// Display the right side using the immutable original at the same source
+// scale as the 510×610 left canvas (0.72). No redraw or new asset.
+const endpointSourceX = 944;
+const sourceScale = .72;
+const panelSourceWidth = 510 / sourceScale;
 
 export default function AnkleMobilityIllustration({
   landing = false,
@@ -14,12 +20,28 @@ export default function AnkleMobilityIllustration({
   const { t } = useI18n();
   const directLabels = landing || standalone;
   const [usePngFallback, setUsePngFallback] = useState(false);
+  const [sourceUnavailable, setSourceUnavailable] = useState(false);
+  const [endpointReady, setEndpointReady] = useState(false);
+  const [endpointFailed, setEndpointFailed] = useState(false);
+  const composite = landing && standalone;
+  const sourceFailed = () => {
+    if (!usePngFallback) setUsePngFallback(true);
+    else if (composite) setSourceUnavailable(true);
+  };
   const image = (
     <img src={standalone ? (usePngFallback ? standaloneAnkleStanceImage : standaloneAnkleStanceWebp) : "/assessment-visuals/ankle-mobility-half-kneeling.webp"} alt={t('ankleMobility.illustrationAlt')}
       width={1774} height={887} loading={landing ? 'eager' : 'lazy'} decoding="async" className="h-auto w-full rounded-md"
-      onError={standalone && !usePngFallback ? () => setUsePngFallback(true) : undefined} />
+      onLoad={composite ? event => {
+        if (event.currentTarget.naturalWidth !== 1774 || event.currentTarget.naturalHeight !== 887) sourceFailed();
+      } : undefined}
+      onError={standalone && (!usePngFallback || composite) ? sourceFailed : undefined} />
   );
-  const figure = (
+  const figure = sourceUnavailable && composite ? (
+    <figure className="space-y-2 text-center">
+      <p role="status" className="text-sm text-slate-700">{t('movementArt.motion.assessmentArtUnavailable')}</p>
+      <Link to="#ankle-method" className="focus-ring inline-flex min-h-11 items-center rounded-md font-semibold text-calm-800 underline underline-offset-4">{t('movementArt.motion.assessmentWrittenSteps')}</Link>
+    </figure>
+  ) : (
     <figure className="space-y-1">
       <div className={directLabels ? 'relative' : 'relative mb-3'}>
         {image}
@@ -50,9 +72,43 @@ export default function AnkleMobilityIllustration({
         </div>
       )}
       <figcaption className="text-sm leading-5 text-slate-700">{t('ankleMobility.illustrationCaption')}</figcaption>
+      {composite && motionPreview && (endpointFailed || usePngFallback) && <p role="status" className="text-center text-xs text-slate-600">{t('movementArt.motion.unavailable')}</p>}
     </figure>
   );
-  return landing && standalone
-    ? <ExerciseMotionPreview motion={ankleAssessmentMotion} enabled={motionPreview} exerciseTitle={t('ankleMobility.standaloneTitle')} visualLabel={t('movementArt.motion.assessmentLabel')} description={t('movementArt.motion.assessmentNote')} idleDescription={t('movementArt.motion.assessmentIdleNote')}>{figure}</ExerciseMotionPreview>
-    : figure;
+  if (!composite) return figure;
+
+  const compose = (canvas: ReactNode) => (
+    <figure data-ankle-motion-composite className="space-y-1">
+      <div className="grid grid-cols-2 items-start gap-2">
+        <div className="min-w-0">
+          <div className="w-full" style={{ aspectRatio: '510 / 610' }}>{canvas}</div>
+          <p data-ankle-preparation-label className="text-center text-[13px] font-bold leading-tight text-calm-800">{t('movementArt.motion.assessmentPreparationLabel')}</p>
+        </div>
+        <div className="min-w-0">
+          <div data-ankle-endpoint-crop className="relative w-full overflow-hidden rounded-lg" style={{ aspectRatio: '510 / 610' }}>
+            <img data-ankle-endpoint-image src={motionPreview || endpointReady || endpointFailed ? standaloneAnkleStanceWebp : undefined}
+              width={1774} height={887} alt={t('movementArt.motion.assessmentEndpointAlt')}
+              decoding="async" className="absolute top-0 h-auto max-w-none"
+              style={{ width: (1774 / panelSourceWidth * 100) + '%', left: (-endpointSourceX / panelSourceWidth * 100) + '%' }}
+              onLoad={event => {
+                const valid = event.currentTarget.naturalWidth === 1774 && event.currentTarget.naturalHeight === 887;
+                setEndpointReady(valid);
+                if (!valid) setEndpointFailed(true);
+              }}
+              onError={() => { setEndpointReady(false); setEndpointFailed(true); }} />
+          </div>
+          <p data-ankle-endpoint-label className="text-center text-[13px] font-bold leading-tight text-calm-800">{t('movementArt.motion.assessmentEndpointLabel')}</p>
+        </div>
+      </div>
+    </figure>
+  );
+  return (
+    <ExerciseMotionPreview motion={ankleAssessmentMotion}
+      enabled={motionPreview && endpointReady && !endpointFailed && !usePngFallback && !sourceUnavailable}
+      exerciseTitle={t('ankleMobility.standaloneTitle')}
+      visualLabel={t('movementArt.motion.assessmentLabel')}
+      description={t('movementArt.motion.assessmentNote')}
+      idleDescription={t('movementArt.motion.assessmentIdleNote')}
+      composeFigure={compose}>{figure}</ExerciseMotionPreview>
+  );
 }

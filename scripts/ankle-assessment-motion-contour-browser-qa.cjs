@@ -1,14 +1,15 @@
 // Actual built worker + canvas, independent source-region landmarks; both engines.
 // QA_DIST supports a negative control on the previous exact built version.
 const {chromium,webkit}=require(process.env.PW_PACKAGE||'playwright');
+const {launchBrowser,enginesFor}=require('./motion-qa-autoplay-fixture.cjs');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(process.env.QA_DIST||'dist'),out=process.env.QA_RESULT;
 const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.html':'text/html'};
 const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://localhost').pathname,ext=path.extname(p);try{r.setHeader('Content-Type',mime[ext]||'text/html');r.end(fs.readFileSync(path.join(root,ext?p:'index.html')));}catch{r.writeHead(404);r.end();}});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,rows=[];
- try{for(const engine of [chromium,webkit]){const b=await engine.launch();try{
-  const p=await b.newPage({viewport:{width:650,height:700}});await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+ try{for(const engine of enginesFor(chromium,webkit)){const b=await launchBrowser(engine);try{
+  const p=await b.newPage({viewport:{width:650,height:700},reducedMotion:'reduce'});await p.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await p.goto(origin+'/ankle-mobility');
   const module='/assets/'+fs.readdirSync(path.join(root,'assets')).find(n=>n.startsWith('ankleAssessmentMotionRenderer-'));
   const evidence=await p.evaluate(async module=>{

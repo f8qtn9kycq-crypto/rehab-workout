@@ -1,4 +1,6 @@
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
+import { ankleCircleMotion } from './ankleProjectedPathMotion';
+import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
 import { createKneeCalfMotionRenderer, kneeCalfMotion } from '../utils/kneeCalfMotionRenderer';
@@ -31,7 +33,8 @@ export type StandardMotion = MotionSource & {
   warp: (x: number, y: number, progress: number) => readonly [number, number];
 };
 
-type CustomMotion = MotionSource & {
+export type CustomMotion = MotionSource & {
+  descriptionKey?: string;
   frameCount: number;
   frameInterval: number;
   background: string;
@@ -49,5 +52,8 @@ const kneeCalf: CustomMotion = {
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
   return id === 'ankle-seated-soleus-raise' ? seatedSoleus
     : id === 'ankle-calf-raise' ? standingCalf
-      : id === 'knee-calf-raise' ? kneeCalf : undefined;
+      : id === 'knee-calf-raise' ? kneeCalf
+        : id === 'ankle-circles' ? ankleCircleMotion
+          : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
+            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion : undefined;
 }

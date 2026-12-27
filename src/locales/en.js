@@ -506,6 +506,11 @@ export default {
       assessmentIdleNote: 'Original preparation and measurement images: rear knee on the floor, front heel flat. Follow the written measurement steps.',
       assessmentArtUnavailable: 'Illustration unavailable. Follow the written measurement steps.',
       assessmentWrittenSteps: 'Read the measurement steps',
+      wallStretchNote: 'Small entry into the illustrated stretch, then remains still. Not a fixed range, speed, or stretch duration; follow the written steps.',
+      circleDirection: 'Projected direction',
+      circleDirectionOne: 'Direction 1',
+      circleDirectionTwo: 'Direction 2',
+      circlePathNote: 'Illustrative 2D projected path, not a 3D joint angle, full range or training pace. Follow the written steps.',
       unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
     },
     benchAngle: {

@@ -52,25 +52,29 @@ type Props = {
   // Assessment already owns a decoded immutable source image. It must not
   // start another cold fetch or clear a DOM-owned image on controller cleanup.
   decodedSourceImage?: HTMLImageElement;
+  onDirectionAvailableChange?: (available: boolean) => void;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage, onDirectionAvailableChange }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const motionEnabled = useMotionPlaybackEnabled();
   const looping = motion.playback === 'cycle';
   const once = motion.playback === 'once';
   const assessmentComposition = !!composeFigure;
+  const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
   const descriptionId = useId();
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
+  useEffect(() => {
+    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed' && mode !== 'paused');
+  }, [enabled, motionEnabled, mode, onDirectionAvailableChange]);
   const [visibilityEpoch, setVisibilityEpoch] = useState(0);
   const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
-
   const transitionCount = once ? frameCount - 1 : frameCount;
 
   useEffect(() => {
@@ -371,7 +375,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           </div>
         </div>
       </div>
-      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note')}</p>
+      <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(descriptionKey ?? (catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note'))}</p>
     </div>
   );
 }

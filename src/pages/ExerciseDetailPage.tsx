@@ -13,6 +13,7 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WallExerciseVideo from '../components/WallExerciseVideo';
 import ExerciseMotionPreview from '../components/ExerciseMotionPreview';
+import AnkleCircleMotionPreview from '../components/AnkleCircleMotionPreview';
 import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
@@ -168,6 +169,8 @@ export default function ExerciseDetailPage() {
                   ? <BenchPressDetailArt defaultWebp={frozenWebp} />
                   : losslessBridge
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
+                    : exercise.id === 'ankle-circles' && exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <AnkleCircleMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleCircleMotionPreview>
                     : exerciseMotion && frozenWebp === exerciseMotion.source
                       ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
                       : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}

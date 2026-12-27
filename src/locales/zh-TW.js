@@ -506,6 +506,11 @@ export default {
       assessmentIdleNote: '原圖預備與量測姿勢：後膝跪地、前腳跟貼地，請依文字步驟測量。',
       assessmentArtUnavailable: '圖解無法載入，請依文字步驟測量。',
       assessmentWrittenSteps: '查看文字測量步驟',
+      wallStretchNote: '僅示意小幅靠牆進入伸展姿勢後停留，並非固定幅度、速度或伸展時間；實際動作依文字步驟。',
+      circleDirection: '投影方向',
+      circleDirectionOne: '方向一',
+      circleDirectionTwo: '方向二',
+      circlePathNote: '二維投影路徑示意，並非三維關節角度、完整活動幅度或訓練速度；實際動作依文字步驟。',
       unavailable: '動畫無法載入，請參考原圖或文字步驟。',
     },
     benchAngle: {

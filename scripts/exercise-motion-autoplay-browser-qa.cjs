@@ -351,10 +351,10 @@ async function launch(engine){
               await p.goto(origin+'/exercises?mode=all&bodyArea=all');
               await p.waitForSelector('a[href^="/exercise/'+id+'"]');
               const wraps=p.locator('[data-exercise-motion][data-motion-surface=catalog]');
-              assert.equal(await wraps.count(),ids.length);
-              assert.equal(await p.locator('[data-exercise-motion]').count(),ids.length);
-              assert.equal(await p.locator('canvas[role=img]').count(),ids.length);
-              for(const target of ids){
+              assert.equal(await wraps.count(),ids.length+3);
+              assert.equal(await p.locator('[data-exercise-motion]').count(),ids.length+3);
+              assert.equal(await p.locator('canvas[role=img]').count(),ids.length+3);
+              for(const target of [...ids,'ankle-circles','ankle-gastrocnemius-stretch','ankle-soleus-stretch']){
                 const card=p.locator('article').filter({has:p.locator('a[href^="/exercise/'+target+'?"]')});
                 const motion=card.locator('[data-exercise-motion][data-motion-surface=catalog]');
                 assert.equal(await motion.count(),1);

@@ -1,12 +1,17 @@
-import { Dumbbell, HeartPulse, Wind } from 'lucide-react';
+import { ChevronRight, Dumbbell, HeartPulse, MapPin, Wind } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../services/i18n';
+
+export const homeEntryRow = 'focus-ring flex min-h-11 items-center gap-2 rounded-md px-3 py-2.5 font-bold text-calm-800 hover:bg-calm-50';
+export const homeEntryIcon = 'shrink-0 text-calm-700';
 
 export function SorenessMapShortcut() {
   const { t } = useI18n();
   return (
-    <Link to="/logs/body-response" className="focus-ring inline-flex min-h-11 items-center rounded-md px-1 text-sm font-semibold text-calm-800 underline underline-offset-2">
-      {t('todayEntry.sorenessShortcut')}
+    <Link to="/logs/body-response" className={homeEntryRow}>
+      <MapPin size={18} className={homeEntryIcon} aria-hidden="true" />
+      <span className="min-w-0 flex-1">{t('todayEntry.sorenessShortcut')}</span>
+      <ChevronRight size={16} className={homeEntryIcon} aria-hidden="true" />
     </Link>
   );
 }

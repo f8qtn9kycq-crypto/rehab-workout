@@ -118,7 +118,7 @@ assert.equal(readActivityPlan().days[0], 6);
 assert.equal(saveActivityPlan([7]), false);
 const { clearRehabLocalData } = await loadService('src/services/localStorageService.ts');
 localStorage.setItem(ACTIVITY_KEY, JSON.stringify([base]));
-clearRehabLocalData();
+await clearRehabLocalData();
 assert.equal(localStorage.getItem(ACTIVITY_KEY), null);
 assert.equal(localStorage.getItem(service.PLAN_KEY), null);
 window.localStorage = { getItem() { throw new Error('blocked'); } };

@@ -38,10 +38,10 @@ async (page) => {
     const t = text[language];
     await page.setViewportSize({ width, height: 812 });
     await seed(language);
-    await count('article', 47);
+    await count('article', 48);
     const before = await bytes();
     await page.getByRole('group', { name: t.purpose, exact: true }).getByRole('button', { name: t.rehab, exact: true }).click();
-    await count('article', 37);
+    await count('article', 38);
     await page.getByRole('searchbox', { name: t.search, exact: true }).fill('external rotation');
     await count('article', 1);
     await geometry('library');
@@ -63,7 +63,7 @@ async (page) => {
     await page.getByRole('group', { name: t.purpose, exact: true }).getByRole('button', { name: t.rehab, exact: true }).click();
     await count('article', 0);
     await page.getByRole('button', { name: t.clear, exact: true }).click();
-    await count('article', 47);
+    await count('article', 48);
     check(await bytes() === before, 'library clear writes storage');
     if (language === 'zh-TW' && width === 375) {
       await page.evaluate(() => scrollTo(0, 0));
@@ -148,7 +148,7 @@ async (page) => {
   await count('article', 27); // This fresh route has no favorites filter.
   check(new URL(page.url()).searchParams.get('bodyArea') === 'all', 'all body areas not explicit');
   await page.goto(base + '/exercises?mode=all&bodyArea=all');
-  await count('article', 47);
+  await count('article', 48);
   report.boundaries.explicitAllBodyWithAssessment = 'PASS';
 
   await seed('zh-TW', { ...assessment, pain: 6 });

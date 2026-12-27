@@ -53,7 +53,7 @@ assert.match(pickerSource, /<RecordOnlyExercisePicker searchQuery=\{query\} allo
 const libraryArtIds = artManifest.filter(entry => entry.group === 'library').map(entry => entry.id);
 const quickArtIds = artManifest.filter(entry => entry.group === 'quick').map(entry => entry.id);
 const additionalCatalogIds = quickIds;
-assert.equal(libraryArtIds.length, 38, 'all 38 additional library choices have movement art');
+assert.equal(libraryArtIds.length, 39, 'all 39 additional library choices have movement art');
 assert.equal(new Set(libraryArtIds).size, libraryArtIds.length, 'library movement-art ids are unique');
 assert.ok(additionalCatalogIds.every(id => !libraryArtIds.includes(id)), 'excluded quick-equivalent catalog ids are not assigned duplicate library art');
 const retainedCatalogArtIds = ['catalog-bench-press', 'catalog-shoulder-press', 'catalog-squat', 'catalog-lat-pulldown', 'catalog-seated-row', 'catalog-leg-extension'];
@@ -271,8 +271,41 @@ values.set(storage.MANUAL_WORKOUT_KEY, '{broken');
 assert.equal(storage.readManualWorkouts().error, true);
 assert.equal(storage.saveManualWorkout({ ...workout, id: 'manual-2' }), 'corrupt', 'corrupt data is never overwritten');
 assert.equal(values.get(storage.MANUAL_WORKOUT_KEY), '{broken');
-assert.ok(clearRehabLocalData().clearedKeys.includes(storage.MANUAL_WORKOUT_KEY));
+assert.ok((await clearRehabLocalData()).failedKeys.includes(storage.MANUAL_WORKOUT_KEY));
+assert.equal(values.get(storage.MANUAL_WORKOUT_KEY), '{broken', 'unavailable transactional clear preserves raw bytes');
+const { installManualWorkoutIdb } = await import('./fixtures/synthetic-manual-workout-idb.mjs');
+const clearIdb = installManualWorkoutIdb();
+assert.ok((await clearRehabLocalData()).clearedKeys.includes(storage.MANUAL_WORKOUT_KEY));
 assert.equal(values.has(storage.MANUAL_WORKOUT_KEY), false);
+assert.equal(clearIdb.getState().mode, 'legacy');
+clearIdb.restore();
+
+// A committed but suspended older clear must not delete a workout/draft saved after a newer clear.
+const { clearManualWorkoutData, MANUAL_HISTORY_KEY, MANUAL_DRAFTS_KEY } = await loadModule('src/services/manualWorkoutPersistence.ts');
+const { guardLegacyManualWrite } = await loadModule('src/services/manualWorkoutRuntime.ts');
+const overlap = installManualWorkoutIdb();
+const suspension = overlap.holdNextCompletion();
+const olderClear = clearManualWorkoutData();
+await suspension.committed;
+assert.equal(overlap.getState().legacyDeletionPending, true);
+assert.deepEqual(await clearManualWorkoutData(), { history: true, drafts: true });
+const newest = overlap.getState();
+assert.equal(newest.mode, 'legacy');
+const newHistory = JSON.stringify([{ ...workout, id: 'post-newer-clear' }]);
+const newDrafts = '[{"id":"post-newer-clear-draft"}]';
+assert.equal(await guardLegacyManualWrite(newest.epoch, () => {
+  window.localStorage.setItem(MANUAL_HISTORY_KEY, newHistory);
+  window.localStorage.setItem(MANUAL_DRAFTS_KEY, newDrafts);
+  return 'ok';
+}), 'ok');
+suspension.release();
+assert.deepEqual(await olderClear, { history: false, drafts: false });
+assert.equal(values.get(MANUAL_HISTORY_KEY), newHistory, 'stale clear must preserve newer acknowledged history');
+assert.equal(values.get(MANUAL_DRAFTS_KEY), newDrafts, 'stale clear must preserve newer acknowledged draft');
+assert.deepEqual(overlap.getState(), newest);
+assert.deepEqual(await clearManualWorkoutData(), { history: true, drafts: true });
+overlap.restore();
+
 
 const dose = {...workout,id:'duration-only',cyclingMinutes:undefined,exercises:[{name:'Ankle mobility',exerciseId:'ankle-circles',equipment:'',sets:[{durationSeconds:60}]}]};
 assert.equal(storage.saveManualWorkout(dose),'ok','duration-only dose saves without fake reps');
@@ -376,7 +409,7 @@ for(const raw of ['{bad',JSON.stringify([personal,personal]),JSON.stringify([{..
  values.set(custom.CUSTOM_EXERCISE_KEY,raw);assert.equal(custom.readCustomExercises().error,true);assert.equal(custom.saveCustomExercise({...personal,id:'custom-new'}),'corrupt');assert.equal(values.get(custom.CUSTOM_EXERCISE_KEY),raw);
 }
 values.set(custom.CUSTOM_EXERCISE_KEY,customRaw);
-assert.ok(clearRehabLocalData().clearedKeys.includes(custom.CUSTOM_EXERCISE_KEY));
+assert.ok((await clearRehabLocalData()).clearedKeys.includes(custom.CUSTOM_EXERCISE_KEY));
 assert.equal(values.has(custom.CUSTOM_EXERCISE_KEY),false);
 for(const locale of [en,zhTW]) for(const key of ['customTitle','addCustom','customName','saveCustom','customDuplicate','customStorageError','recordOnly']) assert.equal(typeof locale.manualWorkout[key],'string',key);
 console.log('Record-only custom regression passed: IDs, normalized duplicates, limits, corrupt/quota preservation, history snapshots, guided/routine/recommendation isolation and cleanup.');

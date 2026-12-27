@@ -1,6 +1,17 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/breathing-style-v2.webp',
+  'catalog-quadriceps-foam-roller': '/exercise-visuals/detail/catalog-quadriceps-foam-roller/breathing-style-v1.webp',
+  'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp',
+  'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp',
+  'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp',
+  'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp',
+  'ankle-circles': '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp',
+  'ankle-alphabet': '/exercise-visuals/detail/ankle-alphabet/breathing-style-v2.webp',
+  'ankle-calf-raise': '/exercise-visuals/detail/ankle-calf-raise/breathing-style-v2.webp',
+  'ankle-gastrocnemius-stretch': '/exercise-visuals/detail/ankle-gastrocnemius-stretch/breathing-style-v2.webp',
+  'ankle-soleus-stretch': '/exercise-visuals/detail/ankle-soleus-stretch/breathing-style-v2.webp',
+  'ankle-seated-soleus-raise': '/exercise-visuals/detail/ankle-seated-soleus-raise/breathing-style-v2.webp',
   'catalog-bench-press': '/exercise-visuals/detail/catalog-bench-press/breathing-style-v2.webp',
   'catalog-seated-row': '/exercise-visuals/detail/catalog-seated-row/frozen-equivalent.webp',
   'catalog-shoulder-press': '/exercise-visuals/detail/catalog-shoulder-press/frozen-equivalent.webp',
@@ -8,11 +19,17 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'catalog-pull-up': '/exercise-visuals/detail/catalog-pull-up/frozen-equivalent.webp',
   'catalog-dip': '/exercise-visuals/detail/catalog-dip/frozen-equivalent.webp',
   'catalog-lat-pulldown': '/exercise-visuals/detail/catalog-lat-pulldown/frozen-equivalent.webp',
-  'catalog-leg-extension': '/exercise-visuals/detail/catalog-leg-extension/frozen-equivalent.webp',
+  'catalog-leg-extension': '/exercise-visuals/detail/catalog-leg-extension/breathing-style-v2.webp',
 };
 
 export function getFrozenExerciseWebp(id: string): string | undefined {
   if (id === 'catalog-side-squat') return '/exercise-visuals/detail/catalog-side-squat/breathing-style-v2.webp';
   if (id === 'catalog-seated-row') return '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
   return Object.hasOwn(frozenExerciseWebp, id) ? frozenExerciseWebp[id] : undefined;
+}
+
+// Scope reviewed calf, ankle (including soleus) and quadriceps roller artwork to existing movement-art consumers, while
+// preserving the canonical PNG and all unrelated frozen-art surface choices.
+export function getSharedFrozenExerciseWebp(id: string): string | undefined {
+  return ['knee-calf-raise', 'ankle-circles', 'ankle-alphabet', 'ankle-calf-raise', 'ankle-gastrocnemius-stretch', 'ankle-soleus-stretch', 'ankle-seated-soleus-raise', 'catalog-quadriceps-foam-roller'].includes(id) ? getFrozenExerciseWebp(id) : undefined;
 }

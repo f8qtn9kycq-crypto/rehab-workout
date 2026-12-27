@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { hasReviewedProgressionField } from './exercise-progression-policy.mjs';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -66,11 +68,32 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
   assert.equal(getExercisePurposeInfo('shoulder-external-rotation-band').primaryPurpose, 'rehab', 'movement type strength is not purpose');
   assert(matchesExercisePurpose('catalog-prone-ytw', 'rehab') && matchesExercisePurpose('catalog-prone-ytw', 'strength'));
   assert.equal(getExercisePurposeInfo('catalog-worlds-greatest-stretch').rehabGroup, 'mobility');
-  assert.deepEqual(Object.entries(exercisePurposes).filter(([, value]) => value.rehabGroup === 'care').map(([id]) => id).sort(), ['knee-rice-care', 'neck-heat-relax']);
+  assert.deepEqual(Object.entries(exercisePurposes).filter(([, value]) => value.rehabGroup === 'care').map(([id]) => id).sort(), ['catalog-quadriceps-foam-roller', 'knee-rice-care', 'neck-heat-relax']);
+  const newIds = ['catalog-quadriceps-foam-roller'];
+  const originalExercises = exercises.filter(exercise => !newIds.includes(exercise.id));
+  assert.equal(originalExercises.length, 47);
+  assert(originalExercises.every(exercise => exercise.progressions.length > 0 && hasReviewedProgressionField(exercise)));
+  assert.deepEqual(exercises.filter(exercise => exercise.progressions.length === 0).map(exercise => exercise.id).sort(), [...newIds].sort());
+  const eligibleEmptyProgressions = {catalogOnly: true, type: 'relaxation', dosageStatus: 'unspecified', progressions: []};
+  assert(hasReviewedProgressionField(eligibleEmptyProgressions));
+  for (const invalid of [
+    {...eligibleEmptyProgressions, progressions: undefined}, {...eligibleEmptyProgressions, progressions: null},
+    {...eligibleEmptyProgressions, progressions: 'none'}, {...eligibleEmptyProgressions, catalogOnly: false},
+    {...eligibleEmptyProgressions, type: 'strength'}, {...eligibleEmptyProgressions, dosageStatus: undefined},
+  ]) assert(!hasReviewedProgressionField(invalid), 'missing/malformed fields and unrelated empty progression arrays must fail');
+  assert.equal(createHash('sha256').update(JSON.stringify(originalExercises)).digest('hex'), '631200c5c7c8e5cb29ad0c9f8770894b1c6164afc78d11cb3744092c3e79a4df', 'original 47 exercise definitions are unchanged');
+  for (const id of newIds) {
+    const item = exercises.find(exercise => exercise.id === id);
+    assert(item?.catalogOnly);
+    assert.equal(item.dosageStatus, 'unspecified');
+    assert.deepEqual([item.sets, item.reps, item.holdSeconds, item.restSeconds], [0, 0, 0, 0]);
+    assert.deepEqual(item.requiredEquipment, ['foam_roller']);
+    assert(matchesExercisePurpose(id, 'rehab')); assert(!matchesExercisePurpose(id, 'strength'));
+  }
   const snapshot = JSON.stringify(exercises);
   const ids = (purpose, query = '') => exercises.filter(item => matchesExerciseDiscovery(item, purpose, query)).map(item => item.id);
-  assert.equal(ids('all').length, 47);
-  assert.equal(ids('rehab').length, 37);
+  assert.equal(ids('all').length, 48);
+  assert.equal(ids('rehab').length, 38);
   assert.equal(ids('strength').length, 27);
   assert(ids('rehab', 'external rotation').includes('shoulder-external-rotation-band'));
   assert(ids('rehab', '肩關節外旋').includes('shoulder-external-rotation-band'));
@@ -147,7 +170,7 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
       .map(([, href, content]) => [href, content.replace(/<[^>]*>/g, '')]);
     assert.deepEqual(topicLinks, topicTargets.map((target, index) => [target, topicLabels[index]]));
     const global = renderedIds('/exercises?mode=all&bodyArea=all&view=search');
-    assert.equal(global.ids.length, 47);
+    assert.equal(global.ids.length, 48);
     assert.equal((global.html.match(/type="search"/g) ?? []).length, 1);
     assert(!global.html.includes('<details'), 'inline results do not show the duplicate filters');
     const previousAll = renderedIds('/exercises?mode=all&bodyArea=all');
@@ -201,15 +224,23 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
     assert.equal(empty.ids.length, 0);
     assert(empty.html.includes(language === 'en' ? 'Clear purpose and search' : '清除用途與搜尋'));
     const invalid = renderedIds('/exercises?mode=all&purpose=invalid');
-    assert.equal(invalid.ids.length, 47);
+    assert.equal(invalid.ids.length, 48);
     seed(language, null, ['catalog-prone-ytw', 'catalog-bench-press']);
     assert.deepEqual(renderedIds('/exercises?mode=all&purpose=rehab&favorites=1').ids, ['catalog-prone-ytw']);
 
     const assessment = { bodyArea: 'shoulder', mode: 'beginner', pain: 1, equipment: ['bodyweight'] };
     seed(language, assessment);
-    assert.equal(renderedIds('/exercises?mode=all&bodyArea=all').ids.length, 47, 'explicit all areas overrides browsing default without changing assessment');
+    assert.equal(renderedIds('/exercises?mode=all&bodyArea=all').ids.length, 48, 'explicit all areas overrides browsing default without changing assessment');
     const filters = { mode: 'recommended', bodyArea: 'shoulder', type: 'all', level: 'all', equipment: [], noEquipmentOnly: false, duration: 'all', painSensitive: false };
     const recommended = api.getRecommendedExercises(exercises, filters, { assessment, assessmentEquipment: ['bodyweight'], logs: [] });
+    for (const area of ['ankle', 'knee']) {
+      const rollerContext = { assessment: { ...assessment, bodyArea: area, equipment: ['foam_roller'] }, assessmentEquipment: ['foam_roller'], logs: [] };
+      const rollerFilters = {...filters, bodyArea: area, equipment: ['foam_roller']};
+      const originalRecommended = api.getRecommendedExercises(originalExercises, rollerFilters, rollerContext).map(item => item.id);
+      const currentRecommended = api.getRecommendedExercises(exercises, rollerFilters, rollerContext).map(item => item.id);
+      assert.deepEqual(currentRecommended, originalRecommended, 'roller catalog-only additions do not alter recommendations');
+      assert(currentRecommended.every(id => !newIds.includes(id)));
+    }
     const recommendedAllAreas = renderedIds('/exercises?bodyArea=all');
     assert.deepEqual(recommendedAllAreas.ids, recommended.map(item => item.id), 'all areas in recommended scope still uses the assessment area');
     assert.deepEqual(renderedIds('/exercises?bodyArea=all', false, fixture).ids, recommendedAllAreas.ids, 'cross-listing does not affect assessment recommendations');
@@ -220,7 +251,7 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
     seed(language, { ...assessment, pain: 6 });
     assert.equal(renderedIds('/exercises?purpose=strength').ids.length, 0);
   }
-  console.log('Exercise discovery Pass: 47 curated IDs, dual-purpose overlap, care/mobility, bilingual name search, actual Library SSR intersections, deduplication, unchanged recommendation order/eligibility, pain stop and storage bytes.');
+  console.log('Exercise discovery Pass: 48 curated IDs, dual-purpose overlap, care/mobility, bilingual name search, actual Library SSR intersections, deduplication, unchanged recommendation order/eligibility, pain stop and storage bytes.');
 } finally {
   globalThis.window = originalWindow;
   rmSync(temporary, { recursive: true, force: true });

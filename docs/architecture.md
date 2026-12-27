@@ -77,14 +77,14 @@ LocalStorage is the MVP persistence layer. Preserve existing stored keys unless 
 - Use meaningful localized titles.
 - Convert watch URLs to embed URLs when safe.
 - Keep fallback links when conversion is unsafe.
-- 影片彈窗關閉時卸載其中的 iframe；詳情離開時卸載詳情的 iframe。保留可讀的文字及 fallback 入口。
+- 詳情離開時卸載內嵌影片 iframe。保留播放器原生全螢幕、可讀文字及 fallback 入口。
 - Written steps and safety notes remain accessible when video exists.
 
 ### 彈窗與焦點
 
-`ExerciseDetailModal` 與 `SessionTracker` 退出確認使用原生 `dialog.showModal()`；僅 `aria-modal` 標記不代表背景已隔離。開啟時設定初始焦點，彈窗內循環可用控制項，關閉後返回觸發按鈕；退出確認的 Escape 等同取消退出，保留進度且不寫入紀錄。小視窗內容可捲動，核心控制項保持可操作。
+`SessionTracker` 退出確認使用原生 `dialog.showModal()`；僅 `aria-modal` 標記不代表背景已隔離。開啟時設定初始焦點，彈窗內循環可用控制項，關閉後返回觸發按鈕；退出確認的 Escape 等同取消退出，保留進度且不寫入紀錄。小視窗內容可捲動，核心控制項保持可操作。
 
-Safari 的滑鼠／觸控開啟不必然讓按鈕取得焦點，影片開啟處明確聚焦以便返回。跨來源 iframe 的按鍵與播放內容另列證據邊界；WebKit 自動化不等於實體 iPhone 或 VoiceOver。驗收參照 [影片彈窗 QA](video-dialog-qa.md) 與 [前端結構審查](frontend-structure-review-2026-10-14.md)。
+動作詳情無另外的 App 影片彈窗；跨來源 iframe 的按鍵、播放及原生全螢幕另列證據邊界。WebKit 自動化不等於實體 iPhone 或 VoiceOver；見 [內嵌影片 QA](video-dialog-qa.md)。
 
 ## Exercise Detail IA
 

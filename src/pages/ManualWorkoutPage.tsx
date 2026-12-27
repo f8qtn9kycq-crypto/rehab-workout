@@ -1,3 +1,7 @@
+import RecoveryDraftConfirmation from '../components/RecoveryDraftConfirmation';
+import type { RecoveryConfirmation } from '../services/manualWorkoutAtomic';
+import { useManualRuntime } from '../services/useManualRuntime';
+import { getManualRuntimeEpoch } from '../services/manualWorkoutRuntime';
 import StraightChairIcon from '../components/StraightChairIcon';
 import ExerciseTaxonomySelector from '../components/ExerciseTaxonomySelector';
 import { EMPTY_TAXONOMY, matchesExerciseTaxonomy, type ExerciseTaxonomyFilters } from '../utils/exerciseTaxonomy';
@@ -39,7 +43,17 @@ const equipmentChoices = [
 ];
 
 export default function ManualWorkoutPage() {
+  const runtime = useManualRuntime();
+  const { t } = useI18n();
+  if (runtime?.mode === 'loading') return <p role="status">{t('manualPersistence.loading')}</p>;
+  return <ReadyManualWorkoutPage />;
+}
+type PendingRecovery = { draft: ManualWorkoutDraft; signature: string; confirmation: RecoveryConfirmation; trigger: HTMLElement | null };
+
+function ReadyManualWorkoutPage() {
   const { t, language } = useI18n();
+  const runtime = useManualRuntime();
+  const readOnly = runtime !== undefined && (runtime.mode !== 'authoritative' || runtime.lateLegacy);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [draftState] = useState(readManualDrafts);
@@ -78,15 +92,31 @@ export default function ManualWorkoutPage() {
   const [editingExerciseIndex, setEditingExerciseIndex] = useState<number | null>(null);
   const [error, setError] = useState<'input' | 'storage' | 'write' | 'conflict' | null>(null);
   const revision = useRef(resumed?.revision ?? 0);
+  const epoch = useRef(getManualRuntimeEpoch());
   const firstRender = useRef(true);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const saveQueue = useRef(Promise.resolve());
   const saveRequest = useRef(0);
+  const recoveryGeneration = useRef(0);
+  const pendingRecoveryRef = useRef<PendingRecovery | null>(null);
+  const [pendingRecovery, setPendingRecovery] = useState<PendingRecovery | null>(null);
+  const [recoverySaving, setRecoverySaving] = useState(false);
+  const recoverySavingRef = useRef(false);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
   const identity = useRef({ id: resumed?.id ?? manualWorkoutId(), createdAt: resumed?.createdAt ?? new Date().toISOString() });
   const [saveStatus, setSaveStatus] = useState(false);
   const [cyclingMinutes, setCyclingMinutes] = useState<number | undefined>(resumed?.cyclingMinutes ?? source?.cyclingMinutes);
   const [cyclingConfirmed, setCyclingConfirmed] = useState(resumed?.cyclingConfirmed ?? false);
+  const editorSignature = (nextExercises = exercises, cycleConfirmed = cyclingConfirmed) => JSON.stringify([
+    date, nextExercises, doseModes, selectedIds, equipmentIds, legacyRecords, previousNotes, cyclingMinutes, cycleConfirmed,
+  ]);
+  // Resuming an interrupted legacy draft is a review, not agreement to replace
+  // the saved history. Compare editor values, not derived localization/metadata.
+  const recoveryBaseline = useRef(runtime?.mode === 'authoritative' && resumed &&
+    runtime.recoveryDraftIds?.includes(resumed.id) ? editorSignature() : null);
+  const latestSignature = useRef(editorSignature());
+  latestSignature.current = editorSignature();
   const control = 'focus-ring mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2';
   const painNotices = exercises.map(exercise => manualWorkoutPainNotice(exercise.painBefore, exercise.painAfter));
 
@@ -132,8 +162,10 @@ export default function ManualWorkoutPage() {
     setEditingExerciseIndex(current => current === index ? null : current !== null && current > index ? current - 1 : current);
   }
 
-  async function persist(nextExercises = exercises, cycleConfirmed = cyclingConfirmed): Promise<boolean> {
+  async function persist(nextExercises = exercises, cycleConfirmed = cyclingConfirmed, explicit = false): Promise<boolean> {
+    if (pendingRecoveryRef.current) return false;
     setSaveStatus(false);
+    if (readOnly) { setError('storage'); return false; }
     if (invalidLibrarySelection) { setError('input'); return false; }
     if (draftState.error || missingResume || (sourceState.requested && !source)) { setError('storage'); return false; }
     const draft: ManualWorkoutDraft = {
@@ -149,14 +181,34 @@ export default function ManualWorkoutPage() {
         };
       }),
     };
+    const signature = editorSignature(nextExercises, cycleConfirmed);
     const request = ++saveRequest.current;
+    const generation = recoveryGeneration.current;
+    const focused = document.activeElement;
+    const trigger = focused instanceof HTMLElement && focused !== document.body ? focused : saveButtonRef.current;
     let success = false;
     const task = saveQueue.current.then(async () => {
+      if (generation !== recoveryGeneration.current || pendingRecoveryRef.current) return;
+      if (!explicit && recoveryBaseline.current !== null && signature === recoveryBaseline.current) {
+        success = true;
+        return;
+      }
       draft.revision = revision.current;
-      const result = await persistManualDraft(draft);
+      const result = await persistManualDraft(draft, epoch.current);
+      if (typeof result === 'object') {
+        // Do not present or later confirm a superseded editor snapshot. A newer
+        // edit queues its own attempt. The transaction has not written anything.
+        if (!mounted.current || signature !== latestSignature.current) return;
+        const pending = { draft, signature, confirmation: result, trigger };
+        recoveryGeneration.current++;
+        pendingRecoveryRef.current = pending;
+        setPendingRecovery(pending);
+        return;
+      }
       revision.current = draft.revision;
       if (mounted.current && window.location.pathname === '/logs/new' && draft.revision > 0 && params.get('draft') !== draft.id) navigate(`/logs/new?draft=${encodeURIComponent(draft.id)}`, { replace: true });
       success = result === 'ok';
+      if (success) recoveryBaseline.current = null;
       if (mounted.current && request === saveRequest.current) {
         setError(result === 'ok' ? null : result === 'conflict' ? 'conflict' : result === 'corrupt' ? 'storage' : result === 'write-failed' ? 'write' : 'input');
         setSaveStatus(success);
@@ -166,6 +218,44 @@ export default function ManualWorkoutPage() {
     await saveQueue.current;
     return success;
   }
+  function dismissRecovery(pending: PendingRecovery) {
+    // The in-memory editor stays intact. Do not immediately reopen due to a
+    // queued timer or focus restoration; a new edit or explicit Save can retry.
+    recoveryBaseline.current = pending.signature;
+    recoveryGeneration.current++;
+    pendingRecoveryRef.current = null;
+    setPendingRecovery(null);
+  }
+  async function confirmRecovery() {
+    const pending = pendingRecoveryRef.current;
+    if (!pending || recoverySavingRef.current) return;
+    if (readOnly || latestSignature.current !== pending.signature) {
+      setError(readOnly ? 'storage' : 'conflict');
+      dismissRecovery(pending);
+      return;
+    }
+    recoverySavingRef.current = true;
+    setRecoverySaving(true);
+    setSaveStatus(false);
+    const task = saveQueue.current.then(async () => {
+      // Do not substitute the latest revision: approval applies to the frozen
+      // draft and the exact prior history shown. The atomic writer rechecks both.
+      const result = await persistManualDraft(pending.draft, epoch.current, pending.confirmation);
+      if (!mounted.current) return;
+      if (result === 'ok') {
+        revision.current = pending.draft.revision;
+        setError(null);
+        setSaveStatus(true);
+      } else setError(result === 'conflict' || typeof result === 'object' ? 'conflict' : result === 'corrupt' ? 'storage' : result === 'write-failed' ? 'write' : 'input');
+    });
+    saveQueue.current = task.catch(() => { if (mounted.current) setError('write'); });
+    await saveQueue.current;
+    recoverySavingRef.current = false;
+    if (mounted.current) {
+      setRecoverySaving(false);
+      dismissRecovery(pending);
+    }
+  }
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
     const timer = window.setTimeout(() => persist(), 300);
@@ -173,7 +263,7 @@ export default function ManualWorkoutPage() {
   }, [date, exercises, doseModes, selectedIds, equipmentIds, legacyRecords, previousNotes, cyclingMinutes, cyclingConfirmed]);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    persist();
+    persist(exercises, cyclingConfirmed, true);
   }
   function completeSet(index: number, setIndex: number) {
     const next = exercises.map((exercise, i) => i === index ? { ...exercise, sets: exercise.sets.map((set, j) => j === setIndex ? { ...set, completed: !set.completed } : set) } : exercise);
@@ -190,7 +280,8 @@ export default function ManualWorkoutPage() {
     {!resumed && !source && draftState.drafts.filter(d => d.date === localDate()).map(d => <Link key={d.id} className="focus-ring block min-h-11 font-bold text-calm-800 underline" to={`/logs/new?draft=${encodeURIComponent(d.id)}`} reloadDocument>{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
     {(draftState.error || missingResume) && <p role="alert">{t('manualWorkout.storageError')}</p>}
     <p role="status" className={saveStatus ? undefined : 'invisible'}>{t('manualWorkout.draftSaved')}</p>
-    <form onBlur={() => persist()} onSubmit={save} className="space-y-5">
+    {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' && runtime.lateLegacy ? 'manualPersistence.lateLegacy' : 'manualWorkout.storageError')}</p>}
+    <form inert={readOnly} onBlur={() => persist()} onSubmit={save} className="space-y-5">
       <label className="block font-bold">{t('manualWorkout.date')}<input className={control} type="date" required max={localDate()} value={date} onChange={event => setDate(event.target.value)} /></label>
       {exercises.map((exercise, index) => {
         const query = searchQueries[exercise.id] ?? '';
@@ -311,7 +402,9 @@ export default function ManualWorkoutPage() {
       <button type="button" aria-pressed={cyclingConfirmed} className="focus-ring min-h-11 font-bold text-calm-800 underline" onClick={() => { const confirmed = !cyclingConfirmed; setCyclingConfirmed(confirmed); persist(exercises, confirmed); }}>{t(cyclingConfirmed ? 'manualWorkout.cyclingDone' : 'manualWorkout.confirmCycling')}</button>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 font-bold text-red-800">{t(error === 'conflict' ? 'manualWorkout.conflict' : error === 'storage' ? 'manualWorkout.storageError' : error === 'write' ? 'manualWorkout.writeError' : 'manualWorkout.saveError')}</p>}
       {error === 'conflict' && <Link reloadDocument to={`/logs/new?draft=${encodeURIComponent(identity.current.id)}`} className="focus-ring block min-h-11 underline">{t('manualWorkout.reloadDraft')}</Link>}
-      <button className="focus-ring min-h-12 w-full rounded-md bg-calm-700 px-4 font-bold text-white" type="submit">{t('manualWorkout.saveDraft')}</button>
+      <button className="focus-ring min-h-12 w-full rounded-md bg-calm-700 px-4 font-bold text-white" type="submit" ref={saveButtonRef}>{t('manualWorkout.saveDraft')}</button>
     </form>
+    {pendingRecovery && <RecoveryDraftConfirmation confirmation={pendingRecovery.confirmation} trigger={pendingRecovery.trigger}
+      saving={recoverySaving} onCancel={() => dismissRecovery(pendingRecovery)} onConfirm={confirmRecovery} />}
   </div>;
 }

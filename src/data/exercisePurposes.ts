@@ -69,4 +69,5 @@ export const exercisePurposes: Readonly<Record<string, ExercisePurposeInfo>> = {
   'catalog-seated-row': { primaryPurpose: 'strength', strengthGroups: ['pull'] },
   'catalog-leg-extension': { primaryPurpose: 'strength', strengthGroups: ['legs'], legPatterns: ['isolation'] },
   'catalog-worlds-greatest-stretch': { primaryPurpose: 'rehab', rehabGroup: 'mobility', rehabFunctions: ['mobility', 'stretch'] },
+  'catalog-quadriceps-foam-roller': { primaryPurpose: 'rehab', rehabGroup: 'care', rehabFunctions: ['care'] },
 };

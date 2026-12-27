@@ -64,10 +64,11 @@ export function render(path = '/') {
         '/breathing/index.html',
         '/exercises?mode=all&amp;bodyArea=all&amp;purpose=rehab',
         '/exercises?mode=all&amp;bodyArea=all&amp;purpose=strength',
-        '/logs/body-response',
       ]);
       for (const label of zh ? ['復健', '肌力', '呼吸'] : ['Rehab', 'Strength', 'Breathing']) assert(practices.includes(`>${label}</a>`), label);
-      const soreness = practices.match(/<a\b[^>]*href="\/logs\/body-response"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '';
+      const shortcuts = html.match(/<div\b[^>]*data-testid="home-shortcuts"[^>]*>([\s\S]*?)<\/details><\/div>/)?.[1] ?? '';
+      assert(shortcuts.includes('<details'), 'Other actions share the same grouping');
+      const soreness = shortcuts.match(/<a\b[^>]*href="\/logs\/body-response"[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? '';
       assert(soreness.includes(zh ? '>記一下哪裡痠痛</span>' : '>Log where it feels sore</span>'));
       assert.equal((soreness.match(/aria-hidden="true"/g) ?? []).length, 2);
       assert(!html.includes('href="/logs/new"'));

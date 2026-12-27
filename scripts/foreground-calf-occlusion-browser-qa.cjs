@@ -2,6 +2,7 @@
 // stationary chair-grip re-composition, fixed floor and exact restored art.
 // npm run build; PW_PACKAGE=/path/to/playwright QA_RESULT=/tmp/result.json node scripts/foreground-calf-occlusion-browser-qa.cjs
 const { chromium, webkit }=require(process.env.PW_PACKAGE||'playwright');
+const {holdMotionObservation,launchBrowser,enginesFor}=require('./motion-qa-autoplay-fixture.cjs');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {pathToFileURL}=require('node:url');
 const root=process.env.DIST_OVERRIDE||path.join(__dirname,'..','dist'),out=process.env.QA_SCREENSHOTS;
@@ -76,26 +77,27 @@ function pixelsInPage(canvas,{seeds,arm,floor,basePixels}){
  if(out)fs.mkdirSync(out,{recursive:true});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  try{
-  const engineResults=await Promise.allSettled([chromium,webkit].map(async engine=>{const b=await engine.launch();try{
+  const engineResults=await Promise.allSettled(enginesFor(chromium,webkit).map(async engine=>{const b=await launchBrowser(engine);try{
    for(const width of process.env.QA_WIDTH?[Number(process.env.QA_WIDTH)]:[320,375,390])for(const c of cases.filter(x=>!process.env.QA_ID||x.id===process.env.QA_ID)){
-    const ctx=await b.newContext({viewport:{width,height:844},locale:'zh-TW',reducedMotion:'reduce',serviceWorkers:'block'});
+    const ctx=await b.newContext({viewport:{width,height:844},locale:'zh-TW',reducedMotion:'no-preference',serviceWorkers:'block'});
     const shot=async (name,locator)=>{if(out)await locator.screenshot({path:path.join(out,`${engine.name()}-${width}-${c.id}-${name}.png`)});};
     try{
      await ctx.addInitScript(({origin})=>{
       if(location.origin!==origin)return;
       localStorage.setItem('rehab.language.v1','zh-TW');localStorage.setItem('rehab.onboardingSeen.v1','true');
-      const si=window.setInterval.bind(window),ci=window.clearInterval.bind(window),draw=CanvasRenderingContext2D.prototype.drawImage;
-      window.__motionTick=null;window.__motionDraws=0;
-      window.setInterval=(cb,ms,...args)=>{if(ms===100){window.__motionTick=()=>cb(...args);return 900001;}return si(cb,ms,...args);};
-      window.clearInterval=id=>{if(id===900001){window.__motionTick=null;return;}return ci(id);};
-      CanvasRenderingContext2D.prototype.drawImage=function(...args){const value=draw.apply(this,args);if(this.canvas.matches('canvas[role="img"]'))window.__motionDraws++;return value;};
      },{origin});
+     await ctx.addInitScript(holdMotionObservation,{origin,syntheticTicks:true});
      await ctx.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
      const page=await ctx.newPage();await page.goto(origin+'/exercise/'+c.id);
-     const wrap=page.locator('#overview [data-exercise-motion]'),picture=wrap.locator('picture img'),canvas=wrap.locator('canvas'),cue=wrap.locator('[data-heel-lift-cue]'),button=n=>wrap.getByRole('button',{name:n,exact:true});
+     const wrap=page.locator('#overview [data-exercise-motion]'),picture=wrap.locator('picture img'),canvas=wrap.locator('canvas'),cue=wrap.locator('[data-heel-lift-cue]');
      await picture.evaluate(i=>i.decode());await cue.waitFor();
-     const before=digest(await wrap.screenshot());await shot('static',wrap);
-     await button('播放動畫').click();await button('繼續動畫').waitFor();await canvas.scrollIntoViewIfNeeded();
+     const decodedRaster=async()=>digest(Buffer.from((await picture.evaluate(img=>{
+       const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+       c.getContext('2d').drawImage(img,0,0);return c.toDataURL();
+     })).split(',')[1],'base64'));
+     const pictureElement=wrap.locator('picture[data-frozen-art-picture]');
+     const before=await decodedRaster(),beforeCue=await cue.locator('path').getAttribute('d'),beforeVisual=digest(await pictureElement.screenshot());await shot('static',wrap);
+     await page.evaluate(()=>window.__releaseMotionObserver());await canvas.waitFor({state:'visible'});await page.waitForFunction(()=>typeof window.__motionTick==='function');
      const rect=await canvas.boundingBox();assert(rect.width<=width&&rect.width>0,'mobile canvas clipping');
      const toCanvas=([x,y])=>[Math.round((x-c.cfg.offset[0])*c.cfg.scale),Math.round((y-c.cfg.offset[1])*c.cfg.scale)];
      // Fixed interior of the far forearm where the previous alpha fade tore
@@ -110,8 +112,8 @@ function pixelsInPage(canvas,{seeds,arm,floor,basePixels}){
        if(m.armMax!==0||m.floorMax!==0){await shot('FIXED-FAIL-'+frame,canvas);assert.fail(`${engine.name()} ${width} ${c.id} frame ${frame} fixed pixels: ${m.armMax}/${m.floorMax}`);}
        return m;
      };
-     const first=await metrics(0);await shot('start',canvas);const basePixels={armPixels:first.armPixels,floorPixels:first.floorPixels};
-     await button('繼續動畫').click();await button('暫停動畫').waitFor();await canvas.scrollIntoViewIfNeeded();
+     const raw=async frame=>{if(process.env.QA_RAW_SCREENSHOTS&&out){const data=await canvas.evaluate(c=>c.toDataURL());fs.writeFileSync(path.join(out,engine.name()+'-'+width+'-'+c.id+'-raw-'+frame+'.png'),Buffer.from(data.split(',')[1],'base64'))}};
+     const first=await metrics(0);await raw(0);await shot('start',canvas);const basePixels={armPixels:first.armPixels,floorPixels:first.floorPixels};
      const phases=[];let lateTicks=0;const timeStart=Date.now();
      for(let frame=1;frame<=c.cycle;frame++){
       const current=await page.evaluate(()=>window.__motionDraws);const deadline=Date.now()+4000;let next=current;
@@ -120,12 +122,12 @@ function pixelsInPage(canvas,{seeds,arm,floor,basePixels}){
        if(next===current){lateTicks++;await page.waitForTimeout(15);}
       }
       assert.equal(next,current+1,'frame not prepared or draw count jumped');
-      const m=await metrics(frame,basePixels);phases.push({frame,contours:m.contours,armMax:m.armMax,floorMax:m.floorMax,hash:m.hash});
+      const m=await metrics(frame,basePixels);await raw(frame);phases.push({frame,contours:m.contours,armMax:m.armMax,floorMax:m.floorMax,hash:m.hash});
       if([1,Math.floor(c.peak/2),c.peak,c.cycle].includes(frame))await shot('frame-'+frame,canvas);
      }
      assert.deepEqual(phases.at(-1).hash,first.hash,'return differs from exact approved crop');
      assert.notDeepEqual(phases[c.peak-1].hash,first.hash,'peak unchanged');
-     await button('查看原圖').click();await cue.waitFor();assert.equal(digest(await wrap.screenshot()),before,'restore differs from approved paired art');await shot('restore',wrap);
+     await page.waitForFunction(()=>document.querySelector('[data-exercise-motion]').dataset.motionState==='held');await page.emulateMedia({reducedMotion:'reduce'});await cue.waitFor();assert.equal(await decodedRaster(),before,'reduced-motion restore decoded pixels differ from approved paired art');assert.equal(await cue.locator('path').getAttribute('d'),beforeCue,'restored cue geometry differs');assert.equal(digest(await pictureElement.screenshot()),beforeVisual,'restored rendered picture bytes differ');await shot('restore',wrap);
      const row={engine:engine.name(),width,id:c.id,canvas:[rect.width,rect.height],phases,lateTicks,wallMs:Date.now()-timeStart};rows.push(row);
      console.log('PASS',engine.name(),width,c.id,'frames',phases.length,'late polling',lateTicks);
      if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify({geom,rows},null,2));

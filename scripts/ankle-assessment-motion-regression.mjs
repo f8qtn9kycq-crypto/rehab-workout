@@ -44,7 +44,7 @@ assert.match(illustration,/const endpointSourceX = 944/);assert.match(illustrati
 assert(illustration.includes('/assessment-visuals/ankle-mobility-half-kneeling.webp'));
 assert.match(illustration,/to="#ankle-method"/);
 const preview=read('src/components/ExerciseMotionPreview.tsx');
-assert.match(preview,/const lastDraw = once \? frameCount - 1 : frameCount/);
+assert.match(preview,/const transitionCount = once \? frameCount - 1 : frameCount/);
 assert.match(preview,/aria-describedby=\{active \? descriptionId : undefined\}/);
 assert.match(preview,/inert=\{active\}/);assert.match(preview,/inert=\{!active\}/);
 assert.match(read('src/pages/AnkleMobilityPage.tsx'),/motionPreview=\{stage === 'home' && tab === 'method'\}/);

@@ -5,6 +5,7 @@ import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
 import AnkleMobilityIllustration from '../components/AnkleMobilityIllustration';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from '../components/AnkleMobilityEducation';
 import SafetyGate from '../components/SafetyGate';
+import MotionPlaybackControl from '../components/MotionPlaybackControl';
 import { useI18n } from '../services/i18n';
 import { ANKLE_MOBILITY_CHECK_HASH, ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
 import { safetyStorageKey } from '../data/safety';
@@ -12,12 +13,16 @@ import { canEnterSession, getSafetyStatus, type SafetyStatus } from '../utils/sa
 
 export function AnkleMobilityShell() {
   const { language, setLanguage, t } = useI18n();
+  const { pathname, hash } = useLocation();
+  const showMotionControl = pathname === ANKLE_MOBILITY_PATH && !isCheckHash(hash)
+    && !['#ankle-method', '#ankle-why', '#ankle-references', '#ankle-next'].includes(hash);
   return (
     <div className="safe-top min-h-screen bg-calm-50">
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
         <Link to="/" className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-calm-800 underline underline-offset-4">
           {t('ankleMobility.backToRehab')}
         </Link>
+        {showMotionControl && <MotionPlaybackControl />}
         <div role="group" aria-label={t('app.languageGroup')} className="inline-flex gap-1 rounded-full border border-calm-200 bg-white p-0.5">
           {(['zh-TW', 'en'] as const).map((option) => (
             <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option}

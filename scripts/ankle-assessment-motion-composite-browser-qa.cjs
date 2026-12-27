@@ -37,7 +37,7 @@ const cases=(process.env.QA_CASE||'normal,reduced,live-reduced,offscreen,worker4
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  try{for(const engine of engines){const b=await launchBrowser(engine);
- try{for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const name of cases){
+ try{for(const width of (process.env.QA_WIDTH||'320,375,390').split(',').map(Number))for(const locale of (process.env.QA_LOCALE||'zh-TW,en').split(','))for(const name of cases){
   const c=await b.newContext({viewport:{width,height:844},locale,serviceWorkers:'block',reducedMotion:name==='reduced'?'reduce':'no-preference'});
   const q=labels[locale],errors=[];
   let release,hitResolve;const gate=new Promise(r=>release=r),hit=new Promise(r=>hitResolve=r);
@@ -85,8 +85,14 @@ const cases=(process.env.QA_CASE||'normal,reduced,live-reduced,offscreen,worker4
     await p.locator('nav[aria-label] a').nth(1).click();await state('idle');assert(!(await composite.isVisible()));assert.equal((await stats(p)).live,0);
     await p.locator('nav[aria-label] a').nth(0).click();await wrap.scrollIntoViewIfNeeded();await state('held');assert.equal((await stats(p)).workers,2);assert.equal((await stats(p)).draws,64);assert.equal((await stats(p)).live,0);
     detail={geometry,rightHash:right1,frameHashes,rawParity:!!process.env.QA_CONTOUR_IMAGES,draws:s.draws,reentry:true,layoutStable:true};
+   }else if(name==='switch'){
+    await state('held');await active();const toggle=p.locator('[data-motion-page-control]');assert.equal(await toggle.count(),1);
+    await toggle.scrollIntoViewIfNeeded();assert.equal(await toggle.getAttribute('aria-checked'),'true');
+    const box=await toggle.boundingBox();assert(box.width>=44&&box.height>=44);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await toggle.focus();await p.keyboard.press('Space');await state('paused');await staticSource(source);assert.equal(await toggle.getAttribute('aria-checked'),'false');assert(await toggle.evaluate(e=>e===document.activeElement));
+    await toggle.click();await wrap.scrollIntoViewIfNeeded();await state('held');await active();assert.equal((await stats(p)).workers,2);assert.equal((await stats(p)).draws,64);
    }else if(name==='reduced'){
-    await state('reduced');await staticSource(source);assert.equal((await stats(p)).workers,0);await p.emulateMedia({reducedMotion:'no-preference'});await p.waitForTimeout(350);assert.equal((await stats(p)).workers,0);await staticSource(source);
+    await state('reduced');await staticSource(source);assert.equal((await stats(p)).workers,0);assert(await p.locator('[data-motion-page-control]').isDisabled());await p.emulateMedia({reducedMotion:'no-preference'});await p.waitForTimeout(350);assert.equal((await stats(p)).workers,0);await staticSource(source);
    }else if(name==='live-reduced'){
     await state('playing');await active();await p.emulateMedia({reducedMotion:'reduce'});await state('reduced');await staticSource(source);const s=await stats(p);await p.emulateMedia({reducedMotion:'no-preference'});await p.waitForTimeout(350);assert.deepEqual(await stats(p),s);assert.equal(s.live,0);
    }else if(name==='offscreen'){
@@ -106,7 +112,7 @@ const cases=(process.env.QA_CASE||'normal,reduced,live-reduced,offscreen,worker4
    }else if(name==='hidden'){
     for(const hash of ['#ankle-why','#ankle-next','#ankle-method','#ankle-record-entry','#ankle-result']){
       await p.goto(origin+'/ankle-mobility'+hash,{waitUntil:'domcontentloaded'});await state('idle');
-      assert(!(await wrap.isVisible()));assert.equal(await image.getAttribute('src'),null,'hidden entry must not request endpoint source');assert.equal((await stats(p)).workers,0);
+      assert(!(await wrap.isVisible()));assert.equal(await p.locator('[data-motion-page-control]').count(),0);assert.equal(await image.getAttribute('src'),null,'hidden entry must not request endpoint source');assert.equal((await stats(p)).workers,0);
       await p.waitForTimeout(150);assert.equal((await stats(p)).workers,0);
     }
     await p.evaluate(()=>localStorage.setItem('rehab.safetyGate.v1',JSON.stringify({completed:true,blocked:false,redFlags:[],safetyDate:new Date().toLocaleDateString('en-CA')})));

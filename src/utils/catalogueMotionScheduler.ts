@@ -25,7 +25,7 @@ export function createCatalogueMotionScheduler(maxActive = MAX_CATALOGUE_ACTIVE)
       prepared() {
         if (preparing === request) { preparing=undefined;queueMicrotask(grant); }
       },
-      waiting() { return queue.size > 0; },
+      waiting() { return active.size >= maxActive && queue.size > 0; },
     };
   };
 }

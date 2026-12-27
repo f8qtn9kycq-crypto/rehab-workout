@@ -42,9 +42,15 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const submit=id=>slots.set(id,queue(()=>starts.push(id)));
   for(const id of [0,1,2,3,4,5])submit(id);
   slots.get(5).release(); // queued offscreen/cancelled never obtains a slot
-  await tick();assert.deepEqual(starts,[0]);slots.get(0).prepared();
-  await tick();assert.deepEqual(starts,[0,1]);slots.get(1).prepared();
-  await tick();assert.deepEqual(starts,[0,1,2]);slots.get(2).prepared();
+  await tick();assert.deepEqual(starts,[0]);
+  assert.equal(slots.get(0).waiting(),false,'preparation queue is not contention while cache capacity remains');
+  slots.get(0).prepared();
+  await tick();assert.deepEqual(starts,[0,1]);
+  assert.equal(slots.get(0).waiting(),false,'slow preparation must not evict a playing cache when active < maxActive');
+  slots.get(1).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);
+  assert.equal(slots.get(0).waiting(),true,'a full cache with queued work must yield at a natural cycle boundary');
+  slots.get(2).prepared();
   await tick();assert.deepEqual(starts,[0,1,2]);assert(slots.get(0).waiting());
   slots.get(0).release();submit(0);await tick();assert.deepEqual(starts,[0,1,2,3]);
   slots.get(3).prepared();slots.get(1).release();submit(1);await tick();assert.deepEqual(starts,[0,1,2,3,4]);

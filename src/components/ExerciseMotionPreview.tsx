@@ -11,6 +11,10 @@ type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | '
 // into this window must retain its static art until it has an accessible stop
 // mechanism; never speed up the approved motion to fit the budget.
 const maxAutoMotionMs = 5000;
+// The assessment has an accessible global stop and a finite 32-phase entry.
+// Allow measured slow timer delivery to finish those same phases, never a
+// faster catch-up or longer nominal motion. All other surfaces keep 5s.
+const maxAssessmentPlaybackMs = 8000;
 const maxPreparationMs = 8000;
 const initialVisibilityRatio = 0.25;
 
@@ -56,6 +60,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   const motionEnabled = useMotionPlaybackEnabled();
   const looping = motion.playback === 'cycle';
   const once = motion.playback === 'once';
+  const assessmentComposition = !!composeFigure;
   const descriptionId = useId();
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
@@ -166,14 +171,15 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       setMode('playing');
       releaseSlot?.prepared();
       const visibleSince = performance.now();
+      const playbackLimit = once && assessmentComposition ? maxAssessmentPlaybackMs : maxAutoMotionMs;
       let drawn = 0;
       // Even when worker preparation is slow, do not leave automatic motion
       // running indefinitely. Fall back to the original if the cycle stalls.
-      if (!looping) limit = window.setTimeout(fail, maxAutoMotionMs);
+      if (!looping) limit = window.setTimeout(fail, playbackLimit);
       clock = window.setInterval(() => {
         if (!valid()) return;
         if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
-        if (!looping && performance.now() - visibleSince >= maxAutoMotionMs) { fail(); return; }
+        if (!looping && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
         try {
           const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
@@ -290,7 +296,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, decodedSourceImage]);
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, decodedSourceImage, assessmentComposition]);
 
   // Assessment composition is deliberately isolated from the existing
   // catalogue/detail illustration layout and its reserved status rows.

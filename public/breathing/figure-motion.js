@@ -34,7 +34,7 @@ const motionListeners=new Set();
 function setMotionEnabled(value){motionEnabled=value;for(const listener of motionListeners)listener();}
 export function mountGuideMotion(root){
  const pref=matchMedia('(prefers-reduced-motion: reduce)'), controllers=[],pending=new Set();
- let active=null,disposed=false,halted=false,observer=null;
+ let active=null,disposed=false,halted=false,observer=null,observerEpoch=0,restoreFromCache=false;
  const allowed=()=>!disposed&&!halted&&motionEnabled&&!document.hidden&&!pref.matches&&(root instanceof HTMLDialogElement?root.open:!document.querySelector('dialog[open]'));
  function drain(){
   if(active||!allowed())return;
@@ -128,8 +128,12 @@ export function mountGuideMotion(root){
  function onToggle(){updateControl();if(!motionEnabled)for(const c of controllers){if(!c.finished||c.retry)c.stop(pref.matches?'reduced':'paused',true);}else for(const c of controllers)c.resume();}
  button.addEventListener('click',toggle);motionListeners.add(onToggle);updateControl();
  if(pref.matches&&motionEnabled)setMotionEnabled(false);
- if(typeof IntersectionObserver==='function'&&controllers.some(c=>!c.finished||c.retry)){
+ function stopObserving(){observerEpoch++;observer?.takeRecords();observer?.disconnect();observer=null;}
+ function observeEligible(){
+  if(typeof IntersectionObserver!=='function'||!controllers.some(c=>!c.finished||c.retry))return;
+  const epoch=++observerEpoch;
   observer=new IntersectionObserver(entries=>{
+   if(disposed||halted||epoch!==observerEpoch)return;
    for(const entry of entries){
     const c=controllers.find(x=>x.stage===entry.target);if(!c)continue;
     c.visible=entry.intersectionRatio>=.25;
@@ -140,13 +144,27 @@ export function mountGuideMotion(root){
   },{threshold:[0,.25]});
   for(const c of controllers)if(!c.finished||c.retry)observer.observe(c.stage);
  }
+ observeEligible();
  function resumeVisible(){if(allowed()){for(const c of controllers)c.resume();drain();}}
  function pause(){if(document.hidden){for(const c of controllers)if(!c.finished)c.stop('fallback',true);}else resumeVisible();}
- function hide(){halted=true;for(const c of controllers)c.stop('fallback');}
+ function hide(event){
+  halted=true;restoreFromCache=event.persisted===true;stopObserving();
+  for(const c of controllers){
+   c.visible=false;
+   if(!c.finished||c.retry)c.stop(pref.matches?'reduced':!motionEnabled?'paused':'fallback',restoreFromCache);
+  }
+ }
+ function show(event){
+  // Only the matching BFCache restore may restart a halted mount. Re-observe
+  // the current viewport instead of trusting visibility from the old epoch.
+  if(disposed||!halted||!restoreFromCache||event.persisted!==true)return;
+  restoreFromCache=false;halted=false;if(pref.matches)setMotionEnabled(false);else updateControl();observeEligible();
+ }
  function preference(){if(pref.matches){setMotionEnabled(false);for(const c of controllers)if(c.retry)c.stop('reduced',true);}else updateControl();}
  document.addEventListener('close',resumeVisible,true);
  document.addEventListener('visibilitychange',pause);
  window.addEventListener('pagehide',hide);
+ window.addEventListener('pageshow',show);
  if(pref.addEventListener)pref.addEventListener('change',preference);else pref.addListener?.(preference);
- return ()=>{disposed=true;observer?.disconnect();for(const c of controllers){c.stop('disposed');c.cleanup();}pending.clear();document.removeEventListener('visibilitychange',pause);window.removeEventListener('pagehide',hide);document.removeEventListener('close',resumeVisible,true);motionListeners.delete(onToggle);button.removeEventListener('click',toggle);control.remove();if(pref.removeEventListener)pref.removeEventListener('change',preference);else pref.removeListener?.(preference);};
+ return ()=>{disposed=true;restoreFromCache=false;stopObserving();for(const c of controllers){c.stop('disposed');c.cleanup();}pending.clear();document.removeEventListener('visibilitychange',pause);window.removeEventListener('pagehide',hide);window.removeEventListener('pageshow',show);document.removeEventListener('close',resumeVisible,true);motionListeners.delete(onToggle);button.removeEventListener('click',toggle);control.remove();if(pref.removeEventListener)pref.removeEventListener('change',preference);else pref.removeListener?.(preference);};
 }

@@ -336,9 +336,29 @@ async function launch(engine){
             });
           }
           if(['all','catalog'].includes(qaType)){
+            // All supported catalogue cards mount a motion shell even offscreen.
+            // Reduced motion makes this inventory check deterministic; normal
+            // autoplay, visibility and queue behavior are covered by the dedicated
+            // catalogue browser suite.
+            await context({reduced:true},async({p})=>{
+              await p.goto(origin+'/exercises?mode=all&bodyArea=all');
+              await p.waitForSelector('a[href^="/exercise/'+id+'"]');
+              const wraps=p.locator('[data-exercise-motion][data-motion-surface=catalog]');
+              assert.equal(await wraps.count(),ids.length);
+              assert.equal(await p.locator('[data-exercise-motion]').count(),ids.length);
+              assert.equal(await p.locator('canvas[role=img]').count(),ids.length);
+              for(const target of ids){
+                const card=p.locator('article').filter({has:p.locator('a[href^="/exercise/'+target+'?"]')});
+                const motion=card.locator('[data-exercise-motion][data-motion-surface=catalog]');
+                assert.equal(await motion.count(),1);
+                assert.equal(await motion.getAttribute('data-motion-state'),'reduced');
+                assert.equal(await motion.locator('canvas[role=img]').count(),1);
+                assert(!(await motion.locator('canvas[role=img]').isVisible()));
+              }
+              assert.equal((await snapshot(p)).started,0);
+            });
             await context({},async({p})=>{
-              await p.goto(origin+'/exercises?mode=all&bodyArea=all');await p.waitForSelector('a[href^="/exercise/'+id+'"]');assert.equal(await p.locator('[data-exercise-motion],canvas[role=img]').count(),0);assert.equal((await snapshot(p)).started,0);
-              await p.goto(origin+'/exercise/neck-heat-relax');await p.waitForSelector('#overview h1');assert.equal(await p.locator('[data-exercise-motion]').count(),0);assert.equal((await snapshot(p)).started,0);
+              await p.goto(origin+'/exercise/neck-heat-relax');await p.waitForSelector('#overview h1');assert.equal(await p.locator('[data-exercise-motion],canvas[role=img]').count(),0);assert.equal((await snapshot(p)).started,0);
               addRow({case:'catalog/non-target',engine:engine.name(),id,width,locale});
             });
           }

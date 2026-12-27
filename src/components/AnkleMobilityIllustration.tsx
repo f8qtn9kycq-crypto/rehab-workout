@@ -21,7 +21,8 @@ export default function AnkleMobilityIllustration({
   const directLabels = landing || standalone;
   const [usePngFallback, setUsePngFallback] = useState(false);
   const [sourceUnavailable, setSourceUnavailable] = useState(false);
-  const [endpointReady, setEndpointReady] = useState(false);
+  const [endpointImage, setEndpointImage] = useState<HTMLImageElement>();
+  const endpointReady = !!endpointImage;
   const [endpointFailed, setEndpointFailed] = useState(false);
   const composite = landing && standalone;
   const sourceFailed = () => {
@@ -90,12 +91,19 @@ export default function AnkleMobilityIllustration({
               width={1774} height={887} alt={t('movementArt.motion.assessmentEndpointAlt')}
               decoding="async" className="absolute top-0 h-auto max-w-none"
               style={{ width: (1774 / panelSourceWidth * 100) + '%', left: (-endpointSourceX / panelSourceWidth * 100) + '%' }}
-              onLoad={event => {
-                const valid = event.currentTarget.naturalWidth === 1774 && event.currentTarget.naturalHeight === 887;
-                setEndpointReady(valid);
-                if (!valid) setEndpointFailed(true);
+              onLoad={async event => {
+                const source = event.currentTarget;
+                try {
+                  if (source.naturalWidth !== 1774 || source.naturalHeight !== 887) throw new Error('Unexpected assessment art dimensions');
+                  await source.decode();
+                  if (source.isConnected && source.complete
+                    && source.currentSrc === new URL(standaloneAnkleStanceWebp, document.baseURI).href
+                    && source.naturalWidth === 1774 && source.naturalHeight === 887) setEndpointImage(source);
+                } catch {
+                  if (source.isConnected) { setEndpointImage(undefined); setEndpointFailed(true); }
+                }
               }}
-              onError={() => { setEndpointReady(false); setEndpointFailed(true); }} />
+              onError={() => { setEndpointImage(undefined); setEndpointFailed(true); }} />
           </div>
           <p data-ankle-endpoint-label className="text-center text-[13px] font-bold leading-tight text-calm-800">{t('movementArt.motion.assessmentEndpointLabel')}</p>
         </div>
@@ -109,6 +117,7 @@ export default function AnkleMobilityIllustration({
       visualLabel={t('movementArt.motion.assessmentLabel')}
       description={t('movementArt.motion.assessmentNote')}
       idleDescription={t('movementArt.motion.assessmentIdleNote')}
+      decodedSourceImage={endpointImage}
       composeFigure={compose}>{figure}</ExerciseMotionPreview>
   );
 }

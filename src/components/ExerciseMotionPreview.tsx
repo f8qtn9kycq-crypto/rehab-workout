@@ -45,9 +45,12 @@ type Props = {
   visualLabel?: string;
   description?: string;
   idleDescription?: string;
+  // Assessment already owns a decoded immutable source image. It must not
+  // start another cold fetch or clear a DOM-owned image on controller cleanup.
+  decodedSourceImage?: HTMLImageElement;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const motionEnabled = useMotionPlaybackEnabled();
@@ -208,6 +211,14 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
+      if (decodedSourceImage) {
+        if (!decodedSourceImage.isConnected || !decodedSourceImage.complete
+          || decodedSourceImage.currentSrc !== new URL(motion.source, document.baseURI).href
+          || decodedSourceImage.naturalWidth !== motion.sourceSize[0]
+          || decodedSourceImage.naturalHeight !== motion.sourceSize[1]) { fail(); return; }
+        void prepare(decodedSourceImage);
+        return;
+      }
       image = new Image();
       image.onerror = fail;
       image.onload = () => { if (valid()) void prepare(image!); };
@@ -279,7 +290,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch]);
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, decodedSourceImage]);
 
   // Assessment composition is deliberately isolated from the existing
   // catalogue/detail illustration layout and its reserved status rows.

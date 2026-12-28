@@ -16,7 +16,9 @@ function makeField(){ const step=4,cols=Math.ceil(W/step)+1,rows=Math.ceil(H/ste
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)v.push(full(i*step,j*step));
  return (x,y)=>{let X=x/step,Y=y/step;if(X<0||Y<0||X>=cols-1||Y>=rows-1)return[0,0];let i=Math.floor(X),j=Math.floor(Y),fx=X-i,fy=Y-j,k=j*cols+i,a=v[k],b=v[k+1],c=v[k+cols],d=v[k+cols+1];return [((1-fx)*a[0]+fx*b[0])*(1-fy)+((1-fx)*c[0]+fx*d[0])*fy,((1-fx)*a[1]+fx*b[1])*(1-fy)+((1-fx)*c[1]+fx*d[1])*fy]};
  }
-function stanceEdge(y){if(y<530)return 325;if(y<645)return 325-(y-530)*.105;if(y<780)return 313-(y-645)*.09;if(y<800)return 302;if(y<872)return 323;return 827}
+// Keep the planted shoe on the left; the first moving-sole frames extend
+// below the old y=872 boundary. Restore the distant floor separately at y=910.
+function stanceEdge(y){if(y<530)return 325;if(y<645)return 325-(y-530)*.105;if(y<780)return 313-(y-645)*.09;if(y<800)return 302;return 323}
 function warp(g,p,t,c){const [dx,dy]=field(...p),a=-.24*t,cx=351,cy=690,xx=p[0]-cx,yy=p[1]-cy;const fx=cx+5*t+xx*Math.cos(a)-yy*Math.sin(a),fy=cy+101*t+xx*Math.sin(a)+yy*Math.cos(a);let m=smooth(665,693,p[1]);return [(p[0]+dx*t)*(1-m)+fx*m,(p[1]+dy*t)*(1-m)+fy*m]}
 const g={grid:[307,442,430,793]},OY=0;
 function drawMesh(g,src,t,c){
@@ -44,7 +46,7 @@ self.onmessage=({data})=>{
   }else if(data.type==='base'&&subject){base=new Uint8ClampedArray(data.base);baseline=new Uint8ClampedArray(data.baseline);if(base.length!==CW*CH*4||baseline.length!==base.length)throw Error('Invalid baseline');self.postMessage({ready:true});}
   else if(data.type==='phase'&&base){const phase=Number(data.phase);if(!Number.isInteger(phase)||phase<0||phase>=28)throw Error('Invalid phase');const t=smooth(0,28,phase),buffer=drawMesh(g,subject,1-t,null).buffer;self.postMessage({phase,mesh:buffer},[buffer]);}
   else if(data.type==='stable'&&base){const pix=new Uint8ClampedArray(data.buffer);if(pix.length!==CW*CH*4)throw Error('Invalid phase pixels');
-   for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const X=(x+.5)/S,Y=(y+.5)/SY;if(Y<448||X<stanceEdge(Y)||X>432||Y>=875){const i=(y*CW+x)*4;for(let k=0;k<4;k++)pix[i+k]=baseline[i+k]}}
+   for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const X=(x+.5)/S,Y=(y+.5)/SY;if(Y<448||X<stanceEdge(Y)||X>432||Y>=910){const i=(y*CW+x)*4;for(let k=0;k<4;k++)pix[i+k]=baseline[i+k]}}
    self.postMessage({phase:data.phase,buffer:pix.buffer},[pix.buffer]);
   }else throw Error('Unexpected single-leg stand worker request');
  }catch{self.postMessage({error:true});}

@@ -110,6 +110,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
+    let alphabetWakeTimer: number | undefined;
+    let alphabetWakeFrame: number | undefined;
     let limit: number | undefined;
     let initialCheck: number | undefined;
     let observer: IntersectionObserver | undefined;
@@ -128,6 +130,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function stopWork() {
       cancelSlot();
       window.clearInterval(clock);
+      window.clearTimeout(alphabetWakeTimer);
+      alphabetWakeTimer = undefined;
+      if (alphabetWakeFrame !== undefined) window.cancelAnimationFrame(alphabetWakeFrame);
+      alphabetWakeFrame = undefined;
       window.clearTimeout(limit);
       if (image) {
         image.onload = null;
@@ -187,15 +193,16 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function begin(renderer: PreparedMotionRenderer) {
       window.clearTimeout(limit);
       renderer.draw(0);
+      const alphabetFirstDrawAt = extendedOnce ? performance.now() : undefined;
       setMode('playing');
       releaseSlot?.prepared();
-      const visibleSince = performance.now();
+      const visibleSince = alphabetFirstDrawAt ?? performance.now();
       const playbackLimit = once && assessmentComposition ? maxAssessmentPlaybackMs : motionLimitMs;
       let drawn = 0;
       // Even when worker preparation is slow, do not leave automatic motion
       // running indefinitely. Fall back to the original if the cycle stalls.
       if (!looping) limit = window.setTimeout(fail, playbackLimit);
-      clock = window.setInterval(() => {
+      function drawNext() {
         if (!valid()) return;
         if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
         if (!looping && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
@@ -203,6 +210,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
           renderer.draw(next);
+          if (extendedOnce && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
           drawn++;
           if (drawn === transitionCount) {
             if (!looping) { finish('held'); return; }
@@ -215,7 +223,59 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
             }
           }
         } catch { fail(); }
-      }, frameInterval);
+      }
+
+      if (extendedOnce) {
+        // A visible alphabet trace has 70 transitions in a 7s nominal trace.
+        // Timer delivery may drift; either the timer or a painted browser frame
+        // can wake the SAME next phase, at least 100ms after the previous draw
+        // completes. Never draw several phases to catch up to an absolute clock.
+        let nextDue = visibleSince + frameInterval;
+        let timerRevision = 0;
+        let nearWakeArmed = false;
+        function armTimer(delay = frameInterval) {
+          window.clearTimeout(alphabetWakeTimer);
+          const revision = ++timerRevision;
+          alphabetWakeTimer = window.setTimeout(() => {
+            if (revision !== timerRevision || !valid()) return;
+            alphabetWakeTimer = undefined;
+            attemptNext('timer');
+            // An unusually early timer must not shorten the phase interval.
+            if (valid() && alphabetWakeTimer === undefined) armTimer(Math.max(1, nextDue - performance.now()));
+          }, delay);
+        }
+        function attemptNext(source: 'timer' | 'frame') {
+          if (!valid()) return;
+          const now = performance.now();
+          if (now - visibleSince >= playbackLimit) { fail(); return; }
+          if (now < nextDue) {
+            // If the frame just precedes the deadline, re-arm the one timer
+            // for the small remainder. Missing this wake can otherwise cost
+            // an extra display refresh per phase. The same due check still
+            // prevents an early draw, even when this timer itself is delayed.
+            if (source === 'frame' && !nearWakeArmed && nextDue - now <= 8) {
+              nearWakeArmed = true;
+              armTimer(Math.max(1, nextDue - now));
+            }
+            return;
+          }
+          drawNext();
+          if (!valid()) return;
+          nextDue = performance.now() + frameInterval;
+          nearWakeArmed = false;
+          armTimer();
+        }
+        function onAlphabetFrame() {
+          alphabetWakeFrame = undefined;
+          attemptNext('frame');
+          if (valid()) alphabetWakeFrame = window.requestAnimationFrame(onAlphabetFrame);
+        }
+        armTimer();
+        alphabetWakeFrame = window.requestAnimationFrame(onAlphabetFrame);
+      } else {
+        // The ordinary loops and assessment entry retain their existing clock.
+        clock = window.setInterval(drawNext, frameInterval);
+      }
     }
 
     const eligible = () => valid() && !started && canStart && canAnimate()

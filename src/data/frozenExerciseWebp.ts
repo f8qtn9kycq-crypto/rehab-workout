@@ -6,6 +6,8 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'catalog-quadriceps-foam-roller': '/exercise-visuals/detail/catalog-quadriceps-foam-roller/breathing-style-v1.webp',
   'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp',
   'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp',
+  'ankle-single-leg-stand': '/exercise-visuals/detail/ankle-single-leg-stand/breathing-style-v2.webp',
+  'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/breathing-style-v2.webp',
   'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp',
   'ankle-circles': '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp',

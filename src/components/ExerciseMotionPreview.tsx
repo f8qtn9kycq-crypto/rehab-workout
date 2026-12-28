@@ -16,6 +16,7 @@ const maxAutoMotionMs = 5000;
 // faster catch-up or longer nominal motion. All other surfaces keep 5s.
 const maxAssessmentPlaybackMs = 8000;
 const maxPreparationMs = 8000;
+const maxExtendedOnceMs = 8000;
 const initialVisibilityRatio = 0.25;
 
 // Match IntersectionObserver's viewport-area threshold without assuming that
@@ -53,9 +54,12 @@ type Props = {
   // start another cold fetch or clear a DOM-owned image on controller cleanup.
   decodedSourceImage?: HTMLImageElement;
   onDirectionAvailableChange?: (available: boolean) => void;
+  // Letter selection explicitly remounts a finite trace, so it can recover
+  // after an interruption or failed preparation without replaying on visibility.
+  allowSelectionRetry?: boolean;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage, onDirectionAvailableChange }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage, onDirectionAvailableChange, allowSelectionRetry = false }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const motionEnabled = useMotionPlaybackEnabled();
@@ -64,13 +68,17 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   const assessmentComposition = !!composeFigure;
   const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
   const descriptionId = useId();
+  const extendedOnce = once && 'extendedOnce' in motion && motion.extendedOnce === true;
+  const catalogCaptionKey = 'catalogCaptionKey' in motion ? motion.catalogCaptionKey : undefined;
   const figureRef = useRef<HTMLDivElement>(null);
   const originalRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
   useEffect(() => {
-    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed' && mode !== 'paused');
-  }, [enabled, motionEnabled, mode, onDirectionAvailableChange]);
+    const recoverable = mode === 'fallback' || mode === 'failed';
+    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'paused'
+      && (!recoverable || allowSelectionRetry));
+  }, [enabled, motionEnabled, mode, onDirectionAvailableChange, allowSelectionRetry]);
   const [visibilityEpoch, setVisibilityEpoch] = useState(0);
   const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
@@ -83,6 +91,13 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     const canvas = canvasRef.current;
     if (!enabled || !motionEnabled || !figure || !canvas) return;
 
+    // A longer authored letter path is allowed only when the page owns a
+    // visible, enabled stop switch. Other motions retain the five-second cap.
+    const hasStopControl = () => {
+      const control = document.querySelector<HTMLButtonElement>('button[data-motion-page-control][role="switch"]');
+      return !!control && !control.disabled && control.getAttribute('aria-checked') === 'true' && control.getClientRects().length > 0;
+    };
+    const motionLimitMs = extendedOnce ? maxExtendedOnceMs : maxAutoMotionMs;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const controller = new AbortController();
     let disposed = false;
@@ -92,14 +107,18 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let releaseSlot: CatalogueSlot | undefined;
     let restartOnVisibility = false;
     let restartIssued = false;
+    let pageFrozen = false;
+    let resumeAfterBFCache = false;
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
+    let alphabetWakeTimer: number | undefined;
+    let alphabetWakeFrame: number | undefined;
     let limit: number | undefined;
     let initialCheck: number | undefined;
     let observer: IntersectionObserver | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
-    const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0;
+    const canAnimate = () => !pageFrozen && !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
 
     function cancelSlot() {
       releaseSlot?.release();
@@ -113,6 +132,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function stopWork() {
       cancelSlot();
       window.clearInterval(clock);
+      window.clearTimeout(alphabetWakeTimer);
+      alphabetWakeTimer = undefined;
+      if (alphabetWakeFrame !== undefined) window.cancelAnimationFrame(alphabetWakeFrame);
+      alphabetWakeFrame = undefined;
       window.clearTimeout(limit);
       if (image) {
         image.onload = null;
@@ -172,15 +195,16 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function begin(renderer: PreparedMotionRenderer) {
       window.clearTimeout(limit);
       renderer.draw(0);
+      const alphabetFirstDrawAt = extendedOnce ? performance.now() : undefined;
       setMode('playing');
       releaseSlot?.prepared();
-      const visibleSince = performance.now();
-      const playbackLimit = once && assessmentComposition ? maxAssessmentPlaybackMs : maxAutoMotionMs;
+      const visibleSince = alphabetFirstDrawAt ?? performance.now();
+      const playbackLimit = once && assessmentComposition ? maxAssessmentPlaybackMs : motionLimitMs;
       let drawn = 0;
       // Even when worker preparation is slow, do not leave automatic motion
       // running indefinitely. Fall back to the original if the cycle stalls.
       if (!looping) limit = window.setTimeout(fail, playbackLimit);
-      clock = window.setInterval(() => {
+      function drawNext() {
         if (!valid()) return;
         if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
         if (!looping && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
@@ -188,6 +212,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
           renderer.draw(next);
+          if (extendedOnce && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
           drawn++;
           if (drawn === transitionCount) {
             if (!looping) { finish('held'); return; }
@@ -200,7 +225,59 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
             }
           }
         } catch { fail(); }
-      }, frameInterval);
+      }
+
+      if (extendedOnce) {
+        // A visible alphabet trace has 70 transitions in a 7s nominal trace.
+        // Timer delivery may drift; either the timer or a painted browser frame
+        // can wake the SAME next phase, at least 100ms after the previous draw
+        // completes. Never draw several phases to catch up to an absolute clock.
+        let nextDue = visibleSince + frameInterval;
+        let timerRevision = 0;
+        let nearWakeArmed = false;
+        function armTimer(delay = frameInterval) {
+          window.clearTimeout(alphabetWakeTimer);
+          const revision = ++timerRevision;
+          alphabetWakeTimer = window.setTimeout(() => {
+            if (revision !== timerRevision || !valid()) return;
+            alphabetWakeTimer = undefined;
+            attemptNext('timer');
+            // An unusually early timer must not shorten the phase interval.
+            if (valid() && alphabetWakeTimer === undefined) armTimer(Math.max(1, nextDue - performance.now()));
+          }, delay);
+        }
+        function attemptNext(source: 'timer' | 'frame') {
+          if (!valid()) return;
+          const now = performance.now();
+          if (now - visibleSince >= playbackLimit) { fail(); return; }
+          if (now < nextDue) {
+            // If the frame just precedes the deadline, re-arm the one timer
+            // for the small remainder. Missing this wake can otherwise cost
+            // an extra display refresh per phase. The same due check still
+            // prevents an early draw, even when this timer itself is delayed.
+            if (source === 'frame' && !nearWakeArmed && nextDue - now <= 8) {
+              nearWakeArmed = true;
+              armTimer(Math.max(1, nextDue - now));
+            }
+            return;
+          }
+          drawNext();
+          if (!valid()) return;
+          nextDue = performance.now() + frameInterval;
+          nearWakeArmed = false;
+          armTimer();
+        }
+        function onAlphabetFrame() {
+          alphabetWakeFrame = undefined;
+          attemptNext('frame');
+          if (valid()) alphabetWakeFrame = window.requestAnimationFrame(onAlphabetFrame);
+        }
+        armTimer();
+        alphabetWakeFrame = window.requestAnimationFrame(onAlphabetFrame);
+      } else {
+        // The ordinary loops and assessment entry retain their existing clock.
+        clock = window.setInterval(drawNext, frameInterval);
+      }
     }
 
     const eligible = () => valid() && !started && canStart && canAnimate()
@@ -217,7 +294,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function startWork() {
       started = true;
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
-        || frameInterval <= 0 || transitionCount * frameInterval > maxAutoMotionMs) { fail(); return; }
+        || frameInterval <= 0 || transitionCount * frameInterval > motionLimitMs) { fail(); return; }
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
@@ -271,19 +348,35 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       else if (!observer) onGeometry();
       else startIfVisible();
     }
-    function onPageHide() {
-      // Do not reanimate BFCache restores or create a new worker after leaving.
+    function onPageHide(event: PageTransitionEvent) {
+      // Release all live work while away. Only a previously eligible cyclic
+      // figure may restart after a real, persisted same-document restoration.
+      // Failed sources, finite demonstrations and explicit stops never replay.
+      pageFrozen = true;
+      resumeAfterBFCache = event.isTrusted && event.persisted && looping
+        && !preference.matches && (valid() || restartOnVisibility);
       if (valid() || catalog && held || restartOnVisibility) finish('fallback');
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (!pageFrozen || !event.isTrusted || !event.persisted) return;
+      pageFrozen = false;
+      if (!resumeAfterBFCache) return;
+      resumeAfterBFCache = false;
+      if (preference.matches) { finish('reduced'); return; }
+      // Reuse the scheduler/visibility threshold instead of preparing directly.
+      restartOnVisibility = true;
+      restartIfVisible();
     }
     function onPreference(event: MediaQueryListEvent) {
       // Reduced motion always restores original art, including a finished
       // still frame. A later no-preference change does not automatically replay.
-      if (event.matches) finish('reduced');
+      if (event.matches) { resumeAfterBFCache = false; finish('reduced'); }
     }
     if (preference.addEventListener) preference.addEventListener('change', onPreference);
     else preference.addListener?.(onPreference);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     window.addEventListener('scroll', onGeometry, { capture: true, passive: true });
     window.addEventListener('resize', onGeometry);
 
@@ -295,12 +388,13 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       releaseCanvas();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('scroll', onGeometry, true);
       window.removeEventListener('resize', onGeometry);
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, decodedSourceImage, assessmentComposition]);
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, decodedSourceImage, assessmentComposition, extendedOnce]);
 
   // Assessment composition is deliberately isolated from the existing
   // catalogue/detail illustration layout and its reserved status rows.
@@ -375,6 +469,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
           </div>
         </div>
       </div>
+      {catalog && catalogCaptionKey && <p aria-hidden={!active} className={`text-center text-xs text-slate-600${active ? '' : ' invisible'}`}>{t(catalogCaptionKey)}</p>}
       <p id={descriptionId} className={catalog ? 'sr-only' : 'text-center text-xs text-slate-600'}>{t(descriptionKey ?? (catalog ? 'movementArt.motion.catalogNote' : 'movementArt.motion.note'))}</p>
     </div>
   );

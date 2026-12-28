@@ -12,6 +12,7 @@ assert.match(previewSource,/if \(preference\.matches\) finish\('reduced'\)/);
 assert.match(previewSource,/controller\.abort\(\)/);
 assert.match(previewSource,/const maxAutoMotionMs = 5000/);
 assert.match(previewSource,/if \(drawn === transitionCount\)/);
+assert.match(previewSource,/const transitionCount = once \? frameCount - 1 : frameCount/);
 assert.match(previewSource,/preference\.removeEventListener\('change', onPreference\)/);
 const temporary = mkdtempSync(join(process.cwd(), '.exercise-motion-regression-'));
 const beforeWindow = globalThis.window;

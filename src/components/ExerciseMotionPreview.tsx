@@ -11,6 +11,10 @@ type Mode = 'idle' | 'loading' | 'playing' | 'held' | 'fallback' | 'reduced' | '
 // into this window must retain its static art until it has an accessible stop
 // mechanism; never speed up the approved motion to fit the budget.
 const maxAutoMotionMs = 5000;
+// The assessment has an accessible global stop and a finite 32-phase entry.
+// Allow measured slow timer delivery to finish those same phases, never a
+// faster catch-up or longer nominal motion. All other surfaces keep 5s.
+const maxAssessmentPlaybackMs = 8000;
 const maxPreparationMs = 8000;
 const maxExtendedOnceMs = 8000;
 const initialVisibilityRatio = 0.25;
@@ -41,15 +45,24 @@ type Props = {
   // A true -> false -> true transition is a deliberate new entry.
   enabled?: boolean;
   surface?: 'detail' | 'catalog';
+  // Optional assessment-only composite: keep the original paired source context.
+  composeFigure?: (canvas: ReactNode) => ReactNode;
+  visualLabel?: string;
+  description?: string;
+  idleDescription?: string;
+  // Assessment already owns a decoded immutable source image. It must not
+  // start another cold fetch or clear a DOM-owned image on controller cleanup.
+  decodedSourceImage?: HTMLImageElement;
   onDirectionAvailableChange?: (available: boolean) => void;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', onDirectionAvailableChange }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage, onDirectionAvailableChange }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const motionEnabled = useMotionPlaybackEnabled();
   const looping = motion.playback === 'cycle';
   const once = motion.playback === 'once';
+  const assessmentComposition = !!composeFigure;
   const descriptionKey = 'descriptionKey' in motion ? motion.descriptionKey : undefined;
   const descriptionId = useId();
   const extendedOnce = once && 'extendedOnce' in motion && motion.extendedOnce === true;
@@ -172,14 +185,15 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       setMode('playing');
       releaseSlot?.prepared();
       const visibleSince = performance.now();
+      const playbackLimit = once && assessmentComposition ? maxAssessmentPlaybackMs : motionLimitMs;
       let drawn = 0;
       // Even when worker preparation is slow, do not leave automatic motion
       // running indefinitely. Fall back to the original if the cycle stalls.
-      if (!looping) limit = window.setTimeout(fail, motionLimitMs);
+      if (!looping) limit = window.setTimeout(fail, playbackLimit);
       clock = window.setInterval(() => {
         if (!valid()) return;
         if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
-        if (!looping && performance.now() - visibleSince >= motionLimitMs) { fail(); return; }
+        if (!looping && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
         try {
           const next = once ? drawn + 1 : (drawn + 1) % frameCount;
           if (!renderer.has(next)) { fail(); return; } // no skipped phase
@@ -217,6 +231,14 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
       limit = window.setTimeout(fail, maxPreparationMs);
+      if (decodedSourceImage) {
+        if (!decodedSourceImage.isConnected || !decodedSourceImage.complete
+          || decodedSourceImage.currentSrc !== new URL(motion.source, document.baseURI).href
+          || decodedSourceImage.naturalWidth !== motion.sourceSize[0]
+          || decodedSourceImage.naturalHeight !== motion.sourceSize[1]) { fail(); return; }
+        void prepare(decodedSourceImage);
+        return;
+      }
       image = new Image();
       image.onerror = fail;
       image.onload = () => { if (valid()) void prepare(image!); };
@@ -288,7 +310,38 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);
       else preference.removeListener?.(onPreference);
     };
-  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, extendedOnce]);
+  }, [enabled, motionEnabled, motion, frameCount, frameInterval, catalog, looping, once, transitionCount, visibilityEpoch, decodedSourceImage, assessmentComposition, extendedOnce]);
+
+  // Assessment composition is deliberately isolated from the existing
+  // catalogue/detail illustration layout and its reserved status rows.
+  if (composeFigure) {
+    const assessmentCanvas = (
+      <canvas ref={canvasRef} role="img"
+        aria-label={active ? [t(mode === 'playing' ? 'movementArt.motion.labelPlaying' : 'movementArt.motion.labelHeld', { title: exerciseTitle }), visualLabel].filter(Boolean).join(' ') : undefined}
+        aria-describedby={active ? descriptionId : undefined}
+        width={motion.canvasSize[0]} height={motion.canvasSize[1]}
+        className="block h-full w-full rounded-lg bg-[#faf1e5] object-contain"
+        style={{ backgroundColor: 'background' in motion ? motion.background : undefined }} />
+    );
+    return (
+      <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className="space-y-2" data-motion-surface={surface}>
+        <div ref={figureRef} data-motion-figure className="grid w-full">
+          <div ref={originalRef} aria-hidden={active || undefined} inert={active} className="col-start-1 row-start-1 min-w-0 self-start space-y-2" style={{ visibility: active ? 'hidden' : 'visible' }}>
+            <div className="flex h-full w-full flex-col justify-center gap-2">
+              {children}
+              {enabled && mode === 'reduced' && <p role="status" className="text-center text-xs text-slate-600">{t('movementArt.motion.reducedStatic')}</p>}
+              {enabled && mode === 'failed' && <p role="status" className="text-center text-sm text-slate-600">{t('movementArt.motion.unavailable')}</p>}
+            </div>
+            {idleDescription && <p className="text-center text-sm leading-5 text-slate-700">{idleDescription}</p>}
+          </div>
+          <div aria-hidden={!active || undefined} inert={!active} className="col-start-1 row-start-1 min-w-0 self-start space-y-2" style={{ visibility: active ? 'visible' : 'hidden' }}>
+            {composeFigure(assessmentCanvas)}
+            <p id={descriptionId} className="text-center text-sm leading-5 text-slate-700">{description ?? t('movementArt.motion.note')}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-exercise-motion data-motion-state={enabled ? mode : 'idle'} className={catalog ? undefined : 'space-y-2'} data-motion-surface={surface}>

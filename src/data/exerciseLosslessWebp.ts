@@ -33,7 +33,6 @@ const captionedExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/legacy.webp',
   'neck-isometric': '/exercise-visuals/detail/neck-isometric/legacy.webp',
   'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/legacy.webp',
-  'shoulder-scapular-squeeze': '/exercise-visuals/detail/shoulder-scapular-squeeze/legacy.webp',
 };
 
 export function getCaptionedExerciseWebp(id: string): string | undefined {

@@ -2,6 +2,7 @@ import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { ankleCircleMotion, ankleAlphabetMotion } from './ankleProjectedPathMotion';
 import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
+import { singleLegStandMotion } from './singleLegStandMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
 import { createKneeCalfMotionRenderer, kneeCalfMotion } from '../utils/kneeCalfMotionRenderer';
 
@@ -58,5 +59,6 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
         : id === 'ankle-circles' ? ankleCircleMotion
           : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
-            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion : undefined;
+            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'ankle-single-leg-stand' ? singleLegStandMotion : undefined;
 }

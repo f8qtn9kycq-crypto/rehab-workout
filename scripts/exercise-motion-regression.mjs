@@ -83,7 +83,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71]]);
+  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71],['ankle-single-leg-stand',29]]);
   const targets = new Set([target, standing, knee, 'ankle-circles', ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
@@ -92,6 +92,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
+  assert.equal(app.getExerciseMotion('ankle-single-leg-reach'),undefined,'partial airborne reach and return do not demonstrate full authored cycle');
+  assert.equal(app.getExerciseMotion('ankle-single-leg-stand').descriptionKey,'movementArt.motion.singleLegStandNote');
   assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
   assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');
   for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');

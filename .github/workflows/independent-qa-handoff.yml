@@ -1,0 +1,58 @@
+name: Independent QA handoff
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled, closed]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to recheck
+        required: true
+        type: number
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  issues: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = context.repo
+            const e = context.payload
+            const report = async lines => core.summary.addRaw(lines.join('\n\n')).write()
+            if (e.deployment_status) {
+              const d = e.deployment
+              if (d.environment.toLowerCase() !== 'production') return
+              const {data: main} = await github.rest.repos.getCommit({...repo,ref:'main'})
+              return report(['Production deployment: '+e.deployment_status.state,
+                'Matches current main: '+(d.sha === main.sha), 'Runtime smoke verification pending'])
+            }
+            const pull_number = Number(e.pull_request?.number ?? e.inputs?.pr)
+            const args = {...repo,pull_number}
+            const {data:p} = await github.rest.pulls.get(args)
+            if (p.state === 'closed') {
+              const next = await github.rest.issues.listForRepo({...repo,labels:'ready-for-codex',state:'open',sort:'created',direction:'asc',per_page:100})
+              const candidate = next.data.find(i=>!i.pull_request)
+              return report([p.merged ? 'Merged. Verify production and roadmap.' : 'Closed without merge.',
+                candidate ? 'Check eligibility of #'+candidate.number : 'No candidate found in first 100 results.'])
+            }
+            const sha = p.head.sha
+            const tiers = [...new Set([...((p.body||'').matchAll(/^- \[x\] Tier ([0-3])\b/gim))].map(m=>m[1])
+              .concat(p.labels.map(l=>/^risk[-: ]+tier[- ]+([0-3])$/i.exec(l.name)?.[1]).filter(Boolean)))]
+            const reviews = await github.paginate(github.rest.pulls.listReviews,{...args,per_page:100})
+            const check = await github.rest.checks.listForRef({...repo,ref:sha,filter:'latest',per_page:100})
+            const approvals = reviews.filter(r=>r.commit_id===sha && r.state==='APPROVED' && r.user?.id && r.user.id!==p.user.id)
+            if ((await github.rest.pulls.get(args)).data.head.sha!==sha) return core.setFailed('Head changed. Discard this report.')
+            await report(['Advisory only. No merge authorization.', 'PR #'+pull_number+' @ '+sha,
+              tiers.length===1 ? 'Declared tier '+tiers[0] : 'Missing or conflicting risk tier',
+              tiers.includes('3') ? 'Verify Claude and PM results for this SHA.' : 'Verify routing against central contract.',
+              'Non-author approval records for current SHA: '+approvals.length,
+              'Returned check runs without success: '+check.data.check_runs.filter(c=>c.conclusion!=='success' && c.name!=='inspect').length,
+              'Independent QA must verify acceptance criteria, required apps, blocking threads and device evidence.'])

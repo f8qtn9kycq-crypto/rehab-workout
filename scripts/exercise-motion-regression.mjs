@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
 import { build } from 'vite';
 
 const previewSource = readFileSync('src/components/ExerciseMotionPreview.tsx','utf8');
@@ -17,6 +18,30 @@ assert.match(previewSource,/const maxAutoMotionMs = 5000/);
 assert.match(previewSource,/if \(drawn === transitionCount\)/);
 assert.match(previewSource,/const transitionCount = once \? frameCount - 1 : frameCount/);
 assert.match(previewSource,/preference\.removeEventListener\('change', onPreference\)/);
+// Execute the actual worker restoration branch using synthetic distinct pixel
+// buffers, independent of browser resampling. Lower moving shoe pixels must
+// survive while the planted shoe, hand/chair and distant floor stay original.
+// Browser contour readback separately checks the actual calibrated artwork.
+{
+  let response;
+  const self={postMessage(value){response=value}};
+  runInNewContext(readFileSync('src/utils/singleLegStandMotion.worker.js','utf8'),{self});
+  const send=data=>{response=null;self.onmessage({data});assert(response&&!response.error,'single-leg stand worker rejected valid fixture');return response;};
+  const raw=new Uint8ClampedArray(827*951*4),mask=raw.slice();
+  assert(send({type:'init',raw:raw.buffer,mask:mask.buffer}).background);
+  const base=new Uint8ClampedArray(530*610*4).fill(97),baseline=new Uint8ClampedArray(base.length).fill(97);
+  assert(send({type:'base',base:base.buffer,baseline:baseline.buffer}).ready);
+  const frame=new Uint8ClampedArray(base.length).fill(173),ret=send({type:'stable',phase:0,buffer:frame.buffer});
+  assert.equal(ret.phase,0);
+  const actual=new Uint8ClampedArray(ret.buffer),value=(x,y)=>actual[(y*530+x)*4];
+  // These renderer-scale rows include the moving sole's actual earliest-phase
+  // bounds. A full-width restore at source y>=872/875 clips them flat.
+  for(let y=559;y<=563;y++)for(let x=232;x<=258;x++)assert.equal(value(x,y),173,'moving sole clipped by fixed-support restore');
+  for(let y=514;y<=583;y++)for(let x=0;x<207;x++)assert.equal(value(x,y),97,'planted shoe or left support changed');
+  for(let y=0;y<610;y++)for(let x=280;x<530;x++)assert.equal(value(x,y),97,'chair/right support changed');
+  for(let y=0;y<285;y++)for(let x=0;x<530;x++)assert.equal(value(x,y),97,'head/torso/hand support changed');
+  for(let y=584;y<610;y++)for(let x=0;x<530;x++)assert.equal(value(x,y),97,'distant floor changed');
+}
 const temporary = mkdtempSync(join(process.cwd(), '.exercise-motion-regression-'));
 const beforeWindow = globalThis.window;
 try {
@@ -83,7 +108,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71]]);
+  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71],['ankle-single-leg-stand',29]]);
   const targets = new Set([target, standing, knee, 'ankle-circles', ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
@@ -92,6 +117,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
+  assert.equal(app.getExerciseMotion('ankle-single-leg-reach'),undefined,'partial airborne reach and return do not demonstrate full authored cycle');
+  assert.equal(app.getExerciseMotion('ankle-single-leg-stand').descriptionKey,'movementArt.motion.singleLegStandNote');
   assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
   assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');
   for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');

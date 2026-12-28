@@ -1,5 +1,6 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'shoulder-internal-rotation-band': '/exercise-visuals/detail/shoulder-internal-rotation-band/breathing-style-v2.webp',
   'catalog-quadriceps-foam-roller': '/exercise-visuals/detail/catalog-quadriceps-foam-roller/breathing-style-v1.webp',
   'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp',
   'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp',

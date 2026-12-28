@@ -14,6 +14,7 @@ export async function createSeatedSoleusPreparedRenderer(canvas:HTMLCanvasElemen
   const source=sourceContext.getImageData(0,0,width,height).data;
   const worker=new Worker(new URL('./seatedSoleusMotion.worker.ts',import.meta.url),{type:'module'});
   const patches=new Map<number,ImageData>(),origins=new Map<number,readonly [number,number]>();
+  const retainedPatchCap=12*1024*1024;let retainedPatchBytes=0;
   const pending=new Map<number,{promise:Promise<void>;resolve:()=>void;reject:(error:Error)=>void}>();
   let readyResolve!:()=>void,readyReject!:(error:Error)=>void;
   const ready=new Promise<void>((resolve,reject)=>{readyResolve=resolve;readyReject=reject;});
@@ -23,7 +24,7 @@ export async function createSeatedSoleusPreparedRenderer(canvas:HTMLCanvasElemen
     for(const item of pending.values())item.reject(error);
     pending.clear();
   };
-  const abort=()=>{stop(new Error('Animation load cancelled'));patches.clear();origins.clear();};
+  const abort=()=>{stop(new Error('Animation load cancelled'));patches.clear();origins.clear();retainedPatchBytes=0;};
   signal?.addEventListener('abort',abort,{once:true});
   worker.onerror=()=>stop(new Error('Animation worker failed'));
   worker.onmessageerror=()=>stop(new Error('Animation worker message failed'));
@@ -36,7 +37,8 @@ export async function createSeatedSoleusPreparedRenderer(canvas:HTMLCanvasElemen
     try{
       const {left,top,w,h,buffer}=patch;
       if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||left<0||top<0||left+w>canvas.width||top+h>canvas.height||buffer.byteLength!==w*h*4)throw new Error('Invalid animation patch');
-      patches.set(phase,new ImageData(new Uint8ClampedArray(buffer),w,h));origins.set(phase,[left,top]);
+      if(retainedPatchBytes+buffer.byteLength>retainedPatchCap)throw new Error('Animation cache budget exceeded');
+      retainedPatchBytes+=buffer.byteLength;patches.set(phase,new ImageData(new Uint8ClampedArray(buffer),w,h));origins.set(phase,[left,top]);
       pending.delete(phase);item.resolve();
       if(patches.size===17)worker.terminate(); // Reverse and later cycles reuse exact cached patches.
     }catch{stop(new Error('Invalid animation patch'));}

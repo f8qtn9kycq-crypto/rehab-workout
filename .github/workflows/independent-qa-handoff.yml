@@ -38,8 +38,9 @@ jobs:
             const args = {...repo,pull_number}
             const {data:p} = await github.rest.pulls.get(args)
             if (p.state === 'closed') {
-              const next = await github.rest.issues.listForRepo({...repo,labels:'ready-for-codex',state:'open',sort:'created',direction:'asc',per_page:100})
-              const candidate = next.data.find(i=>!i.pull_request)
+              const next = await github.rest.issues.listForRepo({...repo,labels:'codex-ready',state:'open',sort:'created',direction:'asc',per_page:100})
+              const priority = i => Number(i.labels.map(l=>/^priority:P([012])$/.exec(l.name)?.[1]).filter(Boolean).sort()[0] ?? 3)
+              const candidate = next.data.sort((a,b)=>priority(a)-priority(b)).find(i=>!i.pull_request && !i.labels.some(l=>l.name==="blocked"))
               return report([p.merged ? 'Merged. Verify production and roadmap.' : 'Closed without merge.',
                 candidate ? 'Check eligibility of #'+candidate.number : 'No candidate found in first 100 results.'])
             }

@@ -12,7 +12,7 @@ const items = [
   { to: '/routine', labelKey: 'nav.routine', icon: CalendarDays },
 ];
 
-export default function DesktopNav() {
+export default function DesktopNav({ reserveMotionControl = false }: { reserveMotionControl?: boolean }) {
   const { t } = useI18n();
 
   return (
@@ -21,7 +21,9 @@ export default function DesktopNav() {
         <NavLink to="/" className="focus-ring inline-flex min-h-11 items-center rounded-md text-xl font-bold text-ink">
           {t('app.brand')}
         </NavLink>
-        <div className="mr-20 flex flex-wrap items-center gap-1">
+        {/* The fixed language + motion group is 148px wide. Reserve its
+            extra width only on controlled exercise routes, allowing nav wrapping. */}
+        <div className={`${reserveMotionControl ? 'mr-[152px]' : 'mr-20'} flex flex-wrap items-center gap-1`}>
           {items.map(({ to, labelKey, icon: Icon }) => (
             <NavLink
               key={to}

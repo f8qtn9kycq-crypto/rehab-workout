@@ -3,6 +3,7 @@
 // Disposable synthetic contexts only. No actual user storage or production.
 const { chromium, webkit } = require(process.env.PW_PACKAGE || 'playwright');
 const assert = require('node:assert/strict');
+const { launchBrowser, enginesFor } = require('./motion-qa-autoplay-fixture.cjs');
 const base = 'http://127.0.0.1:4293';
 const png = '/assessment-visuals/ankle-mobility-standalone-stance.png';
 const webp = '/assessment-visuals/ankle-mobility-standalone-stance.webp';
@@ -13,13 +14,14 @@ const alt = {
 };
 const receipts = [];
 (async () => {
-  for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
-    const browser = await launcher.launch();
+  for (const launcher of enginesFor(chromium, webkit)) {
+    const engine = launcher.name();
+    const browser = await launchBrowser(launcher);
     try {
       for (const width of [320, 375, 390]) {
         for (const language of ['zh-TW', 'en']) {
           for (const mode of ['normal', 'webp404', 'both404']) {
-            const context = await browser.newContext({ viewport: { width, height: 780 } });
+            const context = await browser.newContext({ viewport: { width, height: 780 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
             try {
               const requests = { png: 0, webp: 0 };
               await context.addInitScript(language => {
@@ -41,17 +43,26 @@ const receipts = [];
               });
               const page = await context.newPage();
               await page.goto(base + '/ankle-mobility');
-              const image = page.locator('#ankle-diagram img');
-              assert.equal(await image.count(), 1);
+              const image = page.locator('#ankle-diagram img:not([data-ankle-endpoint-image])');
               const expected = mode === 'normal' ? webp : png;
-              await page.waitForFunction(({ expected, failed }) => {
-                const image = document.querySelector('#ankle-diagram img');
-                return image?.complete && image.currentSrc.endsWith(expected) && image.naturalWidth === (failed ? 0 : 1774);
-              }, { expected, failed: mode === 'both404' });
-              assert.equal(await image.getAttribute('src'), expected);
-              assert.equal(await image.getAttribute('alt'), alt[language]);
-              assert.equal(await image.getAttribute('width'), '1774');
-              assert.equal(await image.getAttribute('height'), '887');
+              if (mode === 'both404') {
+                const missing = page.locator('#ankle-diagram [role=status]').filter({ hasText: language === 'en' ? 'Illustration unavailable.' : '圖解無法載入' });
+                await missing.waitFor({ state: 'visible' });
+                assert.equal(await image.count(), 0);
+                assert(await page.locator('#ankle-diagram a[href="/ankle-mobility#ankle-method"]').isVisible());
+              } else {
+                await page.waitForFunction(expected => {
+                  const image = document.querySelector('#ankle-diagram img:not([data-ankle-endpoint-image])');
+                  return image?.complete && image.currentSrc.endsWith(expected) && image.naturalWidth === 1774;
+                }, expected);
+                assert.equal(await image.count(), 1);
+                assert(await image.isVisible());
+                assert.equal(await image.getAttribute('src'), expected);
+                assert.equal(await image.getAttribute('alt'), alt[language]);
+                assert.equal(await image.getAttribute('width'), '1774');
+                assert.equal(await image.getAttribute('height'), '887');
+              }
+              assert.equal(await page.locator('#ankle-diagram [data-ankle-motion-composite]').isVisible(), false);
               assert.equal(requests.webp, 1);
               assert.equal(requests.png, mode === 'normal' ? 0 : 1);
               if (mode !== 'both404') {

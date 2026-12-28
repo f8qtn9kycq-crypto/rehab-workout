@@ -30,6 +30,7 @@ export async function createForegroundCalfPreparedRenderer(canvas:HTMLCanvasElem
   if(signal?.aborted)throw new Error('Animation load cancelled');
   const worker=new Worker(new URL('./foregroundCalfMotion.worker.ts',import.meta.url),{type:'module'});
   const patches=new Map<number,ImageData>(),origins=new Map<number,readonly [number,number]>();
+  const retainedPatchCap=12*1024*1024;let retainedPatchBytes=0;
   const pending=new Map<number,{promise:Promise<void>;resolve:()=>void;reject:(error:Error)=>void}>();
   let readyResolve!:()=>void,readyReject!:(error:Error)=>void;
   const ready=new Promise<void>((resolve,reject)=>{readyResolve=resolve;readyReject=reject;});
@@ -39,7 +40,7 @@ export async function createForegroundCalfPreparedRenderer(canvas:HTMLCanvasElem
     for(const item of pending.values())item.reject(error);
     pending.clear();
   };
-  const abort=()=>{stop(new Error('Animation load cancelled'));patches.clear();origins.clear();background=null;};
+  const abort=()=>{stop(new Error('Animation load cancelled'));patches.clear();origins.clear();retainedPatchBytes=0;background=null;};
   signal?.addEventListener('abort',abort,{once:true});
   worker.onerror=()=>stop(new Error('Animation worker failed'));
   worker.onmessageerror=()=>stop(new Error('Animation worker message failed'));
@@ -79,7 +80,8 @@ export async function createForegroundCalfPreparedRenderer(canvas:HTMLCanvasElem
     try{
       const {left,top,w,h,buffer}=patch,r=foregroundCalfRect(id);
       if(left!==r.left||top!==r.top||w!==r.width||h!==r.height||buffer.byteLength!==w*h*4)throw new Error('Invalid animation patch');
-      patches.set(phase,new ImageData(new Uint8ClampedArray(buffer),w,h));origins.set(phase,[left,top]);
+      if(retainedPatchBytes+buffer.byteLength>retainedPatchCap)throw new Error('Animation cache budget exceeded');
+      retainedPatchBytes+=buffer.byteLength;patches.set(phase,new ImageData(new Uint8ClampedArray(buffer),w,h));origins.set(phase,[left,top]);
       pending.delete(phase);item.resolve();
       if(patches.size===(id==='standing'?17:16))worker.terminate();
     }catch{stop(new Error('Invalid animation patch'));}

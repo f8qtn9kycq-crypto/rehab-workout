@@ -1,10 +1,11 @@
 import { ClipboardCheck, BookOpen, ArrowRightCircle } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import AnkleMobilityCheckIn from '../components/AnkleMobilityCheckIn';
 import AnkleMobilityIllustration from '../components/AnkleMobilityIllustration';
 import { AnkleMobilityMethod, AnkleMobilityReferences } from '../components/AnkleMobilityEducation';
 import SafetyGate from '../components/SafetyGate';
+import MotionPlaybackControl from '../components/MotionPlaybackControl';
 import { useI18n } from '../services/i18n';
 import { ANKLE_MOBILITY_CHECK_HASH, ANKLE_MOBILITY_PATH } from '../utils/ankleMobilityRoutes';
 import { safetyStorageKey } from '../data/safety';
@@ -12,12 +13,44 @@ import { canEnterSession, getSafetyStatus, type SafetyStatus } from '../utils/sa
 
 export function AnkleMobilityShell() {
   const { language, setLanguage, t } = useI18n();
+  const { pathname, hash } = useLocation();
+  const showMotionControl = pathname === ANKLE_MOBILITY_PATH && !isCheckHash(hash)
+    && !['#ankle-method', '#ankle-why', '#ankle-references', '#ankle-next'].includes(hash);
+  const motionHeaderRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!showMotionControl || !motionHeaderRef.current) return;
+    const header = motionHeaderRef.current;
+    const rootStyle = document.documentElement.style;
+    const property = 'scroll-padding-top';
+    const previous = rootStyle.getPropertyValue(property);
+    const previousPriority = rootStyle.getPropertyPriority(property);
+    let applied = '';
+    // Native focus scrolling and deep links must clear the entire sticky
+    // header, including wrapped locale controls and the device safe area.
+    const update = () => {
+      applied = `${Math.ceil(header.getBoundingClientRect().height) + 4}px`;
+      rootStyle.setProperty(property, applied);
+    };
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    observer?.observe(header);
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      if (rootStyle.getPropertyValue(property) !== applied) return;
+      if (previous) rootStyle.setProperty(property, previous, previousPriority);
+      else rootStyle.removeProperty(property);
+    };
+  }, [showMotionControl]);
   return (
-    <div className="safe-top min-h-screen bg-calm-50">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+    <div className={`min-h-screen bg-calm-50${showMotionControl ? '' : ' safe-top'}`}>
+      {/* A single reachable stop; the opaque header includes the safe area. */}
+      <header ref={motionHeaderRef} className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4${showMotionControl ? ' sticky top-0 z-30 bg-calm-50 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]' : ' py-3'}`}>
         <Link to="/" className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-calm-800 underline underline-offset-4">
           {t('ankleMobility.backToRehab')}
         </Link>
+        {showMotionControl && <MotionPlaybackControl />}
         <div role="group" aria-label={t('app.languageGroup')} className="inline-flex gap-1 rounded-full border border-calm-200 bg-white p-0.5">
           {(['zh-TW', 'en'] as const).map((option) => (
             <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option}
@@ -216,7 +249,7 @@ export function AnkleMobilityLanding() {
                 <Link to={resultHash} className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-white underline underline-offset-4">{t('ankleMobility.viewResults')}</Link>
               </div>
               <div id="ankle-diagram" tabIndex={-1} className="focus-ring scroll-mt-4 rounded-xl bg-white p-3 text-ink">
-                <AnkleMobilityIllustration landing standalone />
+                <AnkleMobilityIllustration landing standalone motionPreview={stage === 'home' && tab === 'method'} />
               </div>
             </div>
           </section>

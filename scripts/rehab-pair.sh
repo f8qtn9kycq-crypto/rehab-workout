@@ -18,6 +18,13 @@ esac
 git fetch --quiet origin main
 base=$(git rev-parse origin/main)
 head=$(git rev-parse HEAD)
+branch=$(git branch --show-current)
+verify_remote() {
+  [ "$mode" = review ] || return 0
+  [ -n "$branch" ] || fail 'Expected a named PR branch'
+  [ "$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)" = "$head" ] || fail 'Remote head differs'
+}
+verify_remote
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if [ "$mode" = develop ]; then
@@ -39,6 +46,7 @@ snapshot > "$tmp/diff"
 if grep -Ei '^diff --git .*([.]env|credential|secret|password|[.]pem|[.]key|[.]p12)|^Binary files ' "$tmp/diff" >/dev/null; then fail 'Requires separate manual review'; fi
 id=$(git hash-object "$tmp/diff")
 current() {
+  verify_remote
   [ "$(git rev-parse HEAD)" = "$head" ] || fail 'Head changed'
   [ "$(git rev-parse origin/main)" = "$base" ] || fail 'Base changed'
   snapshot > "$tmp/current"
@@ -63,10 +71,9 @@ branch=$(git branch --show-current)
 for attempt in 1 2; do
   git fetch --quiet origin main
   current
-  [ "$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)" = "$head" ] || fail 'Remote head differs'
   status=0
   (cd "$tmp/qa" && claude -p --no-session-persistence --strict-mcp-config --tools "" < ../input > ../claude 2>&1) || status=$?
-  if grep -Eiq 'rate.limit|usage limit|quota exceeded' "$tmp/claude"; then
+  if [ "$status" != 0 ] && grep -Eiq 'rate.limit|usage limit|quota exceeded' "$tmp/claude"; then
     [ "$attempt" = 1 ] || fail 'Quota still unavailable'
     echo 'Quota unavailable. One retry in five hours while process remains active.' >&2
     sleep 18000
@@ -74,7 +81,6 @@ for attempt in 1 2; do
   fi
   [ "$status" = 0 ] && [ -s "$tmp/claude" ] || fail 'Claude unavailable'
   current
-  [ "$(git ls-remote --exit-code origin "refs/heads/$branch" | cut -f1)" = "$head" ] || fail 'Remote head changed'
   cat "$tmp/claude"
   break
 done

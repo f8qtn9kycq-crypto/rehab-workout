@@ -3,6 +3,11 @@ import { createAnkleAlphabetPathRenderer } from './ankleAlphabetPathRenderer';
 
 const FRAME_COUNT = 71;
 const MAX_CACHE_BYTES = 12 * 1024 * 1024;
+// A long letter has 71 exact rasters. Yielding a timer task for every frame
+// can consume the entire preparation deadline on a timer-throttled browser.
+// Limit each cooperative slice by both work time and frame count.
+const PREPARATION_SLICE_MS = 16;
+const PREPARATION_SLICE_FRAMES = 4;
 type Patch = { left: number; top: number; pixels: ImageData | null };
 
 // Original A–Z phases 0–70: 7 seconds at the original 100ms interval.
@@ -21,12 +26,47 @@ export async function createAnkleAlphabetPreparedRenderer(canvas: HTMLCanvasElem
   let base: ImageData | null = null, used = 0;
   let closed = false;
   const frames = new Map<number, Patch>();
-  const dispose = () => { if (closed) return; closed = true; base = null; frames.clear(); signal?.removeEventListener('abort', dispose); work.width = 0; work.height = 0; };
+  let channel: MessageChannel | null = null;
+  let pendingYield: (() => void) | undefined;
+  let yieldTimer: number | undefined;
+  const finishYield = () => {
+    window.clearTimeout(yieldTimer);
+    yieldTimer = undefined;
+    const resolve = pendingYield;
+    pendingYield = undefined;
+    resolve?.();
+  };
+  const closeYielder = () => {
+    if (channel) {
+      channel.port1.onmessage = null;
+      channel.port1.close();
+      channel.port2.close();
+      channel = null;
+    }
+    finishYield();
+  };
+  const yieldWork = () => new Promise<void>(resolve => {
+    pendingYield = resolve;
+    // A message task yields to the browser without chaining dozens of zero-
+    // delay timers. Retain the timer fallback for older implementations.
+    if (channel) channel.port2.postMessage(null);
+    else yieldTimer = window.setTimeout(finishYield, 0);
+  });
+  const dispose = () => { if (closed) return; closed = true; closeYielder(); base = null; frames.clear(); signal?.removeEventListener('abort', dispose); work.width = 0; work.height = 0; };
   signal?.addEventListener('abort', dispose, { once: true });
   try {
     const drawNative = await createAnkleAlphabetPathRenderer(work, image, selection, signal);
     check();
+    if (typeof MessageChannel !== 'undefined') {
+      try {
+        channel = new MessageChannel();
+        channel.port1.onmessage = finishYield;
+      } catch {
+        closeYielder();
+      }
+    }
     const w = canvas.width, h = canvas.height;
+    let sliceStart = performance.now(), sliceFrames = 0;
     for (let frame = 0; frame < FRAME_COUNT; frame++) {
       check();
       drawNative(frame);
@@ -43,8 +83,15 @@ export async function createAnkleAlphabetPreparedRenderer(canvas: HTMLCanvasElem
         if (used > MAX_CACHE_BYTES) throw new Error('Animation cache budget exceeded');
         frames.set(frame, { left, top, pixels: patch });
       }
-      await new Promise<void>(resolve => window.setTimeout(resolve, 0));
+      sliceFrames++;
+      if (sliceFrames >= PREPARATION_SLICE_FRAMES || performance.now() - sliceStart >= PREPARATION_SLICE_MS || frame === FRAME_COUNT - 1) {
+        await yieldWork();
+        check();
+        sliceStart = performance.now();
+        sliceFrames = 0;
+      }
     }
+    closeYielder();
     check();
     work.width = 0; work.height = 0;
     const has = (frame: number) => !closed && !!base && (frame === 0 || frames.has(frame));

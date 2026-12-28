@@ -11,7 +11,8 @@ assert.match(previewSource,/if \(event\.matches\)/);
 assert.match(previewSource,/if \(preference\.matches\) finish\('reduced'\)/);
 assert.match(previewSource,/controller\.abort\(\)/);
 assert.match(previewSource,/const maxAutoMotionMs = 5000/);
-assert.match(previewSource,/if \(drawn === frameCount\)/);
+assert.match(previewSource,/if \(drawn === transitionCount\)/);
+assert.match(previewSource,/const transitionCount = once \? frameCount - 1 : frameCount/);
 assert.match(previewSource,/preference\.removeEventListener\('change', onPreference\)/);
 const temporary = mkdtempSync(join(process.cwd(), '.exercise-motion-regression-'));
 const beforeWindow = globalThis.window;
@@ -23,10 +24,13 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { I18nProvider } from '../src/services/i18n';
 import { exercises } from '../src/data/exercises';
 import { getExerciseMotion } from '../src/data/exerciseMotion';
+import { WallStretchDeltaCache, WALL_STRETCH_RETAINED_BYTE_CAP } from '../src/utils/wallStretchDeltaCache';
+import { getMovementArt } from '../src/data/movementArtRegistry';
 import ExerciseCard from '../src/components/ExerciseCard';
 import ExerciseDetailPage from '../src/pages/ExerciseDetailPage';
 export const ids = exercises.map(exercise => exercise.id);
-export { getExerciseMotion };
+export { getExerciseMotion, getMovementArt, WallStretchDeltaCache, WALL_STRETCH_RETAINED_BYTE_CAP };
+export { createCatalogueMotionScheduler, MAX_CATALOGUE_ACTIVE } from '../src/utils/catalogueMotionScheduler';
 export function renderDetail(id) { return renderToStaticMarkup(<MemoryRouter initialEntries={['/exercise/'+id]}><I18nProvider><Routes><Route path="/exercise/:exerciseId" element={<ExerciseDetailPage/>}/></Routes></I18nProvider></MemoryRouter>); }
 export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return renderToStaticMarkup(<MemoryRouter initialEntries={[route]}><I18nProvider><ExerciseCard exercise={exercises.find(e=>e.id===id)!}/></I18nProvider></MemoryRouter>); }
 `);
@@ -34,10 +38,60 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const file = join(temporary,'entry.mjs');
   writeFileSync(file,(Array.isArray(result)?result[0].output:result.output).find(v=>v.type==='chunk').code);
   const app = await import(pathToFileURL(file));
+  // Larger future registries must not retain unbounded simultaneous caches.
+  assert.equal(app.MAX_CATALOGUE_ACTIVE,3);
+  assert.throws(()=>app.createCatalogueMotionScheduler(4),/Invalid motion cache capacity/);
+  const queue=app.createCatalogueMotionScheduler(),starts=[],slots=new Map(),tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const submit=id=>slots.set(id,queue(()=>starts.push(id)));
+  for(const id of [0,1,2,3,4,5])submit(id);
+  slots.get(5).release(); // queued offscreen/cancelled never obtains a slot
+  await tick();assert.deepEqual(starts,[0]);
+  assert.equal(slots.get(0).waiting(),false,'preparation queue is not contention while cache capacity remains');
+  slots.get(0).prepared();
+  await tick();assert.deepEqual(starts,[0,1]);
+  assert.equal(slots.get(0).waiting(),false,'slow preparation must not evict a playing cache when active < maxActive');
+  slots.get(1).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);
+  assert.equal(slots.get(0).waiting(),true,'a full cache with queued work must yield at a natural cycle boundary');
+  slots.get(2).prepared();
+  await tick();assert.deepEqual(starts,[0,1,2]);assert(slots.get(0).waiting());
+  slots.get(0).release();submit(0);await tick();assert.deepEqual(starts,[0,1,2,3]);
+  slots.get(3).prepared();slots.get(1).release();submit(1);await tick();assert.deepEqual(starts,[0,1,2,3,4]);
+  slots.get(4).prepared();slots.get(2).release();await tick();assert.deepEqual(starts,[0,1,2,3,4,0]);
+  slots.get(0).prepared();slots.get(3).release();await tick();assert.deepEqual(starts,[0,1,2,3,4,0,1]);
+  for(const slot of slots.values())slot.release();
+  await tick();assert.deepEqual(starts,[0,1,2,3,4,0,1]);
+  // Lossless adjacent RGB runs retain both base/scratch and exact metadata bytes.
+  assert.equal(app.WALL_STRETCH_RETAINED_BYTE_CAP,12*1024*1024);
+  const cache=new app.WallStretchDeltaCache(16,8), sample=[];
+  for(let phase=0;phase<27;phase++){
+    const pixels=new Uint8ClampedArray(16*8*4);
+    for(let i=0;i<pixels.length;i+=4){pixels[i]=i/4+phase;pixels[i+1]=i%19;pixels[i+2]=phase;pixels[i+3]=255;}
+    sample.push(pixels.slice());cache.append(phase,pixels);
+  }
+  assert.equal(cache.count,27);assert(cache.bytes<=app.WALL_STRETCH_RETAINED_BYTE_CAP);
+  for(const phase of [0,1,14,26,5,0,26])assert.deepEqual(cache.frame(phase),sample[phase],'wall cache byte parity');
+  const limited=new app.WallStretchDeltaCache(16,8,16*8*4*2);
+  limited.append(0,sample[0].slice());assert.equal(limited.bytes,16*8*4*2);
+  assert.throws(()=>limited.append(1,sample[1].slice()),/budget exceeded/);assert.equal(limited.count,1);
+  const bad=sample[1].slice();bad[3]=254;assert.throws(()=>limited.append(1,bad),/Non-opaque/);
+  assert.throws(()=>limited.append(2,sample[2].slice()),/Unexpected/);limited.clear();assert.equal(limited.bytes,0);assert.equal(limited.count,0);
+  cache.clear();assert.equal(cache.bytes,0);
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const targets = new Set([target, standing, knee]);
+  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28]]);
+  const targets = new Set([target, standing, knee, 'ankle-circles', ...onceMotions.keys()]);
+  for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
+  for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
+    const motion=app.getExerciseMotion(id);
+    assert(motion && motion.playback===(id==='ankle-circles'?'cycle':'once'));
+    assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
+    assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
+  }
+  assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
+  assert.equal(app.getExerciseMotion('ankle-alphabet'),undefined,'alphabet >5s must not auto-play');
+  assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);
   assert.equal(createHash('sha256').update(readFileSync('public'+config.source)).digest('hex'), config.sourceSha256, 'calibration source bytes changed');
@@ -91,7 +145,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       if(targets.has(id)){
         assert(card.includes('data-motion-surface="catalog"'));
         assert(card.includes('data-frozen-art-picture="catalog"'));
-        assert(card.includes('/exercise-visuals/movements/'+id+'.png'));
+        assert(card.includes(app.getMovementArt(id).src));
         assert(card.includes('data-motion-state="idle"'));
         assert.match(card,/<canvas[^>]*width="1" height="1"/,'offscreen catalogue canvas not bounded');
         assert(!card.includes(language==='en'?'Play animation':'播放動畫'));
@@ -103,7 +157,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert(detail.includes('data-motion-state="idle"'));
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
-        assert(detail.includes('/exercise-visuals/movements/'+id+'.png'),'canonical image fallback missing');
+        assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
         for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
       }
     }

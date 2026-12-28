@@ -57,7 +57,7 @@ const waitState=async(p,w,s)=>{await w.locator('xpath=self::*[@data-motion-state
      assert(Math.abs(canvasBox.width/canvasBox.height-40/23)<0.04);assert.equal(await canvas.evaluate(x=>getComputedStyle(x).objectFit),'contain');
      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.waitForTimeout(750);assert.notEqual(a,await hash(canvas));
      if(out&&width===320&&locale==='zh-TW')await w.screenshot({path:path.join(out,id+'-active.png')});
-     await waitState(p,w,'held');const held=await hash(canvas),qa=await snapshot(p);assert.equal(qa.started,1);assert.equal(qa.terminated,1);assert.equal(qa.peak,1);assert.equal(qa.active,0);assert.equal(qa.sourceLoads,1);const playing=qa.events.find(e=>e.kind==='playing'),done=qa.events.find(e=>e.kind==='held');assert(playing&&done&&done.ts-playing.ts<=5000);await p.waitForTimeout(300);assert.equal(await hash(canvas),held);assert.deepEqual(await w.boundingBox(),box);
+     await p.waitForTimeout(5200);await waitState(p,w,'playing');const qa=await snapshot(p);assert.equal(qa.started,1);assert.equal(qa.terminated,1);assert.equal(qa.peak,1);assert.equal(qa.active,0);assert.equal(qa.sourceLoads,1);const control=p.locator('[data-motion-page-control]');assert(await control.isVisible());assert.equal(await control.getAttribute('aria-checked'),'true');assert.deepEqual(await w.boundingBox(),box);
      await p.emulateMedia({reducedMotion:'reduce'});await waitState(p,w,'reduced');await pic.evaluate(i=>i.decode()); await pic.waitFor({state:'visible',timeout:2000});assert(!(await canvas.isVisible()));assert.equal(await canvas.evaluate(x=>x.width*x.height),1);assert.deepEqual(await w.boundingBox(),box);
      assert((await pic.evaluate(i=>new URL(i.currentSrc).pathname)).includes('/'+id+'/breathing-style-v2.webp'));
      await p.emulateMedia({reducedMotion:'no-preference'});await p.waitForTimeout(300);assert.equal((await snapshot(p)).started,1);
@@ -66,17 +66,18 @@ const waitState=async(p,w,s)=>{await w.locator('xpath=self::*[@data-motion-state
      record({engine:engine.name(),case:'mobile',id,width,locale,box,canvasBox,qa});
     });
    }
-   // Three genuine cards are simultaneously in the viewport. FIFO must hand
-   // the slot on completion; no simultaneous active preparation/playback.
-   await run({width:1280,height:650},async p=>{
+   // Three genuine visible cards repeat concurrently after serialized preparation;
+   // at most three bounded cache slots, one preparing worker.
+   await run({width:1440,height:1300},async p=>{
     await p.goto(origin+route('calf raise'));await p.locator('[data-motion-surface=catalog]').first().waitFor();assert.equal(await p.locator('[data-motion-surface=catalog]').count(),3);
     await p.locator('[data-motion-surface=catalog]').first().scrollIntoViewIfNeeded();
     await p.waitForFunction(()=>Array.from(document.querySelectorAll('[data-motion-surface=catalog]')).every(e=>{const b=e.querySelector('[data-motion-figure]').getBoundingClientRect();return b.bottom>0&&b.top<innerHeight}));
-    await p.waitForFunction(()=>document.querySelectorAll('[data-motion-surface=catalog][data-motion-state=held]').length===3,{}, {timeout:45000});
-    const qa=await snapshot(p);console.log('multi held',JSON.stringify(qa));assert.equal(qa.started,3);assert.equal(qa.terminated,3);assert.equal(qa.active,0);assert.equal(qa.peak,1);assert.equal(qa.maxModes,1);assert.equal(qa.sourceLoads,3);
-    await p.setViewportSize({width:1280,height:250});await p.evaluate(()=>window.scrollTo(0,0));await p.waitForFunction(()=>document.querySelectorAll('[data-motion-surface=catalog][data-motion-state=fallback]').length===3);
+    await p.waitForFunction(()=>document.querySelectorAll('[data-motion-surface=catalog][data-motion-state=playing]').length===3,{}, {timeout:45000});
+    await p.waitForTimeout(5500);
+    const qa=await snapshot(p);console.log('multi cyclic',JSON.stringify(qa));assert.equal(qa.started,3);assert.equal(qa.terminated,3);assert.equal(qa.active,0);assert.equal(qa.peak,1);assert.equal(qa.maxModes,3);assert.equal(qa.sourceLoads,3);
+    await p.setViewportSize({width:1440,height:250});await p.evaluate(()=>window.scrollTo(0,0));await p.waitForFunction(()=>document.querySelectorAll('[data-motion-surface=catalog][data-motion-state=fallback]').length===3);
     assert(await p.evaluate(()=>[...document.querySelectorAll('[data-motion-surface=catalog] canvas')].every(x=>x.width*x.height===1)));
-    await p.setViewportSize({width:1280,height:650});await p.locator('[data-motion-surface=catalog]').first().scrollIntoViewIfNeeded();await p.waitForTimeout(400);assert.equal((await snapshot(p)).started,3);
+    await p.setViewportSize({width:1440,height:1300});await p.locator('[data-motion-surface=catalog]').first().scrollIntoViewIfNeeded();await p.waitForFunction(()=>document.querySelectorAll('[data-motion-surface=catalog][data-motion-state=playing]').length===3,{}, {timeout:45000});assert.equal((await snapshot(p)).started,6);
     record({engine:engine.name(),case:'multi-visible',qa});
    });
    for(const options of [{reduced:true},{disableWorker:true},{splitSource:true},{failWebp:true},{failWebp:true,failPng:true}]){

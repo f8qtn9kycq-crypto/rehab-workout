@@ -18,7 +18,8 @@ export function AnkleMobilityShell() {
     && !['#ankle-method', '#ankle-why', '#ankle-references', '#ankle-next'].includes(hash);
   return (
     <div className="safe-top min-h-screen bg-calm-50">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+      {/* Keep the single page-level stop reachable while its finite example is visible. */}
+      <header className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3${showMotionControl ? ' sticky top-[env(safe-area-inset-top,0px)] z-30 bg-calm-50' : ''}`}>
         <Link to="/" className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-calm-800 underline underline-offset-4">
           {t('ankleMobility.backToRehab')}
         </Link>
@@ -206,7 +207,7 @@ export function AnkleMobilityLanding() {
             <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-8 md:grid-cols-[1.15fr_.85fr] md:px-6 md:py-12">
               <div className="space-y-4">
                 <p className="text-sm font-bold tracking-wide text-calm-100">{t('ankleMobility.standaloneTitle')}</p>
-                <h1 id="ankle-title" tabIndex={-1} className="focus-ring scroll-mt-4 text-balance text-3xl font-bold leading-tight md:text-5xl">
+                <h1 id="ankle-title" tabIndex={-1} className="focus-ring scroll-mt-[calc(90px+env(safe-area-inset-top,0px))] text-balance text-3xl font-bold leading-tight md:text-5xl">
                   {t('ankleMobility.heroTitle')}
                 </h1>
                 <p className="text-base leading-7 text-calm-100">{t('ankleMobility.standaloneIntro')}</p>
@@ -220,7 +221,7 @@ export function AnkleMobilityLanding() {
                 </div>
                 <Link to={resultHash} className="focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-white underline underline-offset-4">{t('ankleMobility.viewResults')}</Link>
               </div>
-              <div id="ankle-diagram" tabIndex={-1} className="focus-ring scroll-mt-4 rounded-xl bg-white p-3 text-ink">
+              <div id="ankle-diagram" tabIndex={-1} className="focus-ring scroll-mt-[calc(90px+env(safe-area-inset-top,0px))] rounded-xl bg-white p-3 text-ink">
                 <AnkleMobilityIllustration landing standalone motionPreview={stage === 'home' && tab === 'method'} />
               </div>
             </div>

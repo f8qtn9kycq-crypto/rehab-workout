@@ -511,6 +511,9 @@ export default {
       circleDirectionOne: '方向一',
       circleDirectionTwo: '方向二',
       circlePathNote: '二維投影路徑示意，並非三維關節角度、完整活動幅度或訓練速度；實際動作依文字步驟。',
+      alphabetLetter: '字母',
+      alphabetPathNote: '腳尖的二維投影示意：描繪所選字母一次後回原位。並非三維關節角度、建議幅度、速度或字母訓練量，請依文字步驟。',
+      alphabetCatalogCaption: 'A 字母示意・詳情可選 A–Z',
       unavailable: '動畫無法載入，請參考原圖或文字步驟。',
     },
     benchAngle: {

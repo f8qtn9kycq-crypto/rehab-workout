@@ -49,8 +49,14 @@ const preview=read('src/components/ExerciseMotionPreview.tsx');
 assert.match(preview,/decodedSourceImage\.currentSrc !== new URL\(motion\.source, document\.baseURI\)\.href/);
 assert.match(preview,/void prepare\(decodedSourceImage\);\s*return;/);
 assert.match(preview,/const maxAssessmentPlaybackMs = 8000/);
-assert.match(preview,/once && assessmentComposition \? maxAssessmentPlaybackMs : maxAutoMotionMs/);
-assert.match(preview,/transitionCount \* frameInterval > maxAutoMotionMs/);
+// The alphabet's separate extended-once budget must not change assessment nominal timing or ordinary motion.
+assert.doesNotMatch(config,/extendedOnce/);
+assert.match(preview,/const maxAutoMotionMs = 5000/);
+assert.match(preview,/const motionLimitMs = extendedOnce \? maxExtendedOnceMs : maxAutoMotionMs/);
+assert.match(preview,/once && assessmentComposition \? maxAssessmentPlaybackMs : motionLimitMs/);
+assert.match(preview,/transitionCount \* frameInterval > motionLimitMs/);
+assert.match(preview,/window\.setTimeout\(fail, playbackLimit\)/);
+assert.match(preview,/performance\.now\(\) - visibleSince >= playbackLimit/);
 assert.match(preview,/const transitionCount = once \? frameCount - 1 : frameCount/);
 assert.match(preview,/aria-describedby=\{active \? descriptionId : undefined\}/);
 assert.match(preview,/inert=\{active\}/);assert.match(preview,/inert=\{!active\}/);

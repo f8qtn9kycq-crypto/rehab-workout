@@ -14,6 +14,7 @@ import YouTubeEmbed from '../components/YouTubeEmbed';
 import WallExerciseVideo from '../components/WallExerciseVideo';
 import ExerciseMotionPreview from '../components/ExerciseMotionPreview';
 import AnkleCircleMotionPreview from '../components/AnkleCircleMotionPreview';
+import AnkleAlphabetMotionPreview from '../components/AnkleAlphabetMotionPreview';
 import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
@@ -171,6 +172,8 @@ export default function ExerciseDetailPage() {
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
                     : exercise.id === 'ankle-circles' && exerciseMotion && frozenWebp === exerciseMotion.source
                       ? <AnkleCircleMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleCircleMotionPreview>
+                    : exercise.id === 'ankle-alphabet' && exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <AnkleAlphabetMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleAlphabetMotionPreview>
                     : exerciseMotion && frozenWebp === exerciseMotion.source
                       ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
                       : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}

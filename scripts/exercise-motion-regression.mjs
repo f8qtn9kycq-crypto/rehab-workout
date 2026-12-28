@@ -109,7 +109,11 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
   const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71],['ankle-single-leg-stand',29]]);
-  const targets = new Set([target, standing, knee, 'ankle-circles', ...onceMotions.keys()]);
+  const neck='neck-rotation-stretch', neckMotion=app.getExerciseMotion(neck);
+  assert.equal(neckMotion.playback,'once');
+  assert.equal(neckMotion.frameCount,29);assert.equal(neckMotion.frameInterval,85);
+  assert.equal(createHash('sha256').update(readFileSync('public'+neckMotion.source)).digest('hex'),neckMotion.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -186,6 +190,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       assert.equal(detail.includes('data-exercise-motion'),targets.has(id),'motion control inventory: '+id);
       assert.equal(detail.includes('<canvas'), targets.has(id), 'only supported details contain the hidden canvas: '+id);
       if(targets.has(id)){
+        if(id===neck){
+          const note=language==='en'?'Illustrative head turn toward one side':'僅示意轉頭至單側';
+          assert(card.includes(note)&&detail.includes(note),'neck finite-motion note missing');
+        }
         if(id==='ankle-alphabet'){
           assert.equal((detail.match(/<option /g)||[]).filter(Boolean).length >=26,true);
           assert(detail.includes('data-ankle-alphabet-path'));

@@ -19,7 +19,7 @@ node --input-type=module <<'JS'
 import {execFileSync} from 'node:child_process'
 const git = (...args) => execFileSync('git',args,{encoding:'utf8',maxBuffer:16777216})
 for (const path of git('diff','--cached','--name-only','--diff-filter=ACMR','-z').split('\0').filter(Boolean)) {
-  if (/^public\/.*exercise.*\.(png|jpe?g)$/i.test(path)) throw Error('Use WebP: '+path)
+  if (/^public\/exercise-visuals\/.*\.(png|jpe?g|gif|avif|bmp|tiff?)$/i.test(path)) throw Error('Use WebP: '+path)
   if (/^(package(-lock)?\.json|src\/.*\.json)$/.test(path)) JSON.parse(git('show',':'+path))
   if (/^scripts\/.*\.mjs$/.test(path)) execFileSync(process.execPath,['--input-type=module','--check'],{input:git('show',':'+path)})
 }

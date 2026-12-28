@@ -511,6 +511,9 @@ export default {
       circleDirectionOne: 'Direction 1',
       circleDirectionTwo: 'Direction 2',
       circlePathNote: 'Illustrative 2D projected path, not a 3D joint angle, full range or training pace. Follow the written steps.',
+      alphabetLetter: 'Letter',
+      alphabetPathNote: 'Illustrative 2D projected toe path: one selected letter and return. Not a 3D joint angle, recommended range, pace, or alphabet dose. Follow the written steps.',
+      alphabetCatalogCaption: 'Letter A example · A–Z in details',
       unavailable: 'Animation unavailable. Refer to the original illustration or written steps.',
     },
     benchAngle: {

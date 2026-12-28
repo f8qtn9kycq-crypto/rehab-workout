@@ -8,6 +8,9 @@ import { build } from 'vite';
 const previewSource = readFileSync('src/components/ExerciseMotionPreview.tsx','utf8');
 assert.match(previewSource,/matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
 assert.match(previewSource,/if \(event\.matches\)/);
+assert.match(previewSource,/resumeAfterBFCache = event\.isTrusted && event\.persisted && looping/);
+assert.match(previewSource,/!pageFrozen \|\| !event\.isTrusted \|\| !event\.persisted/);
+assert.match(previewSource,/window\.removeEventListener\('pageshow', onPageShow\)/);
 assert.match(previewSource,/if \(preference\.matches\) finish\('reduced'\)/);
 assert.match(previewSource,/controller\.abort\(\)/);
 assert.match(previewSource,/const maxAutoMotionMs = 5000/);
@@ -80,7 +83,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28]]);
+  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71]]);
   const targets = new Set([target, standing, knee, 'ankle-circles', ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
@@ -90,7 +93,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
   assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
-  assert.equal(app.getExerciseMotion('ankle-alphabet'),undefined,'alphabet >5s must not auto-play');
+  assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');
+  for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');
+  assert.match(previewSource,/const maxExtendedOnceMs = 8000/);
+  assert.match(previewSource,/!extendedOnce \|\| hasStopControl\(\)/);
   assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);
@@ -153,6 +159,11 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       assert.equal(detail.includes('data-exercise-motion'),targets.has(id),'motion control inventory: '+id);
       assert.equal(detail.includes('<canvas'), targets.has(id), 'only supported details contain the hidden canvas: '+id);
       if(targets.has(id)){
+        if(id==='ankle-alphabet'){
+          assert.equal((detail.match(/<option /g)||[]).filter(Boolean).length >=26,true);
+          assert(detail.includes('data-ankle-alphabet-path'));
+          assert(!card.includes('data-ankle-alphabet-path'),'letter selection only in detail');
+        }
         assert(!detail.includes(language==='en'?'Play animation':'播放動畫'),'manual activation must not be needed');
         assert(detail.includes('data-motion-state="idle"'));
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');

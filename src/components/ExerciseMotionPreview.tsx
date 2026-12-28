@@ -107,6 +107,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let releaseSlot: CatalogueSlot | undefined;
     let restartOnVisibility = false;
     let restartIssued = false;
+    let pageFrozen = false;
+    let resumeAfterBFCache = false;
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
@@ -116,7 +118,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let initialCheck: number | undefined;
     let observer: IntersectionObserver | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
-    const canAnimate = () => !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
+    const canAnimate = () => !pageFrozen && !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
 
     function cancelSlot() {
       releaseSlot?.release();
@@ -346,19 +348,35 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       else if (!observer) onGeometry();
       else startIfVisible();
     }
-    function onPageHide() {
-      // Do not reanimate BFCache restores or create a new worker after leaving.
+    function onPageHide(event: PageTransitionEvent) {
+      // Release all live work while away. Only a previously eligible cyclic
+      // figure may restart after a real, persisted same-document restoration.
+      // Failed sources, finite demonstrations and explicit stops never replay.
+      pageFrozen = true;
+      resumeAfterBFCache = event.isTrusted && event.persisted && looping
+        && !preference.matches && (valid() || restartOnVisibility);
       if (valid() || catalog && held || restartOnVisibility) finish('fallback');
+    }
+    function onPageShow(event: PageTransitionEvent) {
+      if (!pageFrozen || !event.isTrusted || !event.persisted) return;
+      pageFrozen = false;
+      if (!resumeAfterBFCache) return;
+      resumeAfterBFCache = false;
+      if (preference.matches) { finish('reduced'); return; }
+      // Reuse the scheduler/visibility threshold instead of preparing directly.
+      restartOnVisibility = true;
+      restartIfVisible();
     }
     function onPreference(event: MediaQueryListEvent) {
       // Reduced motion always restores original art, including a finished
       // still frame. A later no-preference change does not automatically replay.
-      if (event.matches) finish('reduced');
+      if (event.matches) { resumeAfterBFCache = false; finish('reduced'); }
     }
     if (preference.addEventListener) preference.addEventListener('change', onPreference);
     else preference.addListener?.(onPreference);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
     window.addEventListener('scroll', onGeometry, { capture: true, passive: true });
     window.addEventListener('resize', onGeometry);
 
@@ -370,6 +388,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       releaseCanvas();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('scroll', onGeometry, true);
       window.removeEventListener('resize', onGeometry);
       if (preference.removeEventListener) preference.removeEventListener('change', onPreference);

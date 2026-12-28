@@ -54,9 +54,12 @@ type Props = {
   // start another cold fetch or clear a DOM-owned image on controller cleanup.
   decodedSourceImage?: HTMLImageElement;
   onDirectionAvailableChange?: (available: boolean) => void;
+  // Letter selection explicitly remounts a finite trace, so it can recover
+  // after an interruption or failed preparation without replaying on visibility.
+  allowSelectionRetry?: boolean;
 };
 
-export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage, onDirectionAvailableChange }: Props) {
+export default function ExerciseMotionPreview({ motion, exerciseTitle, children, enabled = true, surface = 'detail', composeFigure, visualLabel, description, idleDescription, decodedSourceImage, onDirectionAvailableChange, allowSelectionRetry = false }: Props) {
   const { t } = useI18n();
   const catalog = surface === 'catalog';
   const motionEnabled = useMotionPlaybackEnabled();
@@ -72,8 +75,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<Mode>('idle');
   useEffect(() => {
-    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'fallback' && mode !== 'failed' && mode !== 'paused');
-  }, [enabled, motionEnabled, mode, onDirectionAvailableChange]);
+    const recoverable = mode === 'fallback' || mode === 'failed';
+    onDirectionAvailableChange?.(enabled && motionEnabled && mode !== 'reduced' && mode !== 'paused'
+      && (!recoverable || allowSelectionRetry));
+  }, [enabled, motionEnabled, mode, onDirectionAvailableChange, allowSelectionRetry]);
   const [visibilityEpoch, setVisibilityEpoch] = useState(0);
   const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;

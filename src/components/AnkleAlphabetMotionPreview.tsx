@@ -23,6 +23,6 @@ export default function AnkleAlphabetMotionPreview({ exerciseTitle, children }: 
         <ChevronDown aria-hidden="true" size={16} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-calm-800" />
       </span>
     </div>
-    <ExerciseMotionPreview key={letter} motion={motion} exerciseTitle={exerciseTitle} onDirectionAvailableChange={setLetterAvailable}>{children}</ExerciseMotionPreview>
+    <ExerciseMotionPreview key={letter} motion={motion} exerciseTitle={exerciseTitle} onDirectionAvailableChange={setLetterAvailable} allowSelectionRetry>{children}</ExerciseMotionPreview>
   </div>;
 }

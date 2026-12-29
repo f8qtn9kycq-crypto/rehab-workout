@@ -1,9 +1,20 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/breathing-style-v2.webp',
+  'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/breathing-style-v2.webp',
+  'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/breathing-style-v2.webp',
+  'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/breathing-style-v2.webp',
+  'catalog-rear-foot-elevated-split-squat': '/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/breathing-style-v2.webp',
+  'catalog-worlds-greatest-stretch': '/exercise-visuals/detail/catalog-worlds-greatest-stretch/breathing-style-v2.webp',
+  'shoulder-flexion': '/exercise-visuals/detail/shoulder-flexion/breathing-style-v2.webp',
+  'shoulder-neck-thoracic-extension-chair': '/exercise-visuals/detail/shoulder-neck-thoracic-extension-chair/breathing-style-v2.webp',
+  'upper-trap-stretch': '/exercise-visuals/detail/upper-trap-stretch/breathing-style-v2.webp',
+  'neck-rotation-stretch': '/exercise-visuals/detail/neck-rotation-stretch/breathing-style-v2.webp',
   'catalog-quadriceps-foam-roller': '/exercise-visuals/detail/catalog-quadriceps-foam-roller/breathing-style-v1.webp',
   'neck-heat-relax': '/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp',
   'neck-wall-posture': '/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp',
+  'ankle-single-leg-stand': '/exercise-visuals/detail/ankle-single-leg-stand/breathing-style-v2.webp',
+  'ankle-single-leg-reach': '/exercise-visuals/detail/ankle-single-leg-reach/breathing-style-v2.webp',
   'knee-calf-raise': '/exercise-visuals/detail/knee-calf-raise/breathing-style-v2.webp',
   'knee-wall-squat': '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp',
   'ankle-circles': '/exercise-visuals/detail/ankle-circles/breathing-style-v2.webp',
@@ -17,8 +28,8 @@ const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
   'catalog-shoulder-press': '/exercise-visuals/detail/catalog-shoulder-press/frozen-equivalent.webp',
   'catalog-squat': '/exercise-visuals/detail/catalog-squat/frozen-equivalent.webp',
   'catalog-pull-up': '/exercise-visuals/detail/catalog-pull-up/frozen-equivalent.webp',
-  'catalog-dip': '/exercise-visuals/detail/catalog-dip/frozen-equivalent.webp',
-  'catalog-lat-pulldown': '/exercise-visuals/detail/catalog-lat-pulldown/frozen-equivalent.webp',
+  'catalog-dip': '/exercise-visuals/detail/catalog-dip/breathing-style-v2.webp',
+  'catalog-lat-pulldown': '/exercise-visuals/detail/catalog-lat-pulldown/breathing-style-v2.webp',
   'catalog-leg-extension': '/exercise-visuals/detail/catalog-leg-extension/breathing-style-v2.webp',
 };
 

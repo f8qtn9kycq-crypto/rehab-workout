@@ -1,12 +1,9 @@
 // Exact-pixel format bridges, not new phase artwork. Use only in the library
 // and detail surfaces; the shared movement-art registry keeps the original PNGs.
 const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
-  'catalog-worlds-greatest-stretch': '/exercise-visuals/detail/catalog-worlds-greatest-stretch/legacy.webp',
-  'catalog-rear-foot-elevated-split-squat': '/exercise-visuals/detail/catalog-rear-foot-elevated-split-squat/legacy.webp',
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
   'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',
   'glute-bridge': '/exercise-visuals/detail/glute-bridge/legacy.webp',
-  'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/legacy.webp',
   'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/legacy.webp',
   'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp',
   'hip-abduction': '/exercise-visuals/detail/hip-abduction/legacy.webp',

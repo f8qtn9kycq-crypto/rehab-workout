@@ -1,7 +1,9 @@
+import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
-import { ankleCircleMotion } from './ankleProjectedPathMotion';
+import { ankleCircleMotion, ankleAlphabetMotion } from './ankleProjectedPathMotion';
 import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
+import { singleLegStandMotion } from './singleLegStandMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
 import { createKneeCalfMotionRenderer, kneeCalfMotion } from '../utils/kneeCalfMotionRenderer';
 
@@ -35,6 +37,8 @@ export type StandardMotion = MotionSource & {
 
 export type CustomMotion = MotionSource & {
   descriptionKey?: string;
+  extendedOnce?: true;
+  catalogCaptionKey?: string;
   frameCount: number;
   frameInterval: number;
   background: string;
@@ -54,6 +58,9 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
     : id === 'ankle-calf-raise' ? standingCalf
       : id === 'knee-calf-raise' ? kneeCalf
         : id === 'ankle-circles' ? ankleCircleMotion
+          : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
-            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion : undefined;
+            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'ankle-single-leg-stand' ? singleLegStandMotion
+                : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;
 }

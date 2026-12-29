@@ -4,7 +4,6 @@ const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
   'shoulder-wall-slide': '/exercise-visuals/detail/shoulder-wall-slide/legacy.webp',
   'glute-bridge': '/exercise-visuals/detail/glute-bridge/legacy.webp',
-  'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/legacy.webp',
   'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp',
   'hip-abduction': '/exercise-visuals/detail/hip-abduction/legacy.webp',
   'shoulder-external-rotation-band': '/exercise-visuals/detail/shoulder-external-rotation-band/legacy.webp',

@@ -507,7 +507,7 @@ export default {
       assessmentArtUnavailable: '圖解無法載入，請依文字步驟測量。',
       assessmentWrittenSteps: '查看文字測量步驟',
       singleLegStandNote: '僅示意從接近地面的位置進入扶椅單腳站姿後停留，並非指定抬腳高度或停留時間；實際動作依文字步驟。',
-      neckRotationNote: '僅示意轉頭至單側後停留，過程輪廓取自原圖，並非固定角度、速度或停留時間；實際動作依文字步驟。',
+      neckRotationNote: '僅示意轉頭至單側後停留，中間畫面由原圖兩個姿勢插值示意，並非固定角度、速度或停留時間；實際動作依文字步驟。',
       wallStretchNote: '僅示意小幅靠牆進入伸展姿勢後停留，並非固定幅度、速度或伸展時間；實際動作依文字步驟。',
       circleDirection: '投影方向',
       circleDirectionOne: '方向一',

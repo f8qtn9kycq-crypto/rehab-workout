@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { useI18n } from '../services/i18n';
 
 // Page-level preference persists during navigation, never training/history or
@@ -19,11 +19,17 @@ function toggle() {
 const reducedQuery = '(prefers-reduced-motion: reduce)';
 function subscribeReduced(listener: () => void) {
   const query = window.matchMedia(reducedQuery);
-  if (query.addEventListener) query.addEventListener('change', listener);
-  else query.addListener(listener);
+  const changed = (event: MediaQueryListEvent) => {
+    // The renderer deliberately does not replay when reduction is lifted.
+    // Reflect that stopped state so the next action can resume in one step.
+    if (!event.matches && enabled) toggle();
+    listener();
+  };
+  if (query.addEventListener) query.addEventListener('change', changed);
+  else query.addListener(changed);
   return () => {
-    if (query.removeEventListener) query.removeEventListener('change', listener);
-    else query.removeListener(listener);
+    if (query.removeEventListener) query.removeEventListener('change', changed);
+    else query.removeListener(changed);
   };
 }
 function getReduced() {
@@ -35,20 +41,31 @@ export default function MotionPlaybackControl() {
   const on = useMotionPlaybackEnabled();
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
   const checked = on && !reduced;
+  const menu = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  function close() {
+    if (menu.current) menu.current.open = false;
+    trigger.current?.focus();
+  }
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={t(reduced ? 'movementArt.motion.pageControlReduced' : 'movementArt.motion.pageControl')}
-      title={t(reduced ? 'movementArt.motion.pageControlReduced' : 'movementArt.motion.pageControl')}
-      disabled={reduced}
-      data-motion-page-control
-      onClick={toggle}
-      className="focus-ring inline-flex min-h-11 min-w-12 flex-col items-center justify-center rounded-full border border-slate-200 bg-white/95 px-1 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur disabled:opacity-75"
-    >
-      <span>{t('movementArt.motion.pageControlShort')}</span>
-      <span className={checked ? 'text-calm-700' : 'text-slate-600'}>{t(checked ? 'movementArt.motion.pageOn' : 'movementArt.motion.pageOff')}</span>
-    </button>
+    <details ref={menu} data-motion-options className="relative" onKeyDown={event => {
+      if (event.key === 'Escape' && menu.current?.open) {
+        event.stopPropagation();
+        event.preventDefault();
+        close();
+      }
+    }}>
+      <summary ref={trigger} aria-label={t('movementArt.motion.displayOptions')} title={t('movementArt.motion.displayOptions')}
+        className="focus-ring inline-flex min-h-11 min-w-12 cursor-pointer list-none items-center justify-center rounded-full border border-slate-200 bg-white/95 px-1 text-xl font-semibold text-slate-700 shadow-sm backdrop-blur">
+        <span aria-hidden="true">⋯</span>
+      </summary>
+      <div className="absolute right-0 top-full z-50 mt-1 min-w-40 max-w-[calc(100vw-2rem)] rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+        <button type="button" disabled={reduced} data-motion-page-control data-motion-enabled={checked}
+          onClick={() => { toggle(); close(); }}
+          className="focus-ring min-h-11 w-full rounded-md px-3 py-2 text-left text-sm font-semibold text-slate-700 disabled:opacity-75">
+          {t(reduced ? 'movementArt.motion.pageControlReduced' : checked ? 'movementArt.motion.pause' : 'movementArt.motion.resume')}
+        </button>
+      </div>
+    </details>
   );
 }

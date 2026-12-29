@@ -493,6 +493,7 @@ export default {
       reducedStatic: 'Original illustration shown to respect reduced-motion preference.',
       pageControl: 'Motion: exercise animations',
       pageControlReduced: 'Motion: off to respect reduced-motion preference',
+      displayOptions: 'Display options',
       pageControlShort: 'Motion',
       pageOn: 'On',
       pageOff: 'Off',

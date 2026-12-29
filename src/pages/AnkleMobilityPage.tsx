@@ -17,6 +17,7 @@ export function AnkleMobilityShell() {
   const showMotionControl = pathname === ANKLE_MOBILITY_PATH && !isCheckHash(hash)
     && !['#ankle-method', '#ankle-why', '#ankle-references', '#ankle-next'].includes(hash);
   const motionHeaderRef = useRef<HTMLElement>(null);
+  const [compactHeader, setCompactHeader] = useState(false);
   useLayoutEffect(() => {
     if (!showMotionControl || !motionHeaderRef.current) return;
     const header = motionHeaderRef.current;
@@ -25,33 +26,47 @@ export function AnkleMobilityShell() {
     const previous = rootStyle.getPropertyValue(property);
     const previousPriority = rootStyle.getPropertyPriority(property);
     let applied = '';
+    let frame = 0;
+    const stopRow = header.querySelector<HTMLElement>('[data-ankle-motion-stop-row]');
     // Native focus scrolling and deep links must clear the entire sticky
     // header, including wrapped locale controls and the device safe area.
     const update = () => {
-      applied = `${Math.ceil(header.getBoundingClientRect().height) + 4}px`;
+      // With a short viewport in text-relative units, pin only the stop row.
+      // The other controls remain in normal document flow above it.
+      const textSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const compact = stopRow && window.innerHeight / textSize <= 24;
+      header.toggleAttribute('data-ankle-compact', Boolean(compact));
+      setCompactHeader(Boolean(compact));
+      const height = header.getBoundingClientRect().height;
+      const pinned = compact && stopRow
+        ? Math.min(height, stopRow.getBoundingClientRect().height + Number.parseFloat(getComputedStyle(header).paddingBottom))
+        : height;
+      header.style.setProperty('--ankle-sticky-offset', `${pinned - height}px`);
+      applied = `${Math.ceil(pinned) + 4}px`;
       rootStyle.setProperty(property, applied);
     };
     update();
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    // Defer any layout-affecting writes out of ResizeObserver delivery.
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(() => { frame = 0; update(); });
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
     observer?.observe(header);
-    window.addEventListener('resize', update);
+    window.addEventListener('resize', schedule);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+      header.removeAttribute('data-ankle-compact');
+      header.style.removeProperty('--ankle-sticky-offset');
       if (rootStyle.getPropertyValue(property) !== applied) return;
       if (previous) rootStyle.setProperty(property, previous, previousPriority);
       else rootStyle.removeProperty(property);
     };
   }, [showMotionControl]);
-  return (
-    <div className={`min-h-screen bg-calm-50${showMotionControl ? '' : ' safe-top'}`}>
-      {/* A single reachable stop; the opaque header includes the safe area. */}
-      <header ref={motionHeaderRef} className={`mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4${showMotionControl ? ' sticky top-0 z-30 bg-calm-50 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]' : ' py-3'}`}>
-        <Link to="/" className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-calm-800 underline underline-offset-4">
-          {t('ankleMobility.backToRehab')}
-        </Link>
-        {showMotionControl && <MotionPlaybackControl />}
-        <div role="group" aria-label={t('app.languageGroup')} className="inline-flex gap-1 rounded-full border border-calm-200 bg-white p-0.5">
+  const motionControl = showMotionControl ? <div key="motion" data-ankle-motion-stop-row><MotionPlaybackControl /></div> : null;
+  const languageControl = (
+    <div key="language" role="group" aria-label={t('app.languageGroup')} className="inline-flex gap-1 rounded-full border border-calm-200 bg-white p-0.5">
           {(['zh-TW', 'en'] as const).map((option) => (
             <button key={option} type="button" onClick={() => setLanguage(option)} aria-pressed={language === option}
               aria-label={t(option === 'en' ? 'app.switchToEnglish' : 'app.switchToChinese')}
@@ -60,6 +75,21 @@ export function AnkleMobilityShell() {
             </button>
           ))}
         </div>
+  );
+  return (
+    <div className={`min-h-screen bg-calm-50${showMotionControl ? '' : ' safe-top'}`}>
+      {/* A single reachable stop; the opaque header includes the safe area. */}
+      <header ref={motionHeaderRef} onFocusCapture={(event) => {
+        const target = event.target;
+        if (event.currentTarget.hasAttribute('data-ankle-compact') && !target.closest('[data-ankle-motion-stop-row]')
+          && target.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: 'instant' });
+      }} className={`ankle-motion-header mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4${showMotionControl ? ' sticky top-0 z-30 bg-calm-50 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))]' : ' py-3'}`}>
+        <Link to="/" className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-bold text-calm-800 underline underline-offset-4">
+          {t('ankleMobility.backToRehab')}
+        </Link>
+        {compactHeader
+          ? [languageControl, motionControl]
+          : [motionControl, languageControl]}
       </header>
       <main id="main-content" className="ankle-guide-main w-full">
         <Outlet />

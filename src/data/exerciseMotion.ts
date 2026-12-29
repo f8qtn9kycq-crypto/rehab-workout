@@ -1,3 +1,4 @@
+import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { ankleCircleMotion, ankleAlphabetMotion } from './ankleProjectedPathMotion';
 import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
@@ -60,5 +61,6 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
           : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
-              : id === 'ankle-single-leg-stand' ? singleLegStandMotion : undefined;
+              : id === 'ankle-single-leg-stand' ? singleLegStandMotion
+                : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;
 }

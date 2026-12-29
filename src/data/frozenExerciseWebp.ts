@@ -1,5 +1,6 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'ankle-band-inversion-eversion': '/exercise-visuals/detail/ankle-band-inversion-eversion/breathing-style-v2.webp',
   'knee-hamstring-curl': '/exercise-visuals/detail/knee-hamstring-curl/breathing-style-v2.webp',
   'pec-doorway-stretch': '/exercise-visuals/detail/pec-doorway-stretch/breathing-style-v2.webp',
   'hip-flexion-seated': '/exercise-visuals/detail/hip-flexion-seated/breathing-style-v2.webp',

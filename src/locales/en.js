@@ -507,6 +507,7 @@ export default {
       assessmentArtUnavailable: 'Illustration unavailable. Follow the written measurement steps.',
       assessmentWrittenSteps: 'Read the measurement steps',
       singleLegStandNote: 'Partial entry from near the ground to the illustrated supported single-leg stance, then remains still. Not a prescribed lift height or duration. Follow the written steps.',
+      neckRotationNote: 'Illustrative head turn toward one side, then remains still. The intermediate silhouettes are illustrative interpolations between the original poses; not a required angle, pace, or hold time. Follow the written steps.',
       wallStretchNote: 'Small entry into the illustrated stretch, then remains still. Not a fixed range, speed, or stretch duration; follow the written steps.',
       circleDirection: 'Projected direction',
       circleDirectionOne: 'Direction 1',

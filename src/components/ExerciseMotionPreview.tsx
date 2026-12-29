@@ -92,10 +92,13 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     if (!enabled || !motionEnabled || !figure || !canvas) return;
 
     // A longer authored letter path is allowed only when the page owns a
-    // visible, enabled stop switch. Other motions retain the five-second cap.
+    // visible, keyboard-reachable stop disclosure. Other motions retain the five-second cap.
     const hasStopControl = () => {
-      const control = document.querySelector<HTMLButtonElement>('button[data-motion-page-control][role="switch"]');
-      return !!control && !control.disabled && control.getAttribute('aria-checked') === 'true' && control.getClientRects().length > 0;
+      const options = document.querySelector<HTMLDetailsElement>('details[data-motion-options]');
+      const summary = options?.querySelector('summary');
+      const control = options?.querySelector<HTMLButtonElement>('button[data-motion-page-control]');
+      return !!summary && summary.getClientRects().length > 0 && !!control && !control.disabled
+        && control.dataset.motionEnabled === 'true';
     };
     const motionLimitMs = extendedOnce ? maxExtendedOnceMs : maxAutoMotionMs;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');

@@ -493,6 +493,7 @@ export default {
       reducedStatic: '依減少動態效果設定顯示原圖。',
       pageControl: '動作動畫',
       pageControlReduced: '已依減少動態效果設定關閉動作動畫',
+      displayOptions: '顯示選項',
       pageControlShort: '動畫',
       pageOn: '開啟',
       pageOff: '關閉',

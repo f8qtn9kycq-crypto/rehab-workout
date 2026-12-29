@@ -114,18 +114,21 @@ export function mountGuideMotion(root){
   controllers.push(c);if(pref.matches)stop('reduced',true);else if(!motionEnabled)stop('paused',true);else if(!ctx||typeof IntersectionObserver!=='function')stop();
  }
  if(!controllers.length)return ()=>{};
- // Exactly one reachable switch in the currently active guide/picker scope.
+ // Exactly one reachable display-options disclosure in the currently active guide/picker scope.
  const control=document.createElement('div');control.className='guide-motion-control';
- const button=document.createElement('button');button.type='button';button.setAttribute('role','switch');button.dataset.guideMotionControl='';control.append(button);
+ const options=document.createElement('details');options.dataset.guideMotionOptions='';
+ const summary=document.createElement('summary');summary.textContent='⋯';summary.setAttribute('aria-label','顯示選項 / Display options');summary.title='顯示選項 / Display options';
+ const button=document.createElement('button');button.type='button';button.dataset.guideMotionControl='';options.append(summary,button);control.append(options);
+ options.addEventListener('keydown',event=>{if(event.key==='Escape'&&options.open){event.preventDefault();event.stopPropagation();options.open=false;summary.focus();}});
  if(root instanceof HTMLDialogElement)root.querySelector('.dialog-head')?.after(control);else root.prepend(control);
  function updateControl(){
   const reduced=pref.matches,on=motionEnabled&&!reduced;
-  button.disabled=reduced;button.setAttribute('aria-checked',String(on));
-  const label=`動畫 / Motion · ${on?'開啟 On':'關閉 Off'}`;
+  button.disabled=reduced;button.dataset.motionEnabled=String(on);
+  const label=reduced?'依減少動態效果設定暫停 / Reduced motion preference':on?'暫停示範 / Pause demonstration':'繼續示範 / Resume demonstration';
   button.textContent=label;
   button.setAttribute('aria-label',reduced?`${label}（依減少動態效果設定 / Reduced motion preference）`:label);
  }
- function toggle(){if(!pref.matches)setMotionEnabled(!motionEnabled);}
+ function toggle(){if(!pref.matches){setMotionEnabled(!motionEnabled);options.open=false;summary.focus();}}
  function onToggle(){updateControl();if(!motionEnabled)for(const c of controllers){if(!c.finished||c.retry)c.stop(pref.matches?'reduced':'paused',true);}else for(const c of controllers)c.resume();}
  button.addEventListener('click',toggle);motionListeners.add(onToggle);updateControl();
  if(pref.matches&&motionEnabled)setMotionEnabled(false);

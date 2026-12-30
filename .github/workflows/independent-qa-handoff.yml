@@ -1,0 +1,88 @@
+name: Independent QA handoff
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, edited, labeled, unlabeled, closed]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to recheck
+        required: true
+        type: number
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+  checks: read
+  issues: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const repo = context.repo
+            const e = context.payload
+            const report = async lines => core.summary.addRaw(lines.join('\n\n')).write()
+            if (e.deployment_status) {
+              const d = e.deployment
+              if (d.environment.toLowerCase() !== 'production') return
+              const {data: main} = await github.rest.repos.getCommit({...repo,ref:'main'})
+              if (e.deployment_status.state === 'success' && d.sha === main.sha) {
+                const home = new URL('https://rehab-workout.vercel.app/')
+                const read = async url => {
+                  const res = await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)})
+                  if (!res.ok) throw Error('Production HTTP '+res.status)
+                  return res
+                }
+                const html = await (await read(home)).text()
+                const entry = html.match(/src="(\/assets\/[\w.-]+\.js)"/)?.[1]
+                if (!html.includes('id="root"') || !entry) throw Error('Missing app shell')
+                const bundle = await read(new URL(entry,home))
+                if (!/javascript/i.test(bundle.headers.get('content-type')||'') || !(await bundle.text()).trim()) throw Error('Invalid JS bundle')
+                return report(['Production deployment @ '+d.sha,'Public app shell and JS reachable. Interactive QA pending.'])
+              }
+              return report(['Production deployment: '+e.deployment_status.state,
+                'Matches current main: '+(d.sha === main.sha), 'Runtime smoke verification pending'])
+            }
+            const run = e.workflow_run
+            if (run && run.event !== 'pull_request') return
+            const pull_number = Number(e.pull_request?.number ?? e.inputs?.pr ?? run?.pull_requests?.[0]?.number)
+            if (!pull_number) return core.notice('No associated PR. Recheck manually.')
+            const args = {...repo,pull_number}
+            const {data:p} = await github.rest.pulls.get(args)
+            if (run && run.head_sha !== p.head.sha) return
+            if (p.state === 'closed') {
+              const next = await github.rest.issues.listForRepo({...repo,labels:'codex-ready',state:'open',sort:'created',direction:'asc',per_page:100})
+              const priority = i => Number(i.labels.map(l=>/^priority:P([012])$/.exec(l.name)?.[1]).filter(Boolean).sort()[0] ?? 3)
+              const candidate = next.data.sort((a,b)=>priority(a)-priority(b)).find(i=>!i.pull_request && !i.labels.some(l=>l.name==="blocked"))
+              return report([p.merged ? 'Merged. Verify production and roadmap.' : 'Closed without merge.',
+                candidate ? 'Check eligibility of #'+candidate.number : 'No candidate found in first 100 results.'])
+            }
+            const sha = p.head.sha
+            const tiers = [...new Set([...((p.body||'').matchAll(/^- \[x\] Tier ([0-3])\b/gim))].map(m=>m[1])
+              .concat(p.labels.map(l=>/^risk[-: ]+tier[- ]+([0-3])$/i.exec(l.name)?.[1]).filter(Boolean)))]
+            const reviews = await github.paginate(github.rest.pulls.listReviews,{...args,per_page:100})
+            const check = await github.paginate(github.rest.checks.listForRef,{...repo,ref:sha,filter:'latest',per_page:100})
+            const votes = new Map()
+            for (const r of reviews) {
+              if (!r.user?.id || r.user.id===p.user.id || !['APPROVED','CHANGES_REQUESTED','DISMISSED'].includes(r.state)) continue
+              votes.set(r.user.id,r)
+            }
+            const latest = Array.from(votes.values())
+            const approvals = latest.filter(r=>r.commit_id===sha && r.state==='APPROVED')
+            if ((await github.rest.pulls.get(args)).data.head.sha!==sha) return core.setFailed('Head changed. Discard this report.')
+            await report(['Advisory only. No merge authorization.', 'PR #'+pull_number+' @ '+sha,
+              tiers.length===1 ? 'Declared tier '+tiers[0] : 'Missing or conflicting risk tier',
+              tiers.includes('3') ? 'Verify Claude and PM results for this SHA.' : 'Verify routing against central contract.',
+              'Non-author approval records for current SHA: '+approvals.length,
+              'Latest change requests (all heads): '+latest.filter(r=>r.state==='CHANGES_REQUESTED').length,
+              'Checks without success (including pending): '+check.filter(c=>c.conclusion!=='success').length,
+              'Independent QA must verify acceptance criteria, required apps, blocking threads and device evidence.'])

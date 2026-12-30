@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { getMovementArt, hasMovementArt, type MovementArt } from '../data/movementArtRegistry';
 import { useI18n } from '../services/i18n';
 import { getSharedFrozenExerciseWebp } from '../data/frozenExerciseWebp';
+import { wallSquatMainArt, wallSquatResponsiveSrcSet, wallSquatCatalogSizes, wallSquatDetailSizes, isWallSquatDerivative } from '../data/wallSquatResponsiveArt';
 
 const heldPositions = new Set([
   'neck-isometric', 'neck-heat-relax', 'neck-wall-posture', 'pec-doorway-stretch',
@@ -69,6 +70,8 @@ function FrozenMovementPicture({ art, src, surface, loading, showCircleDirection
   const [directionArtLoaded, setDirectionArtLoaded] = useState(false);
   const [cueImageLoaded, setCueImageLoaded] = useState(false);
   const [failed, setFailed] = useState<'webp' | 'png'>();
+  const [responsiveFailed, setResponsiveFailed] = useState(false);
+  const responsive = src === wallSquatMainArt && !responsiveFailed;
   const [mounted, setMounted] = useState(false);
   const isStaticRender = useSyncExternalStore(subscribeToImageMount, getMountedImageSnapshot, getServerImageSnapshot);
   // WebKit can fetch img.src on a detached node. Arm the fallback only after
@@ -88,7 +91,7 @@ function FrozenMovementPicture({ art, src, surface, loading, showCircleDirection
   return (<>
     <span aria-hidden="true" className={`block aspect-[40/23] w-full overflow-hidden bg-white${heelLiftCue ? ' relative' : ''}`}>
       <picture data-frozen-art-picture={surface}>
-        {failed !== 'webp' && <source type="image/webp" srcSet={src} />}
+        {failed !== 'webp' && <source type="image/webp" srcSet={responsive ? wallSquatResponsiveSrcSet(wallSquatMainArt) : src} sizes={responsive ? (surface === 'catalog' ? wallSquatCatalogSizes : wallSquatDetailSizes) : undefined} />}
         <img src={mounted || isStaticRender ? art.src : undefined} alt="" width={art.width} height={art.height} loading={loading} decoding="async"
           className="h-full w-full object-contain"
           onLoad={showCircleDirections || heelLiftCue ? ({ currentTarget: img }) => {
@@ -101,6 +104,10 @@ function FrozenMovementPicture({ art, src, surface, loading, showCircleDirection
           } : undefined}
           onError={event => {
             const { currentSrc, src: originalSrc } = event.currentTarget;
+            if (responsive && isWallSquatDerivative(wallSquatMainArt, currentSrc, event.currentTarget.ownerDocument.location.origin)) {
+              setResponsiveFailed(true);
+              return;
+            }
             setFailed(failed === 'webp' || currentSrc === originalSrc ? 'png' : 'webp');
           }} />
       </picture>

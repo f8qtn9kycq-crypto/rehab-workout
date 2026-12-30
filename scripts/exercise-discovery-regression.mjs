@@ -81,7 +81,19 @@ export function library(url, standaloneShoulderNeck) { return renderToStaticMark
     {...eligibleEmptyProgressions, progressions: 'none'}, {...eligibleEmptyProgressions, catalogOnly: false},
     {...eligibleEmptyProgressions, type: 'strength'}, {...eligibleEmptyProgressions, dosageStatus: undefined},
   ]) assert(!hasReviewedProgressionField(invalid), 'missing/malformed fields and unrelated empty progression arrays must fail');
-  assert.equal(createHash('sha256').update(JSON.stringify(originalExercises)).digest('hex'), '631200c5c7c8e5cb29ad0c9f8770894b1c6164afc78d11cb3744092c3e79a4df', 'original 47 exercise definitions are unchanged');
+  // The owner approved exactly one supplemental source-only change. Preserve
+  // the original full-definition fingerprint by reversing only those two fields.
+  const calf = originalExercises.find(exercise => exercise.id === 'ankle-calf-raise');
+  assert.equal(calf.supplementalVideoSources.length, 1);
+  assert.equal(calf.supplementalVideoSources[0].url, 'https://www.youtube.com/watch?v=mkHmanFkXIQ');
+  assert.equal(calf.supplementalVideoSources[0].credit, 'Squat University');
+  assert.equal(calf.sourceRef, '互動式踝關節穩定性指南.txt; user-provided supplemental reference: Squat University, https://www.youtube.com/watch?v=mkHmanFkXIQ (metadata checked 2026-12-31; content not assessed)');
+  const baselineDefinitions = originalExercises.map(exercise => {
+    if (exercise.id !== 'ankle-calf-raise') return exercise;
+    const { supplementalVideoSources, ...unchanged } = exercise;
+    return { ...unchanged, sourceRef: '互動式踝關節穩定性指南.txt' };
+  });
+  assert.equal(createHash('sha256').update(JSON.stringify(baselineDefinitions)).digest('hex'), '631200c5c7c8e5cb29ad0c9f8770894b1c6164afc78d11cb3744092c3e79a4df', 'original 47 definitions unchanged apart from the one approved source-only reference');
   for (const id of newIds) {
     const item = exercises.find(exercise => exercise.id === id);
     assert(item?.catalogOnly);

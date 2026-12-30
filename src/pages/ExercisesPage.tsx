@@ -288,7 +288,7 @@ export default function ExercisesPage({ standaloneShoulderNeck = false }: { stan
         navigate(mapTarget, { replace: true });
       } : undefined}>
       <div>
-        <h1 ref={libraryTitleRef} tabIndex={-1} className={`font-bold text-ink ${showTopicIndex ? 'pr-24 text-2xl min-[480px]:pr-0 min-[480px]:text-3xl' : 'text-3xl'}`}>{standaloneShoulderNeck ? t('discovery.bodyAreas.shoulder_neck') : t('exercises.title')}{!standaloneShoulderNeck && resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
+        <h1 data-exercise-library-title ref={libraryTitleRef} tabIndex={-1} className={`font-bold text-ink ${showTopicIndex ? 'pr-24 text-2xl min-[480px]:pr-0 min-[480px]:text-3xl' : 'text-3xl'}`}>{standaloneShoulderNeck ? t('discovery.bodyAreas.shoulder_neck') : t('exercises.title')}{!standaloneShoulderNeck && resultsTopic ? ` · ${resultsTopic}` : ''}</h1>
         {!showTopicIndex && <Link to={standaloneShoulderNeck ? '/' : showInlineSearch ? mapTarget : '/exercises'} replace={showInlineSearch} className="focus-ring inline-flex min-h-11 items-center font-semibold text-calm-800 underline">{t(standaloneShoulderNeck ? 'nav.home' : showInlineSearch ? 'libraryTopics.backToMap' : 'libraryTopics.back')}</Link>}
       </div>
       {showTopicIndex && <ExerciseTopicIndex searchLinkRef={searchLinkRef} />}

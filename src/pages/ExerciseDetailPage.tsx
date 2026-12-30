@@ -1,3 +1,4 @@
+import { wallSquatShallowArt, wallSquatResponsiveSrcSet, wallSquatDetailSizes, isWallSquatDerivative } from '../data/wallSquatResponsiveArt';
 import ExerciseEquipmentIcon from '../components/ExerciseEquipmentIcon';
 import ExercisePurposeBadges, { ExerciseLevelBadge, ExerciseTypeBadge } from '../components/ExercisePurposeBadges';
 import ExerciseRecordingSetup from '../components/ExerciseRecordingSetup';
@@ -11,6 +12,10 @@ import SavedRoutineReturnLink from '../components/SavedRoutineReturnLink';
 import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WallExerciseVideo from '../components/WallExerciseVideo';
+import ExerciseMotionPreview from '../components/ExerciseMotionPreview';
+import AnkleCircleMotionPreview from '../components/AnkleCircleMotionPreview';
+import AnkleAlphabetMotionPreview from '../components/AnkleAlphabetMotionPreview';
+import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
@@ -30,6 +35,7 @@ export default function ExerciseDetailPage() {
   const { language, t } = useI18n();
   const exercise = getExerciseById(exerciseId);
   const [wallSquatShallowFailed, setWallSquatShallowFailed] = useState(false);
+  const [wallSquatShallowResponsiveFailed, setWallSquatShallowResponsiveFailed] = useState(false);
   const origin = new URLSearchParams(location.search).get('from');
   const fromShoulderNeck = exercise && origin === 'shoulder-neck' && matchesBrowseArea(exercise, 'shoulder_neck');
   const fromBreathingRelated = exercise && origin === 'breathing-related' && isBreathingGuideRelated(exercise);
@@ -50,6 +56,7 @@ export default function ExerciseDetailPage() {
   const losslessBridge = getExerciseLosslessWebp(exercise.id);
   const captionedWebp = getCaptionedExerciseWebp(exercise.id);
   const frozenWebp = getFrozenExerciseWebp(exercise.id);
+  const exerciseMotion = getExerciseMotion(exercise.id);
   const showWallSquatOptions = exercise.id === 'knee-wall-squat' && Boolean(frozenWebp);
   // Review-only composition: the provided deeper demonstration is primary; the
   // original shallow option and canonical prescription stay unchanged.
@@ -104,6 +111,7 @@ export default function ExerciseDetailPage() {
       <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-slate-50/95 px-4 py-2 backdrop-blur md:top-[72px]">
         <Link
           to={backTarget}
+          data-exercise-detail-back
           className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
         >
           {t(fromShoulderNeck ? 'discovery.bodyAreas.shoulder_neck' : fromBreathingRelated ? 'exercises.breathingRelated' : 'detail.backToLibrary')}
@@ -162,7 +170,13 @@ export default function ExerciseDetailPage() {
                   ? <BenchPressDetailArt defaultWebp={frozenWebp} />
                   : losslessBridge
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
-                    : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
+                    : exercise.id === 'ankle-circles' && exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <AnkleCircleMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleCircleMotionPreview>
+                    : exercise.id === 'ankle-alphabet' && exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <AnkleAlphabetMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleAlphabetMotionPreview>
+                    : exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
+                      : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}
           </div>
         )}
         {showWallSquatOptions && <p className="text-sm text-slate-700">{t('detail.wallSquatIllustrationCue')}</p>}
@@ -259,12 +273,21 @@ export default function ExerciseDetailPage() {
           {showWallSquatOptions && !wallSquatShallowFailed && (
             <figure className="mx-auto mt-3 w-full max-w-sm">
               <img
-                src="/exercise-visuals/detail/knee-wall-squat/shallow-alternative.webp"
+                key={wallSquatShallowResponsiveFailed ? 'original' : 'responsive'}
+                src={wallSquatShallowArt}
+                srcSet={wallSquatShallowResponsiveFailed ? undefined : wallSquatResponsiveSrcSet(wallSquatShallowArt)}
+                sizes={wallSquatShallowResponsiveFailed ? undefined : wallSquatDetailSizes}
                 alt={t('detail.wallSquatShallowArtAlt')}
                 loading="lazy"
                 decoding="async"
                 className="block h-auto w-full rounded-lg"
-                onError={() => setWallSquatShallowFailed(true)}
+                onError={event => {
+                  if (!wallSquatShallowResponsiveFailed && isWallSquatDerivative(wallSquatShallowArt, event.currentTarget.currentSrc, event.currentTarget.ownerDocument.location.origin)) {
+                    setWallSquatShallowResponsiveFailed(true);
+                  } else {
+                    setWallSquatShallowFailed(true);
+                  }
+                }}
               />
               <figcaption className="mt-1 text-sm text-slate-700">{t('detail.wallSquatShallowArtCaption')}</figcaption>
             </figure>

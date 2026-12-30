@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { build } from 'vite';
 
@@ -173,6 +174,17 @@ for (const file of ['side-roll-pose', 'diagonal-slide-setup', 'diagonal-slide-le
   for (const extension of ['png', 'webp']) assert.equal(fs.existsSync(`public/breathing/assets/exercises/${file}.${extension}`), true, `${file}.${extension}`);
 }
 
+// #526 is a single finite, guide-only posture entry. Original source
+// setup/hinge bytes, session diagram and picker setup remain unchanged.
+for(const [name,sha] of [['wall-kneel-setup.webp','0de153cdb08c65fdded90e8882c3c331e8c4abc5ab19a7efef92a9fbaada7bc2'],['wall-kneel-hinge.webp','e9772a2c7731869a0a08c2f7e52bc5123e12998352c0d25d25f6403a50eaff44']]){
+  assert.equal(createHash('sha256').update(fs.readFileSync('public/breathing/assets/exercises/'+name)).digest('hex'),sha);
+}
+assert.match(app,/frameMedia\(f,context==='guide'&&\(i===0\|\|moves\[index\]\.id==='wall-breath'&&i===1\)\)/);
+assert.match(app,/function pickerDetailImage\(i\)\{\s*const f=illustrations\[i\]\.frames\[0\]/);
+assert.doesNotMatch(app,/data-wall-breath-toggle|data-wall-breath-restore/);
+const guideMotion=fs.readFileSync('public/breathing/figure-motion.js','utf8');
+assert.match(guideMotion,/['"]wall-kneel-hinge\.webp['"]:\{finite:true\}/);
+assert.match(guideMotion,/if\(frame===48\)\{[\s\S]*?c\.finished=true;c\.held=true;clear\(\);state\('held'\);release\(c\)/);
 const storage = await load('src/services/breathingLogStorage.ts');
 const data = new Map();
 globalThis.window = { localStorage: { getItem: key => data.get(key) ?? null } };

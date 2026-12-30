@@ -1,6 +1,5 @@
 // Guide-only partial entry based on exact approved hinge image. Do not infer
 // pressure or roller placement from the hidden inset; not a breathing timer.
-import { createGuideMotionPreview } from './guide-motion-preview.js';
 
 export const WALL_BREATH_SETUP = 'assets/exercises/wall-kneel-setup.webp';
 export const WALL_BREATH_SETUP_SHA256 = '0de153cdb08c65fdded90e8882c3c331e8c4abc5ab19a7efef92a9fbaada7bc2';
@@ -8,7 +7,7 @@ export const WALL_BREATH_HINGE = 'assets/exercises/wall-kneel-hinge.webp';
 export const WALL_BREATH_HINGE_SHA256 = 'e9772a2c7731869a0a08c2f7e52bc5123e12998352c0d25d25f6403a50eaff44';
 
 // Retain native Canvas scaling/readback from the original renderer. Only
-// the expensive pure mesh runs off the main thread, after explicit Play.
+// the expensive pure mesh runs off the main thread, only while the Step 2 illustration is visible.
 const yieldTask=()=>new Promise(resolve=>setTimeout(resolve,0));
 export async function createWallBreathRenderer(can,im,signal){
   const ctx=can.getContext('2d'),W=1000,H=627,S=510/W;
@@ -55,12 +54,4 @@ export async function createWallBreathRenderer(can,im,signal){
     await initialized;check();await prepare(0);check();
     return {draw,prepare,has,dispose};
   }catch(error){dispose();throw error;}
-}
-export function createWallBreathPreview(button,{initialReduced=false}={}) {
-  return createGuideMotionPreview(button,{initialReduced,preview:{
-    source:WALL_BREATH_HINGE, width:510,height:320,frames:49,interval:100,
-    restoreSelector:'[data-wall-breath-restore]',statusSelector:'[data-wall-breath-status]',
-    label:'保持原圖牆面及跪姿支撐，髖部小幅後移至舒適姿勢後停留',
-    createRenderer:createWallBreathRenderer
-  }});
 }

@@ -1,3 +1,4 @@
+import { gluteBridgeMotion } from './gluteBridgeMotion';
 import { standingHamstringCurlMotion } from './standingHamstringCurlMotion';
 import { standingArmSwingMotion } from './standingArmSwingMotion';
 import { neckRotationMotion } from './neckRotationMotion';
@@ -56,7 +57,8 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'knee-hamstring-curl' ? standingHamstringCurlMotion
+  return id === 'glute-bridge' ? gluteBridgeMotion
+    : id === 'knee-hamstring-curl' ? standingHamstringCurlMotion
     : id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
     : id === 'ankle-seated-soleus-raise' ? seatedSoleus
     : id === 'ankle-calf-raise' ? standingCalf

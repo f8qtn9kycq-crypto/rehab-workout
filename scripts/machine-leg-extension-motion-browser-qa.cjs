@@ -82,14 +82,23 @@ async function geometry(b,engine,origin){
   const frames=await p.evaluate(async({module,asset})=>{
    const {createMachineLegExtensionRenderer,machineLegExtensionPose}=await import(module);const img=new Image();img.src=asset;await img.decode();
    const canvas=document.createElement('canvas');canvas.width=canvas.height=444;const r=await createMachineLegExtensionRenderer(canvas,img);const g=canvas.getContext('2d',{willReadFrequently:true});
+   // At the raised endpoint the original extended panel exposes the entire
+   // lower machine/footprint. Compare the same native two-stage resample.
+   const normalized=document.createElement('canvas');normalized.width=normalized.height=600;
+   normalized.getContext('2d').drawImage(img,887,0,887,887,0,0,600,600);
+   const lowerRef=document.createElement('canvas');lowerRef.width=lowerRef.height=444;
+   const rg=lowerRef.getContext('2d');rg.drawImage(normalized,0,0,444,444);
+   const lowerSource=rg.getImageData(226,320,112,93).data;
    const hash=(x,y,w,h)=>{let v=2166136261;for(const byte of g.getImageData(x,y,w,h).data)v=Math.imul(v^byte,16777619);return v>>>0};
    const out=[];for(let k=0;k<40;k++){
     await r.prepare(k);r.draw(k);const pixels=g.getImageData(0,0,444,444).data;let opaque=true;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==255)opaque=false;
     const area=(x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])<135)n++;return n};
     const pose=machineLegExtensionPose(k),radius=Math.hypot(pose.rollerX-321,pose.rollerY-357),rollerOutline=area(Math.round(pose.rollerX*.74)-6,Math.round(pose.rollerY*.74)-6,13,13);
-    out.push({frame:k,head:hash(78,20,135,190),seat:hash(80,298,130,117),rail:hash(237,50,105,170),moving:hash(234,228,195,185),rollerOutline,shoeFloor:area(232,386,100,25),shoeRaised:area(348,235,80,80),radius,opaque,pose});
+    let lowerRailMismatch=null;if(k===20){const actual=g.getImageData(226,320,112,93).data;lowerRailMismatch=0;for(let i=0;i<actual.length;i+=4)if(actual[i]!==lowerSource[i]||actual[i+1]!==lowerSource[i+1]||actual[i+2]!==lowerSource[i+2]||actual[i+3]!==lowerSource[i+3])lowerRailMismatch++;}
+    out.push({frame:k,lowerRailMismatch,head:hash(78,20,135,190),seat:hash(80,298,130,117),rail:hash(237,50,105,170),moving:hash(234,228,195,185),rollerOutline,shoeFloor:area(232,386,100,25),shoeRaised:area(348,235,80,80),radius,opaque,pose});
    }return out;
   },{module,asset});
+  assert.equal(frames[20].lowerRailMismatch,0,'raised endpoint original lower machine rail and floor exact');
   assert.equal(frames.length,40);for(const key of ['head','seat','rail'])assert.equal(new Set(frames.map(x=>x[key])).size,1,key+' fixed region drift');
   assert(new Set(frames.map(x=>x.moving)).size>=20);assert(frames.every(x=>x.opaque&&Math.abs(x.radius-109)<1e-8&&x.rollerOutline>8));
   assert(frames[0].shoeFloor>frames[20].shoeFloor+50,JSON.stringify([frames[0],frames[20]]));

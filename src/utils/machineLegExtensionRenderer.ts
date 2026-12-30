@@ -24,11 +24,18 @@ export async function createMachineLegExtensionRenderer(canvas:HTMLCanvasElement
   // those original pixels and extend the unchanged vertical rail texture only
   // where both authored poses obscure it. Keep the chair/grip and head fixed.
   b.drawImage(neutral,0,0);
-  b.save();b.clip(new Path2D('M303 302 L412 304 L452 427 L456 555 L303 555 Z'));
-  b.drawImage(extended,300,480,160,78,300,480,160,78);
-  b.save();b.clip(new Path2D('M300 302 H460 V499 L432 496 L363 488 L325 500 L300 505 Z'));
-  b.drawImage(neutral,300,273,160,8,300,302,160,203);b.restore();
+  // Erase only the authored moving neutral calf, lever, roller and shoes;
+  // preserve every exposed upright in the original neutral panel.
+  b.save();b.clip(new Path2D('M300 300 Q352 298 383 310 Q403 322 403 350 L403 421 Q424 424 428 441 Q432 458 421 472 L403 479 L409 495 Q442 509 446 525 Q447 542 423 548 L342 557 Q310 556 309 532 L314 508 L320 489 Q306 485 304 468 L298 367 Z'));
+  // The original extended panel exposes the lower machine under the legs.
+  // Only regions hidden by both authored poses need a fixed vertical fill.
+  b.drawImage(extended,297,400,160,158,297,400,160,158);
+  b.drawImage(extended,297,425,160,1,297,375,160,25);
+  b.drawImage(neutral,297,273,160,1,297,302,160,73);
   b.restore();
+  // Below both the raised shoe and roller the extended source exposes the
+  // complete original rear base. Preserve it as one unbroken rectangle.
+  b.drawImage(extended,300,425,160,140,300,425,160,140);
   b.drawImage(neutral,580,0,8,SIZE,592,0,8,SIZE);
   // The moving calf and foot are reconstructed from the exact approved shoe,
   // calf-pants fabric and outline geometry; no other body region is redrawn.

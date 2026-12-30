@@ -1,3 +1,4 @@
+import { standingArmSwingMotion } from './standingArmSwingMotion';
 import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { ankleCircleMotion, ankleAlphabetMotion } from './ankleProjectedPathMotion';
@@ -54,7 +55,8 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'ankle-seated-soleus-raise' ? seatedSoleus
+  return id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
+    : id === 'ankle-seated-soleus-raise' ? seatedSoleus
     : id === 'ankle-calf-raise' ? standingCalf
       : id === 'knee-calf-raise' ? kneeCalf
         : id === 'ankle-circles' ? ankleCircleMotion

@@ -1,0 +1,110 @@
+// Actual built browser regression: npm run build; node scripts/standing-arm-swing-motion-browser-qa.cjs.
+// Optional PW_PACKAGE, QA_DIST, QA_RESULT. Test-only isolated synthetic storage.
+const {chromium,webkit}=require(process.env.PW_PACKAGE||'playwright');
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
+const root=process.env.QA_DIST||path.join(__dirname,'../dist');
+const id='shoulder-standing-arm-swings',asset='/exercise-visuals/detail/'+id+'/breathing-style-v2.webp',png='/exercise-visuals/movements/'+id+'.png';
+const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.html':'text/html'};
+const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://localhost').pathname;try{res.setHeader('Content-Type',mime[path.extname(p)]||'text/html');res.setHeader('Cache-Control','no-store');res.end(fs.readFileSync(path.join(root,path.extname(p)?p:'index.html')))}catch{res.writeHead(404);res.end()}});
+const rows=[];
+function fixture({origin,locale}){
+ if(location.origin!==origin)return;
+ localStorage.setItem('rehab.language.v1',locale);localStorage.setItem('rehab.onboardingSeen.v1','true');
+ window.__armFrames=[];
+ const reset=CanvasRenderingContext2D.prototype.resetTransform;
+ const fingerprint=(g,x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let v=2166136261;for(let i=0;i<d.length;i++)v=Math.imul(v^d[i],16777619);return v>>>0};
+ CanvasRenderingContext2D.prototype.resetTransform=function(){const r=reset.call(this);if(this.canvas.width===394&&this.canvas.height===591&&this.canvas.closest('[data-exercise-motion]')){
+  const a=window.__armFrames;if(a.length<160)a.push([fingerprint(this,0,120,394,235),fingerprint(this,140,24,100,90),fingerprint(this,120,500,190,65)]);
+ }return r;};
+}
+async function setup(b,origin,width,locale,mode){
+ const c=await b.newContext({viewport:{width,height:844},locale,reducedMotion:mode==='reduced'?'reduce':'no-preference',serviceWorkers:'block'});
+ const errors=[];await c.addInitScript(fixture,{origin,locale});
+ await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(mode==='source404'&&u.pathname===asset)return r.fulfill({status:404,body:'missing'});if(mode==='renderer404'&&u.pathname.includes('standingArmSwingRenderer')&&u.pathname.endsWith('.js'))return r.fulfill({status:404,body:'missing'});return r.continue()});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return {p,c,errors};
+}
+async function mount(p,origin,surface){
+ await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+ const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+ const m=target.locator('[data-exercise-motion]');await m.scrollIntoViewIfNeeded();return {m,canvas:m.locator('canvas'),image:m.locator('picture img').first()};
+}
+async function live(b,engine,origin,width,locale,surface){
+ const {p,c,errors}=await setup(b,origin,width,locale,'normal');try{
+  const {m,canvas}=await mount(p,origin,surface);
+  await p.waitForFunction(()=>window.__armFrames.length>=121,{},{timeout:25000});
+  const frames=await p.evaluate(()=>window.__armFrames);assert(frames.length>=121);
+  const head=new Set(frames.map(f=>f[1])),shoe=new Set(frames.map(f=>f[2]));assert.equal(head.size,1);assert.equal(shoe.size,1);
+  assert(new Set(frames.slice(0,40).map(f=>f[0])).size>=20);
+  for(let i=0;i<121;i++)assert.deepEqual(frames[i],frames[i%40],'exact deterministic 3-cycle pixel sequence');
+  assert.equal(await m.getAttribute('data-motion-state'),'playing');
+  const box=await canvas.boundingBox();assert(box.width<=width+1&&box.height>0);
+  assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)));assert.deepEqual(errors,[]);
+  const logs=await p.evaluate(()=>[localStorage.getItem('rehab.trainingLogs.v2'),localStorage.getItem('rehab.manualWorkouts.v1')]);assert(logs.every(x=>x===null||x==='[]'));
+  rows.push({engine,width,locale,surface,case:'3 exact cycles',draws:frames.length,unique:new Set(frames.slice(0,40).map(f=>f[0])).size,head:head.size,shoe:shoe.size,view:[Math.round(box.width),Math.round(box.height)]});console.log(JSON.stringify(rows.at(-1)));
+ }finally{await c.close()}
+}
+async function fallback(b,engine,origin,mode){
+ const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
+  const {m,canvas,image}=await mount(p,origin,'detail');
+  if(mode==='normal'){
+   await p.waitForFunction(()=>window.__armFrames.length>=5);
+   await p.locator('details[data-motion-options] summary').click();await p.locator('button[data-motion-page-control]').click();
+   await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
+   assert(!(await canvas.isVisible()));assert(await image.isVisible());const n=await p.evaluate(()=>window.__armFrames.length);await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>window.__armFrames.length),n);
+   await p.locator('details[data-motion-options] summary').click();await p.locator('button[data-motion-page-control]').click();
+   await m.scrollIntoViewIfNeeded();await p.waitForFunction(n=>window.__armFrames.length>n,n);
+  }else{
+   await p.waitForFunction(mode=>{const w=document.querySelector('#overview [data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'))},mode,{timeout:12000});
+   assert(!(await canvas.isVisible()));assert(await image.isVisible());const actual=await image.evaluate(i=>new URL(i.currentSrc).pathname);assert.equal(actual,mode==='source404'?png:asset);assert.equal(await p.evaluate(()=>window.__armFrames.length),0);
+  }
+  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
+ }finally{await c.close()}
+}
+// Render each exact frame separately, not just sampled playback fingerprints. A
+// foreground island >5 pixels flags a detached hand/arm fragment for visual review.
+async function geometry(b,engine,origin){
+ const c=await b.newContext({viewport:{width:375,height:844},serviceWorkers:'block'});try{
+  await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const p=await c.newPage();await p.goto(origin,{waitUntil:'domcontentloaded'});
+  const module='/assets/'+fs.readdirSync(path.join(root,'assets')).find(n=>n.startsWith('standingArmSwingRenderer-')&&n.endsWith('.js'));
+  const frames=await p.evaluate(async({module,asset})=>{
+   const {createStandingArmSwingRenderer}=await import(module);const img=new Image();img.src=asset;await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=394;canvas.height=591;
+   // Inspect the real composited source-underlay, not only connected output pixels.
+   // Upper original sleeve must have zero alpha; lower source folds must survive.
+   const drawImage=CanvasRenderingContext2D.prototype.drawImage,putImageData=CanvasRenderingContext2D.prototype.putImageData;let underlay=null,rearMask=null;
+   CanvasRenderingContext2D.prototype.putImageData=function(data,x,y,...rest){
+    if(x===185&&y===316&&data.width===91&&data.height===158){let skin=0,outline=0,foreign=0;const d=data.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;if(d[i]>120&&d[i]-d[i+1]>15&&d[i+1]-d[i+2]>9)skin++;else if(Math.max(d[i],d[i+1],d[i+2])<117)outline++;else foreign++;}rearMask={skin,outline,foreign};}return putImageData.call(this,data,x,y,...rest);
+   };
+   CanvasRenderingContext2D.prototype.drawImage=function(...args){
+    const result=drawImage.apply(this,args);
+    if(this.globalCompositeOperation==='destination-in'&&this.canvas.width===592&&this.canvas.height===887){
+     const upper=this.getImageData(230,180,87,131).data,lower=this.getImageData(340,360,10,30).data;
+     let upperMax=0,lowerMax=0;for(let i=3;i<upper.length;i+=4)upperMax=Math.max(upperMax,upper[i]);for(let i=3;i<lower.length;i+=4)lowerMax=Math.max(lowerMax,lower[i]);underlay={upperMax,lowerMax};
+    }return result;
+   };
+   let r;try{r=await createStandingArmSwingRenderer(canvas,img)}finally{CanvasRenderingContext2D.prototype.drawImage=drawImage;CanvasRenderingContext2D.prototype.putImageData=putImageData}
+   const g=canvas.getContext('2d',{willReadFrequently:true}),w=394,h=235,out=[];
+   for(let frame=0;frame<40;frame++){
+    // At draw #3 the fixed-body layer is composited over the rear arm. The
+    // trousers may occlude skin, but opaque source background must never do so.
+    let draws=0,backgroundOcclusion=0;const originalDraw=g.drawImage;
+    g.drawImage=function(...args){
+     draws++;const watch=frame>20&&draws===3,before=watch?g.getImageData(150,265,45,70).data:null;
+     const result=originalDraw.apply(g,args);
+     if(before){const after=g.getImageData(150,265,45,70).data;for(let i=0;i<before.length;i+=4)if(before[i]>120&&before[i]-before[i+1]>15&&before[i+1]-before[i+2]>9&&after[i]>220&&after[i+1]>210&&after[i+2]>200&&(after[i]!==before[i]||after[i+1]!==before[i+1]||after[i+2]!==before[i+2]))backgroundOcclusion++;}return result;
+    };
+    try{r.draw(frame)}finally{g.drawImage=originalDraw}
+    const d=g.getImageData(0,120,w,h).data,mask=new Uint8Array(w*h),sizes=[];
+    for(let i=0;i<mask.length;i++)mask[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<190);
+    for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}sizes.push(q.length)}
+    sizes.sort((a,b)=>b-a);out.push({frame,body:sizes[0],largestSeparate:sizes[1]||0,backgroundOcclusion});
+   }return {frames:out,underlay,rearMask};
+  },{module,asset});
+  assert.deepEqual(frames.underlay,{upperMax:0,lowerMax:255});assert(frames.rearMask.skin>100&&frames.rearMask.outline>100&&frames.rearMask.foreign===0,JSON.stringify(frames.rearMask));
+  assert.equal(frames.frames.length,40);assert(frames.frames.every(f=>f.body>10000&&f.largestSeparate<=5&&f.backgroundOcclusion===0),JSON.stringify(frames));
+  rows.push({engine,case:'40-frame connected foreground',frames});console.log(engine,'40-frame connected foreground PASS');
+ }finally{await c.close()}
+}
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode)}finally{await b.close()}}));assert.equal(rows.length,34);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

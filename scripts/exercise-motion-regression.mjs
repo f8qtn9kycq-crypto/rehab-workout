@@ -117,7 +117,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(armSwingMotion.playback,'cycle');
   assert.equal(armSwingMotion.frameCount,40);assert.equal(armSwingMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+armSwingMotion.source)).digest('hex'),armSwingMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
+  const bench='catalog-bench-press', benchMotion=app.getExerciseMotion(bench);
+  assert.equal(benchMotion.playback,'cycle');assert.equal(benchMotion.frameCount,40);assert.equal(benchMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+benchMotion.source)).digest('hex'),benchMotion.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, bench, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -132,7 +135,6 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');
   assert.match(previewSource,/const maxExtendedOnceMs = 8000/);
   assert.match(previewSource,/!extendedOnce \|\| hasStopControl\(\)/);
-  assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);
   assert.equal(createHash('sha256').update(readFileSync('public'+config.source)).digest('hex'), config.sourceSha256, 'calibration source bytes changed');
@@ -208,7 +210,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
-        for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        for(const anchor of ['steps','safety','record',...(id===bench?[]:['start'])])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===bench)assert(!detail.includes('id="start"'),'catalog-only bench must not acquire guided training');
       }
     }
   }

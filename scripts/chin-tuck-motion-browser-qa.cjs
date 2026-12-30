@@ -162,8 +162,8 @@ async function routeIsolation(b,engine,origin){
   assert(await card.locator('img[src="/exercise-visuals/movements/'+id+'.png"]').first().isVisible());
   await card.locator('a[href^="/exercise/'+id+'"]').first().click();
   await p.waitForURL('**/exercise/'+id+'?from=shoulder-neck');
-  assert(await p.locator('#overview [data-exercise-motion]').count());
-  assert(await p.locator('a[href="/shoulder-neck"]').count());
+  await p.locator('#overview [data-exercise-motion]').waitFor({state:'attached'});
+  await p.locator('a[href="/shoulder-neck"]').first().waitFor({state:'attached'});
   assert.deepEqual(errors,[]);rows.push({engine,case:'nonlibrary route isolated, existing detail return context'});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }

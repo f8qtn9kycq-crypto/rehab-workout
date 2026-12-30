@@ -26,8 +26,9 @@ export async function createGluteBridgeRenderer(canvas:HTMLCanvasElement,image:H
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  const make=()=>Object.assign(document.createElement('canvas'),{width:W,height:H});
  const src=make(),fixed=make(),body=make(),arm=make();
- const s=src.getContext('2d'),f=fixed.getContext('2d'),d=body.getContext('2d'),a=arm.getContext('2d');
- if(!s||!f||!d||!a)throw Error('Layer canvas unavailable');
+ const composed=Object.assign(document.createElement('canvas'),{width:W,height:CROP_H});
+ const s=src.getContext('2d'),f=fixed.getContext('2d'),d=body.getContext('2d'),a=arm.getContext('2d'),g=composed.getContext('2d');
+ if(!s||!f||!d||!a||!g)throw Error('Layer canvas unavailable');
  s.drawImage(image,-W,0);
  // Remove source panel divider outside the illustration.
  s.drawImage(image,W+830,0,8,H,0,0,4,H);
@@ -54,21 +55,26 @@ export async function createGluteBridgeRenderer(canvas:HTMLCanvasElement,image:H
  function draw(frame:number) {
   if(!valid(frame))throw Error('Bridge frame unavailable');
   const pr=gluteBridgePhase(frame);
-  ctx!.setTransform(canvas.width/W,0,0,canvas.height/CROP_H,0,-Y*canvas.height/CROP_H);
-  ctx!.clearRect(0,Y,W,CROP_H);ctx!.drawImage(fixed,0,0);
-  ctx!.save();ctx!.beginPath();ctx!.rect(LEFT,0,RIGHT-LEFT,H);ctx!.clip();
+  // Compose at the native source resolution first. Each destination column
+  // owns an integral, adjoining pixel range, so the paper background cannot
+  // bleed through independently downscaled one-pixel slices.
+  g!.setTransform(1,0,0,1,0,-Y);
+  g!.clearRect(0,Y,W,CROP_H);g!.drawImage(fixed,0,0);
+  g!.save();g!.beginPath();g!.rect(LEFT,0,RIGHT-LEFT,H);g!.clip();
   for(let i=0;i<columns.length;i++){
-   const x=LEFT+i,[p,pn]=columns[i],dx=x+(p[1]-p[0])*(1-pr),w=1+(pn[1]-pn[0]-p[1]+p[0])*(1-pr);
+   const x=LEFT+i,[p,pn]=columns[i],dx=Math.round(x+(p[1]-p[0])*(1-pr)),next=Math.round(x+1+(pn[1]-pn[0])*(1-pr)),w=next-dx;
+   if(w<=0)continue;
    const top=p[2],bottom=p[4],dt=top+(p[3]-top)*(1-pr),db=bottom+(p[5]-bottom)*(1-pr);
-   ctx!.drawImage(body,x,top-7,1,bottom-top+14,dx,dt-7,Math.max(1,w+.5),db-dt+14);
+   g!.drawImage(body,x,top-7,1,bottom-top+14,dx,dt-7,w,db-dt+14);
   }
-  ctx!.restore();
-  ctx!.drawImage(arm,0,0);
-  // The knee/shin is fixed beyond the registered knee column. Overlap
-  // that stationary source by four pixels to avoid a subpixel clip seam.
-  ctx!.drawImage(src,RIGHT-4,Y,W-RIGHT+4,CROP_H,RIGHT-4,Y,W-RIGHT+4,CROP_H);
+  g!.restore();g!.drawImage(arm,0,0);
+  // The stationary knee overlap is applied before final downsampling.
+  g!.drawImage(src,RIGHT-4,Y,W-RIGHT+4,CROP_H,RIGHT-4,Y,W-RIGHT+4,CROP_H);
+  g!.resetTransform();
+  ctx!.clearRect(0,0,canvas.width,canvas.height);
+  ctx!.drawImage(composed,0,0,canvas.width,canvas.height);
   ctx!.resetTransform();
  }
- signal?.addEventListener('abort',()=>{for(const c of [src,fixed,body,arm]){c.width=1;c.height=1}},{once:true});
+ signal?.addEventListener('abort',()=>{for(const c of [src,fixed,body,arm,composed]){c.width=1;c.height=1}},{once:true});
  return {has:valid,prepare:async frame=>{if(!valid(frame))throw Error('Bridge frame unavailable')},draw};
 }

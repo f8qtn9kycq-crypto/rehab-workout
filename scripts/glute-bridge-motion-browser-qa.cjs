@@ -83,6 +83,10 @@ async function geometry(b,engine,origin){
    const {createGluteBridgeRenderer,gluteBridgePhase}=await import(module);const img=new Image();img.src=asset;await img.decode();
    const canvas=document.createElement('canvas');canvas.width=444;canvas.height=200;const r=await createGluteBridgeRenderer(canvas,img);const g=canvas.getContext('2d',{willReadFrequently:true});
    const hash=(x,y,w,h)=>{let v=2166136261;for(const byte of g.getImageData(x,y,w,h).data)v=Math.imul(v^byte,16777619);return v>>>0};
+   // Compare actual pre-scale-source fabric with the rendered knee join.
+   // These measured patches are inside the trousers, away from crease lines.
+   const ref=document.createElement('canvas');ref.width=444;ref.height=200;const rg=ref.getContext('2d');rg.drawImage(img,887,300,887,400,0,0,444,200);const refd=rg.getImageData(0,0,444,200).data;
+   const mean=(d,x,y,w,h)=>{let sum=0;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const q=(j*444+i)*4;sum+=(d[q]+d[q+1]+d[q+2])/3}return sum/(w*h)};
    const out=[];for(let k=0;k<40;k++){
     await r.prepare(k);r.draw(k);const w=444,h=200,d=g.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),parts=[];
     for(let i=0;i<mask.length;i++)mask[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<170);
@@ -94,13 +98,14 @@ async function geometry(b,engine,origin){
     for(let z=0;z<edge.length;z++){const a=edge[z],x=a%w,y=Math.floor(a/w);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&!mask[j]&&!outside[j]){outside[j]=1;edge.push(j)}}}
     for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}if(q.some(a=>{const x=a%w,y=Math.floor(a/w);return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>x+dx>=0&&x+dx<w&&y+dy>=0&&y+dy<h&&outside[a+dx+dy*w])}))parts.push(q.length)}
     parts.sort((a,b)=>b-a);let hipTop=200;for(let y=0;y<151;y++){const j=(y*w+214)*4;if(Math.min(d[j],d[j+1],d[j+2])<170)hipTop=Math.min(hipTop,y)}
-    out.push({frame:k,head:hash(10,80,67,72),arm:hash(142,155,52,7),hand:hash(205,155,30,7),feet:hash(306,120,86,58),shins:hash(295,42,45,80),moving:hash(150,50,130,100),largest:parts[0],detached:parts.slice(1,6),hipTop,pose:gluteBridgePhase(k)});
+    const tones=[mean(d,278,46,6,12),mean(d,287,46,6,12),mean(refd,278,46,6,12),mean(refd,287,46,6,12)];out.push({frame:k,tones,head:hash(10,80,67,72),arm:hash(142,155,52,7),hand:hash(205,155,30,7),feet:hash(306,120,86,58),shins:hash(295,42,45,80),moving:hash(150,50,130,100),largest:parts[0],detached:parts.slice(1,6),hipTop,pose:gluteBridgePhase(k)});
    }return out;
   },{module,asset});
   assert.equal(frames.length,40);for(const key of ['head','arm','hand','feet','shins'])assert.equal(new Set(frames.map(x=>x[key])).size,1,key+' fixed region drift');
   assert(new Set(frames.map(x=>x.moving)).size>=20);assert(frames[0].hipTop===106&&frames[20].hipTop===65,JSON.stringify([frames[0],frames[20]]));
   assert(frames[0].pose===0&&frames[20].pose===1);
   assert(frames.every(f=>f.largest>10000&&(f.detached[0]||0)<=5),JSON.stringify(frames.map(f=>({frame:f.frame,largest:f.largest,detached:f.detached}))));
+  assert(frames.every(f=>Math.abs(f.tones[0]-f.tones[2])<=2&&Math.abs(f.tones[1]-f.tones[3])<=2&&Math.abs(f.tones[0]-f.tones[1])<=2),JSON.stringify(frames.map(f=>[f.frame,f.tones])));
   rows.push({engine,case:'40-frame actual source/contacts',frames});console.log(engine,'40-frame connected foreground PASS');
  }finally{await c.close()}
 }

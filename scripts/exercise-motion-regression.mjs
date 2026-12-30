@@ -117,7 +117,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(armSwingMotion.playback,'cycle');
   assert.equal(armSwingMotion.frameCount,40);assert.equal(armSwingMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+armSwingMotion.source)).digest('hex'),armSwingMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
+  const serratus='shoulder-neck-serratus-wall-push', serratusMotion=app.getExerciseMotion(serratus);
+  assert.equal(serratusMotion.playback,'cycle');assert.equal(serratusMotion.frameCount,40);assert.equal(serratusMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+serratusMotion.source)).digest('hex'),serratusMotion.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, serratus, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);

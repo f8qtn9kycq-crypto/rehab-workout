@@ -60,5 +60,27 @@ async function fallback(b,engine,origin,mode){
   assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
+// Render each exact frame separately, not just sampled playback fingerprints. A
+// foreground island >5 pixels flags a detached hand/arm fragment for visual review.
+async function geometry(b,engine,origin){
+ const c=await b.newContext({viewport:{width:375,height:844},serviceWorkers:'block'});try{
+  await c.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  const p=await c.newPage();await p.goto(origin,{waitUntil:'domcontentloaded'});
+  const module='/assets/'+fs.readdirSync(path.join(root,'assets')).find(n=>n.startsWith('standingArmSwingRenderer-')&&n.endsWith('.js'));
+  const frames=await p.evaluate(async({module,asset})=>{
+   const {createStandingArmSwingRenderer}=await import(module);const img=new Image();img.src=asset;await img.decode();
+   const canvas=document.createElement('canvas');canvas.width=394;canvas.height=591;
+   const r=await createStandingArmSwingRenderer(canvas,img);const g=canvas.getContext('2d',{willReadFrequently:true}),w=394,h=235,out=[];
+   for(let frame=0;frame<40;frame++){
+    r.draw(frame);const d=g.getImageData(0,120,w,h).data,mask=new Uint8Array(w*h),sizes=[];
+    for(let i=0;i<mask.length;i++)mask[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<190);
+    for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}sizes.push(q.length)}
+    sizes.sort((a,b)=>b-a);out.push({frame,body:sizes[0],largestSeparate:sizes[1]||0});
+   }return out;
+  },{module,asset});
+  assert.equal(frames.length,40);assert(frames.every(f=>f.body>10000&&f.largestSeparate<=5),JSON.stringify(frames));
+  rows.push({engine,case:'40-frame connected foreground',frames});console.log(engine,'40-frame connected foreground PASS');
+ }finally{await c.close()}
+}
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode)}finally{await b.close()}}));assert.equal(rows.length,32);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode)}finally{await b.close()}}));assert.equal(rows.length,34);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

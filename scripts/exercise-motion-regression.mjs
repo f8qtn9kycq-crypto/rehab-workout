@@ -117,7 +117,11 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(armSwingMotion.playback,'cycle');
   assert.equal(armSwingMotion.frameCount,40);assert.equal(armSwingMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+armSwingMotion.source)).digest('hex'),armSwingMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
+  const sideSquat = 'catalog-side-squat', sideSquatMotion=app.getExerciseMotion(sideSquat);
+  assert.equal(sideSquatMotion.playback,'cycle');assert.equal(sideSquatMotion.frameCount,40);assert.equal(sideSquatMotion.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+sideSquatMotion.source)).digest('hex'),sideSquatMotion.sourceSha256);
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/catalog-side-squat.png')).digest('hex'),'3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7');
+  const targets = new Set([target, standing, knee, sideSquat, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -208,7 +212,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
-        for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        for(const anchor of id===sideSquat?['steps','safety','record']:['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===sideSquat){assert(!detail.includes('id="start"'),'catalog-only guided-start regression');assert(!detail.includes('/session/'+id),'catalog-only session link added');}
       }
     }
   }

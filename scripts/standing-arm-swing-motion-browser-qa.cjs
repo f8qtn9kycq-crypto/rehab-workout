@@ -55,7 +55,7 @@ async function fallback(b,engine,origin,mode){
    await m.scrollIntoViewIfNeeded();await p.waitForFunction(n=>window.__armFrames.length>n,n);
   }else{
    await p.waitForFunction(mode=>{const w=document.querySelector('#overview [data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'))},mode,{timeout:12000});
-   assert(!(await canvas.isVisible()));assert(await image.isVisible());const actual=await image.evaluate(i=>new URL(i.currentSrc).pathname);assert.equal(actual,mode==='source404'?png:asset);assert.equal(await p.evaluate(()=>window.__armFrames.length),0);
+   assert(!(await canvas.isVisible()));assert(await image.isVisible());const expected=mode==='source404'?png:asset;await p.waitForFunction(expected=>{const i=document.querySelector('#overview [data-exercise-motion] picture img');return i?.complete&&i.naturalWidth>0&&i.currentSrc&&new URL(i.currentSrc).pathname===expected},expected,{timeout:12000});const actual=await image.evaluate(i=>new URL(i.currentSrc).pathname);assert.equal(actual,expected);assert.equal(await p.evaluate(()=>window.__armFrames.length),0);
   }
   assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
@@ -70,21 +70,26 @@ async function geometry(b,engine,origin){
   const frames=await p.evaluate(async({module,asset})=>{
    const {createStandingArmSwingRenderer}=await import(module);const img=new Image();img.src=asset;await img.decode();
    const canvas=document.createElement('canvas');canvas.width=394;canvas.height=591;
-   // Inspect the real composited source-underlay, not only connected output pixels.
-   // Upper original sleeve must have zero alpha; lower source folds must survive.
-   const drawImage=CanvasRenderingContext2D.prototype.drawImage,putImageData=CanvasRenderingContext2D.prototype.putImageData;let underlay=null,rearMask=null;
+   // Independent original source reference for continuous fixed front edge.
+   const originalCanvas=document.createElement('canvas');originalCanvas.width=592;originalCanvas.height=887;const originalCtx=originalCanvas.getContext('2d');originalCtx.drawImage(img,-1182,0);const source=originalCtx.getImageData(0,0,592,887).data;
+   const putImageData=CanvasRenderingContext2D.prototype.putImageData;let frontContour=null,rearMask=null;
    CanvasRenderingContext2D.prototype.putImageData=function(data,x,y,...rest){
-    if(x===185&&y===316&&data.width===91&&data.height===158){let skin=0,outline=0,foreign=0;const d=data.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;if(d[i]>120&&d[i]-d[i+1]>15&&d[i+1]-d[i+2]>9)skin++;else if(Math.max(d[i],d[i+1],d[i+2])<117)outline++;else foreign++;}rearMask={skin,outline,foreign};}return putImageData.call(this,data,x,y,...rest);
+    if(x===185&&y===316&&data.width===91&&data.height===158){let skin=0,outline=0,foreign=0;const d=data.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;if(d[i]>120&&d[i]-d[i+1]>15&&d[i+1]-d[i+2]>9)skin++;else if(Math.max(d[i],d[i+1],d[i+2])<117)outline++;else foreign++;}rearMask={skin,outline,foreign};}
+    if(x===0&&y===0&&data.width===592&&data.height===887){
+     const d=data.data;let rows=0,mismatch=0,sourceSleeve=0,stationarySleeve=0,sourceFolds=0,retainedFolds=0;
+     for(let y=40;y<=835;y++){let expected=-1,actual=-1;for(let x=445;x>=232;x--){const i=(y*592+x)*4;if(expected<0&&Math.max(source[i],source[i+1],source[i+2])<175)expected=x;if(actual<0&&d[i+3])actual=x;if(expected>=0&&actual>=0)break}if(expected<0)continue;rows++;if(expected!==actual){mismatch++;continue}for(let x=expected-3;x<=expected;x++){const i=(y*592+x)*4;if(d[i+3]!==255||d[i]!==source[i]||d[i+1]!==source[i+1]||d[i+2]!==source[i+2])mismatch++;}}
+     for(let y=207;y<=275;y++)for(let x=265;x<=315;x++){const i=(y*592+x)*4;if(Math.max(source[i],source[i+1],source[i+2])<100)sourceSleeve++;if(d[i+3]&&Math.max(d[i],d[i+1],d[i+2])<100)stationarySleeve++;}
+     for(let y=322;y<=397;y++)for(let x=330;x<=365;x++){const i=(y*592+x)*4;if(Math.max(source[i],source[i+1],source[i+2])<100){sourceFolds++;if(d[i+3]&&Math.max(d[i],d[i+1],d[i+2])<100)retainedFolds++;}}
+     frontContour={rows,mismatch,sourceSleeve,stationarySleeve,sourceFolds,retainedFolds};
+    }return putImageData.call(this,data,x,y,...rest);
    };
-   CanvasRenderingContext2D.prototype.drawImage=function(...args){
-    const result=drawImage.apply(this,args);
-    if(this.globalCompositeOperation==='destination-in'&&this.canvas.width===592&&this.canvas.height===887){
-     const upper=this.getImageData(230,180,87,131).data,lower=this.getImageData(340,360,10,30).data;
-     let upperMax=0,lowerMax=0;for(let i=3;i<upper.length;i+=4)upperMax=Math.max(upperMax,upper[i]);for(let i=3;i<lower.length;i+=4)lowerMax=Math.max(lowerMax,lower[i]);underlay={upperMax,lowerMax};
-    }return result;
-   };
-   let r;try{r=await createStandingArmSwingRenderer(canvas,img)}finally{CanvasRenderingContext2D.prototype.drawImage=drawImage;CanvasRenderingContext2D.prototype.putImageData=putImageData}
+   let r;try{r=await createStandingArmSwingRenderer(canvas,img)}finally{CanvasRenderingContext2D.prototype.putImageData=putImageData}
    const g=canvas.getContext('2d',{willReadFrequently:true}),w=394,h=235,out=[];
+   // Compare the final composited rear-swing outline to the original scaled
+   // source (where the moving arms are behind, not in front). Baseline #543
+   // differed >2px on 144/475 visible rows, up to 12px in each browser.
+   const reference=document.createElement('canvas');reference.width=394;reference.height=591;const rg=reference.getContext('2d');rg.fillStyle='#fcf4ec';rg.fillRect(0,0,394,591);rg.drawImage(img,1182,0,592,887,0,0,394,591);const ref=rg.getImageData(0,0,394,591).data;let compositeFront=null;
+   const rightEdge=(d,y)=>{for(let x=305;x>=145;x--){const i=(y*394+x)*4;if(Math.max(d[i],d[i+1],d[i+2])<180)return x}return -1};
    for(let frame=0;frame<40;frame++){
     // At draw #3 the fixed-body layer is composited over the rear arm. The
     // trousers may occlude skin, but opaque source background must never do so.
@@ -95,13 +100,14 @@ async function geometry(b,engine,origin){
      if(before){const after=g.getImageData(150,265,45,70).data;for(let i=0;i<before.length;i+=4)if(before[i]>120&&before[i]-before[i+1]>15&&before[i+1]-before[i+2]>9&&after[i]>220&&after[i+1]>210&&after[i+2]>200&&(after[i]!==before[i]||after[i+1]!==before[i+1]||after[i+2]!==before[i+2]))backgroundOcclusion++;}return result;
     };
     try{r.draw(frame)}finally{g.drawImage=originalDraw}
+    if(frame===30){const actual=g.getImageData(0,0,394,591).data;let rows=0,max=0,over1=0;for(let y=26;y<=500;y++){const x=rightEdge(ref,y),z=rightEdge(actual,y);if(x<0||z<0)continue;rows++;const diff=Math.abs(x-z);max=Math.max(max,diff);if(diff>1)over1++;}compositeFront={rows,max,over1};}
     const d=g.getImageData(0,120,w,h).data,mask=new Uint8Array(w*h),sizes=[];
     for(let i=0;i<mask.length;i++)mask[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<190);
     for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}sizes.push(q.length)}
     sizes.sort((a,b)=>b-a);out.push({frame,body:sizes[0],largestSeparate:sizes[1]||0,backgroundOcclusion});
-   }return {frames:out,underlay,rearMask};
+   }return {frames:out,frontContour,compositeFront,rearMask};
   },{module,asset});
-  assert.deepEqual(frames.underlay,{upperMax:0,lowerMax:255});assert(frames.rearMask.skin>100&&frames.rearMask.outline>100&&frames.rearMask.foreign===0,JSON.stringify(frames.rearMask));
+  assert(frames.compositeFront&&frames.compositeFront.rows===475&&frames.compositeFront.max<=1&&frames.compositeFront.over1===0,JSON.stringify(frames.compositeFront));assert(frames.frontContour&&frames.frontContour.rows>750&&frames.frontContour.mismatch===0&&frames.frontContour.sourceSleeve>50&&frames.frontContour.stationarySleeve===0&&frames.frontContour.retainedFolds>0,JSON.stringify(frames.frontContour));assert(frames.rearMask.skin>100&&frames.rearMask.outline>100&&frames.rearMask.foreign===0,JSON.stringify(frames.rearMask));
   assert.equal(frames.frames.length,40);assert(frames.frames.every(f=>f.body>10000&&f.largestSeparate<=5&&f.backgroundOcclusion===0),JSON.stringify(frames));
   rows.push({engine,case:'40-frame connected foreground',frames});console.log(engine,'40-frame connected foreground PASS');
  }finally{await c.close()}

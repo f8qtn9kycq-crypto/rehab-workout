@@ -98,11 +98,15 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     // A longer authored letter path is allowed only when the page owns a
     // visible, keyboard-reachable stop disclosure. Other motions retain the five-second cap.
     const hasStopControl = () => {
-      const options = document.querySelector<HTMLDetailsElement>('details[data-motion-options]');
-      const summary = options?.querySelector('summary');
-      const control = options?.querySelector<HTMLButtonElement>('button[data-motion-page-control]');
-      return !!summary && summary.getClientRects().length > 0 && !!control && !control.disabled
-        && control.dataset.motionEnabled === 'true';
+      const available = (control: HTMLButtonElement | null | undefined) => !!control && !control.disabled && control.dataset.motionEnabled === 'true';
+      const desktopOrStandalone = Array.from(document.querySelectorAll<HTMLDetailsElement>('details[data-motion-options]')).some(options =>
+        !!options.querySelector('summary')?.getClientRects().length && available(options.querySelector<HTMLButtonElement>('button[data-motion-page-control]')));
+      // The already-visible More navigation exposes the same global stop in
+      // two steps; the setting is mounted but hidden when that panel is closed.
+      const more = document.querySelector<HTMLButtonElement>('button[data-motion-more-trigger]');
+      const panel = more?.getAttribute('aria-controls');
+      const mobile = !!more?.getClientRects().length && !!panel && available(document.getElementById(panel)?.querySelector<HTMLButtonElement>('button[data-motion-page-control]'));
+      return desktopOrStandalone || mobile;
     };
     const motionLimitMs = extendedOnce ? maxExtendedOnceMs : maxAutoMotionMs;
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');

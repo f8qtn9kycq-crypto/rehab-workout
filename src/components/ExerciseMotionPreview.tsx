@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { ExerciseMotion } from '../data/exerciseMotion';
 import { createExerciseMotionRenderer, motionFrameCount, motionFrameInterval, type PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
 import { useI18n } from '../services/i18n';
+import { preloadSeatedSoleusFirstPhase } from '../utils/seatedSoleusPreparedRenderer';
 import { useMotionPlaybackEnabled } from './MotionPlaybackControl';
 import { createCatalogueMotionScheduler, type CatalogueSlot } from '../utils/catalogueMotionScheduler';
 
@@ -84,6 +85,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
   // A transient deadline may recover once across the effect restart, without
   // turning permanent source errors or user stops into a repeated retry loop.
   const preparationRetryUsed = useRef(false);
+  const progressiveDisabled = useRef(false);
   const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
@@ -125,6 +127,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let clock: number | undefined;
     let firstMotionFrame: number | undefined;
     let workStartedAt = 0;
+    let progressivePreparing = false;
+    let precomputedFirst: Promise<Uint8ClampedArray|undefined> | undefined;
+    let firstPhaseController: AbortController | undefined;
     let alphabetWakeTimer: number | undefined;
     let alphabetWakeFrame: number | undefined;
     let limit: number | undefined;
@@ -162,6 +167,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         image.onerror = null;
         image.removeAttribute('src');
       }
+      firstPhaseController?.abort();
       controller.abort();
     }
 
@@ -178,6 +184,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function fail() { if (valid()) finish('failed'); }
     function onPreparationTimeout() {
       if (!valid()) return;
+      if (progressivePreparing) progressiveDisabled.current = true;
       if (!looping || preparationRetryUsed.current) { fail(); return; }
       preparationRetryUsed.current = true;
       // Show the original, release the stalled slot/worker, and admit one
@@ -200,14 +207,46 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       }
     }
 
+    function progressiveFallback() {
+      if (!valid()) return;
+      progressiveDisabled.current = true;
+      onPreparationTimeout();
+    }
+
     async function prepare(illustration: HTMLImageElement) {
       try {
         // Safari can deliver load before the accelerated first texture draw is
         // stable. Decode fully before creating the opt-in lightweight renderer.
-        if (warmRenderer) await illustration.decode();
+        if (warmRenderer || progressiveEligible) await illustration.decode();
         if (!valid()) return;
-        const renderer = await createExerciseMotionRenderer(canvas!, illustration, motion, controller.signal);
+        const renderer = await createExerciseMotionRenderer(canvas!, illustration, motion, controller.signal, precomputedFirst);
         if (!valid()) return;
+        // Only an individually tested worker-backed cycle may overlap first
+        // playback and remaining preparation. A slow worker uses the existing
+        // all-frames gate, and the catalogue retains its one preparation slot.
+        if (progressiveEligible && !progressiveDisabled.current) {
+          const phaseStart = performance.now();
+          if (!renderer.has(1)) await renderer.prepare(1);
+          if (!valid()) return;
+          if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
+          if (performance.now() - phaseStart < frameInterval * .7
+            && !originalRef.current?.contains(document.activeElement)) {
+            progressivePreparing = true;
+            begin(renderer);
+            for (let next = 2; next < frameCount; next++) {
+              if (!valid()) return;
+              if (!canAnimate()) { finish(preference.matches ? 'reduced' : 'fallback', !preference.matches); return; }
+              if (!renderer.has(next)) await renderer.prepare(next);
+            }
+            if (valid()) {
+              progressivePreparing = false;
+              window.clearTimeout(limit);
+              preparationRetryUsed.current = false;
+              releaseSlot?.prepared();
+            }
+            return;
+          }
+        }
         // Prepare each needed phase while the original remains visible. The
         // renderers deduplicate their reverse phases. This bounds the visible
         // cycle even on a slow worker without skipping or accelerating poses.
@@ -223,16 +262,15 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         // Never remove the focused control automatically.
         if (originalRef.current?.contains(document.activeElement)) { finish('fallback'); return; }
         begin(renderer);
-      } catch { fail(); }
+      } catch { if (progressivePreparing) progressiveFallback(); else fail(); }
     }
 
     function begin(renderer: PreparedMotionRenderer) {
-      window.clearTimeout(limit);
-      preparationRetryUsed.current = false;
+      if (!progressivePreparing) { window.clearTimeout(limit); preparationRetryUsed.current = false; }
       renderer.draw(0);
       const alphabetFirstDrawAt = extendedOnce ? performance.now() : undefined;
       setMode('playing');
-      releaseSlot?.prepared();
+      if (!progressivePreparing) releaseSlot?.prepared();
       const visibleSince = alphabetFirstDrawAt ?? performance.now();
       const playbackLimit = once && assessmentComposition ? maxAssessmentPlaybackMs : motionLimitMs;
       let drawn = 0;
@@ -245,7 +283,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         if (!looping && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
         try {
           const next = once ? drawn + 1 : (drawn + 1) % frameCount;
-          if (!renderer.has(next)) { fail(); return; } // no skipped phase
+          if (!renderer.has(next)) { if (progressivePreparing) progressiveFallback(); else fail(); return; } // no skipped phase
           renderer.draw(next);
           if (extendedOnce && performance.now() - visibleSince >= playbackLimit) { fail(); return; }
           drawn++;
@@ -311,7 +349,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         alphabetWakeFrame = window.requestAnimationFrame(onAlphabetFrame);
       } else {
         // The ordinary loops and assessment entry retain their existing clock.
-        if (looping && warmRenderer && performance.now() - workStartedAt >= frameInterval) {
+        if (looping && (warmRenderer || progressivePreparing) && performance.now() - workStartedAt >= frameInterval) {
           // The original has already been visible for one nominal phase while
           // loading. Let actual neutral canvas paint once, then transition on
           // the next paint rather than adding another full idle interval.
@@ -344,10 +382,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     // image, not an independent additional offscreen source. No worker, canvas
     // draw or playback timer is allocated until normal visible eligibility.
     const warmRenderer = looping && 'preloadRenderer' in motion ? motion.preloadRenderer : undefined;
+    const progressiveEligible = looping && 'progressiveFirstPhase' in motion && motion.progressiveFirstPhase;
     function warmNear() {
-      if (!warmRenderer || warmStarted || disposed || finished || document.hidden || pageFrozen || preference.matches) return;
+      if ((!warmRenderer && !progressiveEligible) || warmStarted || disposed || finished || document.hidden || pageFrozen || preference.matches) return;
       warmStarted = true;
-      void warmRenderer().catch(() => { /* visible renderer owns normal error/fallback */ });
+      void warmRenderer?.().catch(() => { /* visible renderer owns normal error/fallback */ });
       const original = originalRef.current?.querySelector<HTMLImageElement>('picture img');
       if (original?.currentSrc === new URL(motion.source, document.baseURI).href) void original.decode().catch(() => {});
     }
@@ -355,6 +394,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function startWork() {
       started = true;
       workStartedAt = performance.now();
+      if(progressiveEligible && !progressiveDisabled.current
+        && motion.sourceSha256==='9b3d7811c6002157ebd0cdcc7c460c6c0baacd1643bed5d3c2196483835da7f2'){
+        firstPhaseController=new AbortController();
+        precomputedFirst=preloadSeatedSoleusFirstPhase(firstPhaseController.signal);
+      }
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
         || frameInterval <= 0 || transitionCount * frameInterval > motionLimitMs) { fail(); return; }
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
@@ -389,7 +433,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         else startIfVisible();
       }, { threshold: [0, initialVisibilityRatio] });
       observer.observe(figure);
-      if (warmRenderer) {
+      if (warmRenderer || progressiveEligible) {
         warmObserver = new IntersectionObserver(entries => {
           if (entries.some(entry => entry.target === figure && entry.isIntersecting)) warmNear();
         }, { rootMargin: '600px 0px', threshold: 0 });

@@ -2,7 +2,31 @@ import type { PreparedMotionRenderer } from './exerciseMotionRenderer';
 import { seatedSoleus } from '../data/seatedSoleusMotion';
 type Patch={left:number;top:number;w:number;h:number;buffer:ArrayBuffer};
 
-export async function createSeatedSoleusPreparedRenderer(canvas:HTMLCanvasElement,image:HTMLImageElement,signal?:AbortSignal):Promise<PreparedMotionRenderer>{
+// Generated from the immutable approved WebP by the exact existing worker.
+const firstPatchSize = 304*367*4;
+const firstPatchSha = '79be5023647f121a083d414d89b181b14f8d2850a20d33f9e11677212e10812d';
+export async function preloadSeatedSoleusFirstPhase(signal?:AbortSignal):Promise<Uint8ClampedArray|undefined>{
+  if(typeof DecompressionStream==='undefined'||!crypto.subtle||signal?.aborted)return;
+  try{
+    const response=await fetch('/exercise-visuals/motion-cache/seated-soleus-9b3d7811-phase1.rgba.bin',{signal});
+    if(!response.ok||!response.body)return;
+    const reader=response.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+    const data=new Uint8ClampedArray(firstPatchSize);let offset=0;
+    try{
+      while(true){
+        const next=await reader.read();
+        if(next.done)break;
+        if(signal?.aborted||offset+next.value.byteLength>data.byteLength){await reader.cancel();return}
+        data.set(next.value,offset);offset+=next.value.byteLength;
+      }
+    }finally{reader.releaseLock();}
+    if(offset!==data.byteLength||signal?.aborted)return;
+    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(sha!==firstPatchSha||signal?.aborted)return;
+    return data;
+  }catch{return undefined}
+}
+export async function createSeatedSoleusPreparedRenderer(canvas:HTMLCanvasElement,image:HTMLImageElement,signal?:AbortSignal,firstPatch?:Promise<Uint8ClampedArray|undefined>):Promise<PreparedMotionRenderer>{
   if(typeof Worker==='undefined'||signal?.aborted)throw new Error('Animation worker unavailable');
   const [width,height]=seatedSoleus.sourceSize;
   if(image.naturalWidth!==width||image.naturalHeight!==height)throw new Error('Unexpected seated motion source');
@@ -28,6 +52,16 @@ export async function createSeatedSoleusPreparedRenderer(canvas:HTMLCanvasElemen
   signal?.addEventListener('abort',abort,{once:true});
   worker.onerror=()=>stop(new Error('Animation worker failed'));
   worker.onmessageerror=()=>stop(new Error('Animation worker message failed'));
+  // Use whichever exact phase-1 path completes first. Never delay worker
+  // initialization or a frame on a late additional asset.
+  void firstPatch?.then(data=>{
+    if(!data||data.byteLength!==firstPatchSize||failed||signal?.aborted||patches.has(1))return;
+    if(retainedPatchBytes+data.byteLength>retainedPatchCap)return;
+    patches.set(1,new ImageData(new Uint8ClampedArray(data),304,367));
+    origins.set(1,[35,270]);retainedPatchBytes+=data.byteLength;
+    const item=pending.get(1);if(item){pending.delete(1);item.resolve();}
+    if(patches.size===17)worker.terminate();
+  }).catch(()=>{ /* optional cache failure preserves the normal worker */ });
   worker.onmessage=({data})=>{
     if(failed||signal?.aborted)return;
     if(data.error){stop(new Error('Animation patch failed'));return;}

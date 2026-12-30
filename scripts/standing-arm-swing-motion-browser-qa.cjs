@@ -86,14 +86,23 @@ async function geometry(b,engine,origin){
    let r;try{r=await createStandingArmSwingRenderer(canvas,img)}finally{CanvasRenderingContext2D.prototype.drawImage=drawImage;CanvasRenderingContext2D.prototype.putImageData=putImageData}
    const g=canvas.getContext('2d',{willReadFrequently:true}),w=394,h=235,out=[];
    for(let frame=0;frame<40;frame++){
-    r.draw(frame);const d=g.getImageData(0,120,w,h).data,mask=new Uint8Array(w*h),sizes=[];
+    // At draw #3 the fixed-body layer is composited over the rear arm. The
+    // trousers may occlude skin, but opaque source background must never do so.
+    let draws=0,backgroundOcclusion=0;const originalDraw=g.drawImage;
+    g.drawImage=function(...args){
+     draws++;const watch=frame>20&&draws===3,before=watch?g.getImageData(150,265,45,70).data:null;
+     const result=originalDraw.apply(g,args);
+     if(before){const after=g.getImageData(150,265,45,70).data;for(let i=0;i<before.length;i+=4)if(before[i]>120&&before[i]-before[i+1]>15&&before[i+1]-before[i+2]>9&&after[i]>220&&after[i+1]>210&&after[i+2]>200&&(after[i]!==before[i]||after[i+1]!==before[i+1]||after[i+2]!==before[i+2]))backgroundOcclusion++;}return result;
+    };
+    try{r.draw(frame)}finally{g.drawImage=originalDraw}
+    const d=g.getImageData(0,120,w,h).data,mask=new Uint8Array(w*h),sizes=[];
     for(let i=0;i<mask.length;i++)mask[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<190);
     for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}sizes.push(q.length)}
-    sizes.sort((a,b)=>b-a);out.push({frame,body:sizes[0],largestSeparate:sizes[1]||0});
+    sizes.sort((a,b)=>b-a);out.push({frame,body:sizes[0],largestSeparate:sizes[1]||0,backgroundOcclusion});
    }return {frames:out,underlay,rearMask};
   },{module,asset});
   assert.deepEqual(frames.underlay,{upperMax:0,lowerMax:255});assert(frames.rearMask.skin>100&&frames.rearMask.outline>100&&frames.rearMask.foreign===0,JSON.stringify(frames.rearMask));
-  assert.equal(frames.frames.length,40);assert(frames.frames.every(f=>f.body>10000&&f.largestSeparate<=5),JSON.stringify(frames));
+  assert.equal(frames.frames.length,40);assert(frames.frames.every(f=>f.body>10000&&f.largestSeparate<=5&&f.backgroundOcclusion===0),JSON.stringify(frames));
   rows.push({engine,case:'40-frame connected foreground',frames});console.log(engine,'40-frame connected foreground PASS');
  }finally{await c.close()}
 }

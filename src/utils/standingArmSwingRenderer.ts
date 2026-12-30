@@ -53,7 +53,18 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
   rr.putImageData(isolateSkin(1182,185,316,91,158,rearBoundary),185,316);
   // Keep the approved head, legs and shoes intact. The garment has a single outline;
   // blend the actual registered torso texture into the reconstructed occluded rear surface.
-  b.save(); b.clip(new Path2D('M210 10 H384 L384 165 325 192 268 184 250 165 210 165Z M243 403 L378 403 378 478 371 540 362 640 359 747 377 772 423 798 427 842 239 842 238 770 243 720 243 620 246 544 246 470Z')); b.drawImage(image,-1182,0); b.restore();
+  // Align the only part of the fixed-body clip which can overlap the moving
+  // rear hand to the actual outside trousers line. Its previous loose edge
+  // copied opaque cream background and obscured the far hand at intermediate frames.
+  s.clearRect(0,0,WIDTH,HEIGHT);s.drawImage(image,-1182,0);
+  const edge=s.getImageData(248,403,33,98).data,leftEdge:number[]=[];
+  for(let y=0;y<98;y++){
+    let first=0;while(first<33&&Math.max(edge[(y*33+first)*4],edge[(y*33+first)*4+1],edge[(y*33+first)*4+2])>=175)first++;
+    if(first===33)throw Error('Fixed trouser contour unavailable');leftEdge.push(248+first);
+  }
+  const fixed=new Path2D('M210 10 H384 L384 165 325 192 268 184 250 165 210 165Z M'+leftEdge[0]+' 403 L378 403 378 478 371 540 362 640 359 747 377 772 423 798 427 842 239 842 238 770 243 720 243 620 246 544 260 501');
+  for(let y=97;y>=0;y--){fixed.lineTo(leftEdge[y],y+404);fixed.lineTo(leftEdge[y],y+403)}fixed.closePath();
+  b.save();b.clip(fixed);b.drawImage(image,-1182,0);b.restore();
   const torso = new Path2D('M268 178 Q245 189 238 215 Q233 242 240 278 Q243 306 250 336 Q245 363 242 390 L243 405 Q290 420 363 407 Q368 405 365 394 L360 359 Q355 327 358 298 Q365 259 350 231 Q337 207 322 192 Q294 184 268 178Z');
   const grad=b.createLinearGradient(231,0,365,0);grad.addColorStop(0,'#9aac98');grad.addColorStop(1,'#98ad99');
   b.fillStyle=grad;b.strokeStyle='#192522';b.lineWidth=3.5;b.lineJoin='round';b.fill(torso);b.stroke(new Path2D('M268 178 Q245 189 238 215 Q233 242 240 278 Q243 306 250 336 Q245 363 242 390 L243 405 Q290 420 363 407 Q368 405 365 394 L360 359 Q355 327 358 298 Q365 259 350 231 Q337 207 322 192'));

@@ -45,7 +45,17 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
   const grad=b.createLinearGradient(231,0,365,0);grad.addColorStop(0,'#9aac98');grad.addColorStop(1,'#98ad99');
   b.fillStyle=grad;b.strokeStyle='#192522';b.lineWidth=3.5;b.lineJoin='round';b.fill(torso);b.stroke(torso);
   sh.drawImage(image,-1182,0);
-  sh.globalCompositeOperation='destination-in';const blend=sh.createLinearGradient(275,0,310,0);blend.addColorStop(0,'#0000');blend.addColorStop(1,'#000');sh.fillStyle=blend;sh.fillRect(0,0,WIDTH,HEIGHT);
+  // The back reference still contains its stationary sleeve around x<=312, y<=310.
+  // Exclude that region fully, then restore the lower shirt folds with a smooth
+  // feather below the sleeve; only the rotated foreground sleeve owns its outline.
+  s.clearRect(0,0,WIDTH,HEIGHT);
+  for(let y=0;y<HEIGHT;y++) {
+    const t=Math.min(1,Math.max(0,(y-310)/45)), smooth=t*t*(3-2*t);
+    const left=317-42*smooth, right=338-28*smooth;
+    const blend=s.createLinearGradient(left,0,right,0);
+    blend.addColorStop(0,'#0000');blend.addColorStop(1,'#000');s.fillStyle=blend;s.fillRect(0,y,WIDTH,1);
+  }
+  sh.globalCompositeOperation='destination-in';sh.drawImage(source,0,0);
   b.save();b.clip(torso);b.drawImage(shirt,0,0);b.restore();
   // Distinct far-arm source for each half of the cycle; the torso conceals the proximal cut.
   r.save();r.clip(new Path2D(farContour));r.drawImage(image,-591,0);r.restore();

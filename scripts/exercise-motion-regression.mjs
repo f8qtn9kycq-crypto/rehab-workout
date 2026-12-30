@@ -117,7 +117,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(armSwingMotion.playback,'cycle');
   assert.equal(armSwingMotion.frameCount,40);assert.equal(armSwingMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+armSwingMotion.source)).digest('hex'),armSwingMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
+  const bridge=app.getExerciseMotion('glute-bridge');
+  assert.equal(bridge.playback,'cycle');assert.equal(bridge.frameCount,40);assert.equal(bridge.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+bridge.source)).digest('hex'),bridge.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, 'glute-bridge', ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);

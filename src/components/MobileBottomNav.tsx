@@ -2,6 +2,7 @@ import { Activity, BookOpen, CalendarDays, ClipboardCheck, Home, ListChecks, Men
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useI18n } from '../services/i18n';
+import MotionPlaybackControl from './MotionPlaybackControl';
 
 const primaryItems = [
   { to: '/', labelKey: 'nav.home', icon: Home },
@@ -16,10 +17,12 @@ const secondaryItems = [
   { to: '/education', labelKey: 'nav.education', icon: BookOpen },
 ];
 
-export default function MobileBottomNav({ currentPath }: { currentPath: string }) {
+export default function MobileBottomNav({ currentPath, showMotionControl = false }: { currentPath: string; showMotionControl?: boolean }) {
   const { t } = useI18n();
   const [moreOpen, setMoreOpen] = useState(false);
   const morePanelRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const keyboardOpen = useRef(false);
   const moreActive = secondaryItems.some(({ to }) => currentPath === to || currentPath.startsWith(to));
 
   useLayoutEffect(() => {
@@ -40,22 +43,32 @@ export default function MobileBottomNav({ currentPath }: { currentPath: string }
     root.classList.add('mobile-more-nav-open');
     updatePanelHeight();
     observer.observe(panel);
+    if (keyboardOpen.current && showMotionControl) {
+      keyboardOpen.current = false;
+      panel.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus();
+    }
 
     return () => {
       observer.disconnect();
       root.classList.remove('mobile-more-nav-open');
       root.style.removeProperty('--mobile-more-nav-panel-height');
     };
-  }, [moreOpen]);
+  }, [moreOpen, showMotionControl]);
 
   function isActive(to: string): boolean {
     return currentPath === to || (to !== '/' && currentPath.startsWith(to));
   }
 
   return (
-    <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 backdrop-blur" aria-label={t('nav.mobilePrimary')}>
-      {moreOpen ? (
-        <div ref={morePanelRef} id="mobile-more-nav" className="border-b border-slate-200 px-3 py-3">
+    <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 backdrop-blur" aria-label={t('nav.mobilePrimary')} onKeyDown={event => {
+      if (showMotionControl && moreOpen && event.key === 'Escape') {
+        event.preventDefault();
+        setMoreOpen(false);
+        moreTriggerRef.current?.focus();
+      }
+    }}>
+      {moreOpen || showMotionControl ? (
+        <div ref={morePanelRef} id="mobile-more-nav" hidden={!moreOpen} className="border-b border-slate-200 px-3 py-3">
           <div className="grid grid-cols-2 gap-2">
             {secondaryItems.map(({ to, labelKey, icon: Icon }) => (
               <NavLink
@@ -70,6 +83,7 @@ export default function MobileBottomNav({ currentPath }: { currentPath: string }
                 <span>{t(labelKey)}</span>
               </NavLink>
             ))}
+            {showMotionControl && <div className="col-span-2"><MotionPlaybackControl placement="mobile-more" /></div>}
           </div>
         </div>
       ) : null}
@@ -92,10 +106,12 @@ export default function MobileBottomNav({ currentPath }: { currentPath: string }
         })}
         <button
           type="button"
+          ref={moreTriggerRef}
+          data-motion-more-trigger={showMotionControl ? true : undefined}
           aria-controls="mobile-more-nav"
           aria-expanded={moreOpen}
           aria-label={moreOpen ? t('nav.closeMore') : t('nav.openMore')}
-          onClick={() => setMoreOpen((open) => !open)}
+          onClick={event => { keyboardOpen.current = showMotionControl && event.detail === 0 && !moreOpen; setMoreOpen((open) => !open); }}
           className={`focus-ring flex flex-col items-center justify-center rounded-md text-[12px] font-semibold ${
             moreActive || moreOpen ? 'text-calm-700' : 'text-slate-500'
           }`}

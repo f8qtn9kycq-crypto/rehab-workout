@@ -43,15 +43,27 @@ async function live(b,engine,origin,width,locale,surface){
   rows.push({engine,width,locale,surface,case:'3 exact cycles',draws:frames.length,unique:new Set(frames.slice(0,40).map(f=>f[0])).size,head:head.size,shoe:shoe.size,chair:chair.size,view:[Math.round(box.width),Math.round(box.height)]});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
+async function toggleMotion(p){
+ const more=p.locator('button[data-motion-more-trigger]');
+ if(await more.count()){
+  const control=p.locator('#mobile-more-nav button[data-motion-page-control]');
+  if(!(await control.isVisible()))await more.click();
+  await control.click();
+  if(await control.isVisible())await more.click();
+ }else{
+  const options=p.locator('details[data-motion-options]');
+  await options.locator('summary').click();await options.locator('button[data-motion-page-control]').click();
+ }
+}
 async function fallback(b,engine,origin,mode){
  const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
   const {m,canvas,image}=await mount(p,origin,'detail');
   if(mode==='normal'){
    await p.waitForFunction(()=>window.__hamstringFrames.length>=5);
-   await p.locator('details[data-motion-options] summary').click();await p.locator('button[data-motion-page-control]').click();
+   await toggleMotion(p);
    await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
    assert(!(await canvas.isVisible()));assert(await image.isVisible());const n=await p.evaluate(()=>window.__hamstringFrames.length);await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>window.__hamstringFrames.length),n);
-   await p.locator('details[data-motion-options] summary').click();await p.locator('button[data-motion-page-control]').click();
+   await toggleMotion(p);
    await m.scrollIntoViewIfNeeded();await p.waitForFunction(n=>window.__hamstringFrames.length>n,n);
   }else{
    await p.waitForFunction(mode=>{const w=document.querySelector('#overview [data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'))},mode,{timeout:12000});

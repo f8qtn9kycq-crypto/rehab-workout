@@ -1,0 +1,9 @@
+const S=530/827,SY=610/951;
+export const polygon=[[386,447],[392,463],[399,488],[407,514],[417,543],[421,560],[421,575],[415,594],[406,614],[395,636],[382,660],[374,680],[370,687],[370,699],[373,719],[381,738],[388,754],[388,765],[380,775],[367,781],[352,780],[338,773],[328,760],[324,746],[323,735],[314,720],[310,706],[312,695],[319,687],[326,682],[329,673],[331,654],[335,633],[339,612],[341,599],[348,585],[355,577],[345,562],[335,548],[323,530],[322,513],[330,493],[343,477],[356,468],[372,456]];
+const pantsB=[[386,447],[396,474,407,511,417,546],[425,565,417,589,406,613],[395,639,382,664,371,682],[362,689,343,685,332,674],[334,647,337,615,348,586],[353,581,357,579,355,576],[346,563,333,547,325,531],[323,509,331,487,356,468],[369,456,381,448,386,447]];
+const pantsA=[[386,447],[393,484,396,531,390,572],[387,606,387,631,387,649],[386,688,381,740,376,778],[367,785,348,786,333,779],[329,737,328,696,331,658],[332,645,332,635,331,624],[328,596,325,567,324,543],[325,515,332,491,351,469],[369,456,381,448,386,447]];
+function sourcePoint(t,i,j){return pantsA[i][j]*(1-t)+pantsB[i][j]*t}
+export function drawPants(ctx,t,colorA,colorB){ctx.save();ctx.setTransform(S,0,0,SY,0,0);ctx.beginPath();for(let i=0;i<pantsA.length;i++){const q=pantsA[i].map((_,j)=>sourcePoint(t,i,j));if(i===0)ctx.moveTo(...q);else ctx.bezierCurveTo(...q)}ctx.closePath();
+ const grad=ctx.createLinearGradient(320,455,410,795);grad.addColorStop(0,colorA);grad.addColorStop(1,colorB);ctx.fillStyle=grad;ctx.fill();ctx.beginPath();for(let i=0;i<pantsA.length-1;i++){const q=pantsA[i].map((_,j)=>sourcePoint(t,i,j));if(i===0)ctx.moveTo(...q);else ctx.bezierCurveTo(...q)}ctx.strokeStyle='#172923';ctx.lineWidth=4.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+ ctx.beginPath();const q=(a,b)=>a+(b-a)*t;ctx.moveTo(q(355,361),q(651,569));ctx.bezierCurveTo(q(360,358),q(658,572),q(368,353),q(657,578),q(372,355),q(650,583));ctx.lineWidth=3.5;ctx.stroke();ctx.restore();
+}

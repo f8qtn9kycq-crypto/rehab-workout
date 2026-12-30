@@ -1,0 +1,20 @@
+# First visible motion latency pilot — #523
+
+Exact base 3108390919f01ebc20eea3ae8789172c866d055f. Scope: standing arm swings only; no source/geometry/frame-count/cadence contract changes. Bundle its small renderer, decode the existing native lazy picture near viewport (600px), wait for full image decode before animation, and after an already elapsed nominal phase paint neutral once before first real transition. Subsequent phases use the existing interval; no skipped frames. No offscreen renderer/worker/timer/draw. No extra controls. Other motion modules remain unchanged.
+
+## Measured results
+
+Native Chromium/WebKit, iPhone 13 viewport emulation, local HTTP source delay fixed at 100ms. Each group: 31 fresh browser contexts. Direct = enter viewport without intentional warmup. Near-warm = 300px before viewport, 400ms lead. Clock starts at 25% figure intersection; ends at first actual canvas change of ≥30 pixels with channel difference >8. This is a controlled local test, not public mobile network or real iPhone speed. P95 is the empirical 95th percentile (30th ordered sample of 31).
+
+| Candidate | Direct P95 | Near-warm P95 | ≤200ms |
+| --- | ---: | ---: | ---: |
+| Chromium | 113ms | 139ms | 62/62 |
+| WebKit | 160ms | 130ms | 62/62 |
+
+Prior same-pilot bundled/decode variant with ordinary interval: direct C183/W230ms, near-warm C130/W127ms. This comparison is against the prior local variant, not competitor or production. New direct improvement on both engines; near-warm C variation +9ms, W +3ms. All 124/124 current samples ≤200ms. No hidden draws before entry in all near-warm trials. Pagehide after first neutral draw: C/W 2/2, no second draw and fallback remains visible.
+
+Native full regression 36/36: all 40 direct contour frames; all 40 mounted vs isolated renderer, neutral exact, C exact and W only ≤2 pixels / one channel level difference; 24 profiles 121 draws each (three exact cycles), fixed head/feet unchanged; 8 lifecycle cases normal global pause/resume, reduced motion, source 404 and renderer initialization failure. Original asset unchanged. Build and npm regression passed. Physical iPhone, other animations, production network and all-exercise P95 not verified; no blanket 200ms guarantee.
+
+Raw logs SHA256: timing JSON 71d8ab08368c2d1d38030e44263aceef4ec05b1b1b4a1a6bf3bcd1ba430cd72e; native JSON f89aca67dc1082de474acbb623fcbda3529854c73fe27f2b3d0c01397023b827; timing log c46d24c5cd8ebc0e919ed45de5e4a0c706b185fac5b85e10c708918662c5db07.
+
+Reproduction: build, then `node scripts/standing-arm-swing-motion-browser-qa.cjs` and `node scripts/motion-firstpaint-native-qa.cjs` (Playwright native Chromium/WebKit, optional PW_PACKAGE, QA_DIST, QA_RESULT).

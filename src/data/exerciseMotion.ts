@@ -43,6 +43,8 @@ export type CustomMotion = MotionSource & {
   frameCount: number;
   frameInterval: number;
   background: string;
+  // Optional low-cost code warmup, never a renderer/worker allocation.
+  preloadRenderer?: () => Promise<unknown>;
   createRenderer: (canvas: HTMLCanvasElement, image: HTMLImageElement, signal?:AbortSignal) => Promise<PreparedMotionRenderer>;
 };
 

@@ -56,6 +56,7 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
   s.clearRect(0,0,WIDTH,HEIGHT);s.drawImage(image,-1182,0);
   const original=s.getImageData(0,0,WIDTH,HEIGHT), raw=original.data;
   const body=b.createImageData(WIDTH,HEIGHT), out=body.data;
+  const bodyLeftRows=new Int16Array(HEIGHT).fill(-1);
   const outline=(x:number,y:number)=>{const i=(y*WIDTH+x)*4;return Math.max(raw[i],raw[i+1],raw[i+2])<175};
   // Continuous rear torso boundary where the reference sleeve/arm occludes
   // the shirt: source landmark registration, rounded interpolation only here.
@@ -67,7 +68,7 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
     let left=-1;
     if(y>=225&&y<403)left=leftTorso(y);
     else {const start=y>=403&&y<=500?248:210;for(let x=start;x<=right;x++)if(outline(x,y)){left=x;break}}
-    if(left<0||left>right)continue;
+    if(left<0||left>right)continue;bodyLeftRows[y]=left;
     // Preserve the original shirt and its outer/front line. Only reconstruct
     // pixels actually hidden by a reference arm, using adjacent original shirt
     // texture on the same row. The whole head/neck/hem/legs remain source.
@@ -96,15 +97,26 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
   const drawSleeve=(angle:number)=>{
     const pt=(x:number,y:number,w:number)=>{const a=angle*w,dx=x-271,dy=y-210;return [271+dx*Math.cos(a)-dy*Math.sin(a),210+dx*Math.sin(a)+dy*Math.cos(a)] as const};
     const q=new Path2D();q.moveTo(268,198);
-    q.bezierCurveTo(...pt(247,200,.05),...pt(235,218,.22),...pt(235,246,.75));
+    q.bezierCurveTo(...pt(257,201,.03),...pt(248,219,.20),...pt(241,246,.70));
     q.lineTo(...pt(236,280,1));q.quadraticCurveTo(...pt(256,277,1),...pt(294,291,1));
     q.quadraticCurveTo(...pt(299,276,1),...pt(300,266,1));
     q.bezierCurveTo(...pt(306,246,.75),...pt(310,227,.30),...pt(298,212,.10));q.quadraticCurveTo(...pt(286,195,.04),268,198);q.closePath();
     const corners=[pt(236,280,1),pt(294,291,1),[230,192],[315,198]];
     const minX=Math.min(...corners.map(p=>p[0]))-8,maxX=Math.max(...corners.map(p=>p[0]))+8,minY=Math.min(...corners.map(p=>p[1]))-7,maxY=Math.max(...corners.map(p=>p[1]))+7;
     ctx!.save();ctx!.clip(q);ctx!.drawImage(image,249,215,30,45,minX,minY,maxX-minX,maxY-minY);ctx!.restore();
-    ctx!.strokeStyle='#192522';ctx!.lineWidth=3.3;ctx!.lineJoin='round';ctx!.lineCap='round';ctx!.stroke(q);
-    const cuff=new Path2D();cuff.moveTo(...pt(236,267,1));cuff.quadraticCurveTo(...pt(258,264,1),...pt(298,277,1));ctx!.stroke(cuff);
+    ctx!.strokeStyle='#192522';ctx!.lineJoin='round';ctx!.lineCap='round';
+    // No closed root/cap outline: the original garment's outer neck/back
+    // contour owns the shoulder. Only the exposed sleeve side and cuff have
+    // outer line weight; the inner armhole is a thinner open seam.
+    const outside=new Path2D();outside.moveTo(...pt(248,219,.20));outside.quadraticCurveTo(...pt(243,234,.50),...pt(241,246,.70));outside.quadraticCurveTo(...pt(239,262,.94),...pt(236,280,1));outside.quadraticCurveTo(...pt(256,277,1),...pt(294,291,1));
+    ctx!.lineWidth=3.0;ctx!.stroke(outside);
+    // Restore only the actual union's exposed upper silhouette, where the
+    // sleeve texture might cover the original shoulder outline. This is an
+    // open nape-to-shoulder line, never the closed sleeve root.
+    const capEdge:number[]=[];for(let y=195;y<=223;y++){let left=bodyLeftRows[y];for(let x=220;x<left;x++)if(b!.isPointInPath(q,x+.5,y+.5)){left=x;break}capEdge.push(left);}
+    const cap=new Path2D();for(let i=0;i<capEdge.length;i++){const x=(capEdge[Math.max(0,i-1)]+2*capEdge[i]+capEdge[Math.min(capEdge.length-1,i+1)])/4;if(i===0)cap.moveTo(x,195);else cap.lineTo(x,195+i)}ctx!.lineWidth=3.0;ctx!.stroke(cap);
+    const seam=new Path2D();seam.moveTo(...pt(275,199,.02));seam.quadraticCurveTo(...pt(289,200,.04),...pt(298,212,.10));seam.bezierCurveTo(...pt(310,227,.30),...pt(306,246,.75),...pt(300,266,1));seam.quadraticCurveTo(...pt(299,276,1),...pt(294,291,1));ctx!.lineWidth=2.0;ctx!.stroke(seam);
+    const cuff=new Path2D();cuff.moveTo(...pt(237,267,1));cuff.quadraticCurveTo(...pt(258,264,1),...pt(298,277,1));ctx!.lineWidth=2.5;ctx!.stroke(cuff);
   };
   // Distinct far-arm source for each half of the cycle; the torso conceals the proximal cut.
   r.save();r.clip(new Path2D(farContour));r.drawImage(image,-591,0);r.restore();

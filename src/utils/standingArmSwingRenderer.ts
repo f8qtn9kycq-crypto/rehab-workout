@@ -2,7 +2,9 @@ import type { PreparedMotionRenderer } from './exerciseMotionRenderer';
 
 const WIDTH = 592, HEIGHT = 887, FRAMES = 40;
 // Source coordinates are traced from the approved panels, not inferred from bounding boxes.
-const rearFarContour = 'M293 233 Q293 266 274 291 L249 332 229 372 220 401 Q216 417 216 430 L217 442 213 450 210 463 Q207 470 202 469 L199 477 Q193 480 190 474 Q185 476 183 471 Q179 470 181 463 L184 448 188 436 193 420 203 402 214 374 227 344 239 320 251 285 273 245Z';
+// Minimum x of the visible far-arm skin in the back panel, traced from its
+// source rows. The separate near-arm pixels to its left are excluded.
+const rearFarMinX = [262,257,253,248,247,245,242,240,237,233,229,225,221,219,218,217,215,210,206,203,201,199,198,197,196,195,195,195,195,195,195];
 const sleeve = 'M268 198 C247 200 235 218 235 246 L236 280 Q256 277 294 291 Q299 276 300 266 C306 246 310 227 298 212 Q286 195 268 198Z';
 // The forward reference's far arm is its own layer; its proximal part is behind the torso.
 const farContour = 'M302 205 Q320 222 333 245 L341 256 Q364 270 385 285 Q412 305 436 312 Q459 313 474 330 L480 338 Q484 344 478 347 L483 352 Q485 357 480 360 Q475 362 470 358 Q471 366 465 365 L450 357 430 348 407 340 387 330 365 319 350 307 327 286 309 258 298 230Z';
@@ -22,28 +24,39 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
   const base = make(), arm = make(), far = make(), rearFar = make(), floor = make(), source = make(), shirt = make();
   const a = arm.getContext('2d'), b = base.getContext('2d'), r = far.getContext('2d'), rr = rearFar.getContext('2d'), sh = shirt.getContext('2d'), f = floor.getContext('2d'), s = source.getContext('2d');
   if (!a || !b || !r || !rr || !sh || !f || !s) throw Error('Layer canvas unavailable');
-  // Recover the complete skin contour (including the narrow gaps between fingers) from
-  // the neutral source. Keep only skin and its adjacent dark outline, never trouser pixels.
-  s.drawImage(image,0,0);
-  const box = s.getImageData(230,280,82,250), d = box.data, n = box.width * box.height;
-  const skin = new Uint8Array(n);
-  for (let i=0;i<n;i++) { const p=i*4; skin[i]=Number(d[p]>120 && d[p]-d[p+1]>15 && d[p+1]-d[p+2]>9); }
-  for (let y=0;y<box.height;y++) for (let x=0;x<box.width;x++) {
-    const i=y*box.width+x,p=i*4;
-    if(skin[i]) continue;
-    let distance=Infinity;
-    for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++) if(x+dx>=0&&y+dy>=0&&x+dx<box.width&&y+dy<box.height&&skin[(y+dy)*box.width+x+dx]) distance=Math.min(distance,dx*dx+dy*dy);
-    const dark=Math.max(d[p],d[p+1],d[p+2])<117;
-    d[p+3]=dark&&distance<=16?255:0;
-  }
-  a.putImageData(box,230,280);
-  a.save(); a.clip(new Path2D(sleeve)); a.drawImage(image,0,0); a.restore();
+  // Isolate genuine skin and immediately adjacent dark outline; no source
+  // background, trousers or detached fragments are included in either mask.
+  const isolateSkin=(offset:number,x0:number,y0:number,w:number,h:number,minX:(y:number)=>number)=>{
+    s.clearRect(0,0,WIDTH,HEIGHT);s.drawImage(image,-offset,0);
+    const box=s.getImageData(x0,y0,w,h),d=box.data,skin=new Uint8Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x,p=i*4;skin[i]=Number(x+x0>=minX(y+y0)&&d[p]>120&&d[p]-d[p+1]>15&&d[p+1]-d[p+2]>9);
+    }
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x,p=i*4;if(skin[i])continue;
+      let distance=Infinity;
+      for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++)if(x+dx>=0&&y+dy>=0&&x+dx<w&&y+dy<h&&skin[(y+dy)*w+x+dx])distance=Math.min(distance,dx*dx+dy*dy);
+      const dark=Math.max(d[p],d[p+1],d[p+2])<117;
+      d[p+3]=dark&&distance<=16&&x+x0>=minX(y+y0)-4?255:0;
+    }return box;
+  };
+  a.putImageData(isolateSkin(0,230,280,82,250,()=>230),230,280);
+  a.save();a.clip(new Path2D(sleeve));a.drawImage(image,0,0);a.restore();
+  // The actual rear arm is partly hidden by the nearer arm in the reference.
+  // Use its separate skin/outline pixels, and keep the proximal occluded part
+  // behind the torso; no white pixels from the source panel are copied.
+  const rearBoundary=(y:number)=>{
+    if(y<320)return 300;
+    const index=Math.min(rearFarMinX.length-2,Math.floor((y-320)/5)),t=Math.min(1,(y-320-index*5)/5);
+    return rearFarMinX[index]*(1-t)+rearFarMinX[index+1]*t-1;
+  };
+  rr.putImageData(isolateSkin(1182,185,316,91,158,rearBoundary),185,316);
   // Keep the approved head, legs and shoes intact. The garment has a single outline;
   // blend the actual registered torso texture into the reconstructed occluded rear surface.
   b.save(); b.clip(new Path2D('M210 10 H384 L384 165 325 192 268 184 250 165 210 165Z M243 403 L378 403 378 478 371 540 362 640 359 747 377 772 423 798 427 842 239 842 238 770 243 720 243 620 246 544 246 470Z')); b.drawImage(image,-1182,0); b.restore();
   const torso = new Path2D('M268 178 Q245 189 238 215 Q233 242 240 278 Q243 306 250 336 Q245 363 242 390 L243 405 Q290 420 363 407 Q368 405 365 394 L360 359 Q355 327 358 298 Q365 259 350 231 Q337 207 322 192 Q294 184 268 178Z');
   const grad=b.createLinearGradient(231,0,365,0);grad.addColorStop(0,'#9aac98');grad.addColorStop(1,'#98ad99');
-  b.fillStyle=grad;b.strokeStyle='#192522';b.lineWidth=3.5;b.lineJoin='round';b.fill(torso);b.stroke(torso);
+  b.fillStyle=grad;b.strokeStyle='#192522';b.lineWidth=3.5;b.lineJoin='round';b.fill(torso);b.stroke(new Path2D('M268 178 Q245 189 238 215 Q233 242 240 278 Q243 306 250 336 Q245 363 242 390 L243 405 Q290 420 363 407 Q368 405 365 394 L360 359 Q355 327 358 298 Q365 259 350 231 Q337 207 322 192'));
   sh.drawImage(image,-1182,0);
   // The back reference still contains its stationary sleeve around x<=312, y<=310.
   // Exclude that region fully, then restore the lower shirt folds with a smooth
@@ -59,7 +72,6 @@ export async function createStandingArmSwingRenderer(canvas: HTMLCanvasElement, 
   b.save();b.clip(torso);b.drawImage(shirt,0,0);b.restore();
   // Distinct far-arm source for each half of the cycle; the torso conceals the proximal cut.
   r.save();r.clip(new Path2D(farContour));r.drawImage(image,-591,0);r.restore();
-  rr.save();rr.clip(new Path2D(rearFarContour));rr.drawImage(image,-1182,0);rr.restore();
   f.fillStyle='#fcf4ec'; f.fillRect(0,0,WIDTH,HEIGHT);
   f.strokeStyle='#dbc8b6'; f.lineWidth=4.5; f.lineCap='round'; f.beginPath(); f.moveTo(175,834); f.lineTo(473,834); f.stroke();
   const valid = (frame:number) => Number.isInteger(frame) && frame >= 0 && frame < FRAMES && !signal?.aborted;

@@ -72,7 +72,10 @@ async function geometry(b,engine,origin){
    const canvas=document.createElement('canvas');canvas.width=394;canvas.height=591;
    // Inspect the real composited source-underlay, not only connected output pixels.
    // Upper original sleeve must have zero alpha; lower source folds must survive.
-   const drawImage=CanvasRenderingContext2D.prototype.drawImage;let underlay=null;
+   const drawImage=CanvasRenderingContext2D.prototype.drawImage,putImageData=CanvasRenderingContext2D.prototype.putImageData;let underlay=null,rearMask=null;
+   CanvasRenderingContext2D.prototype.putImageData=function(data,x,y,...rest){
+    if(x===185&&y===316&&data.width===91&&data.height===158){let skin=0,outline=0,foreign=0;const d=data.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;if(d[i]>120&&d[i]-d[i+1]>15&&d[i+1]-d[i+2]>9)skin++;else if(Math.max(d[i],d[i+1],d[i+2])<117)outline++;else foreign++;}rearMask={skin,outline,foreign};}return putImageData.call(this,data,x,y,...rest);
+   };
    CanvasRenderingContext2D.prototype.drawImage=function(...args){
     const result=drawImage.apply(this,args);
     if(this.globalCompositeOperation==='destination-in'&&this.canvas.width===592&&this.canvas.height===887){
@@ -80,16 +83,16 @@ async function geometry(b,engine,origin){
      let upperMax=0,lowerMax=0;for(let i=3;i<upper.length;i+=4)upperMax=Math.max(upperMax,upper[i]);for(let i=3;i<lower.length;i+=4)lowerMax=Math.max(lowerMax,lower[i]);underlay={upperMax,lowerMax};
     }return result;
    };
-   let r;try{r=await createStandingArmSwingRenderer(canvas,img)}finally{CanvasRenderingContext2D.prototype.drawImage=drawImage}
+   let r;try{r=await createStandingArmSwingRenderer(canvas,img)}finally{CanvasRenderingContext2D.prototype.drawImage=drawImage;CanvasRenderingContext2D.prototype.putImageData=putImageData}
    const g=canvas.getContext('2d',{willReadFrequently:true}),w=394,h=235,out=[];
    for(let frame=0;frame<40;frame++){
     r.draw(frame);const d=g.getImageData(0,120,w,h).data,mask=new Uint8Array(w*h),sizes=[];
     for(let i=0;i<mask.length;i++)mask[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<190);
     for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}sizes.push(q.length)}
     sizes.sort((a,b)=>b-a);out.push({frame,body:sizes[0],largestSeparate:sizes[1]||0});
-   }return {frames:out,underlay};
+   }return {frames:out,underlay,rearMask};
   },{module,asset});
-  assert.deepEqual(frames.underlay,{upperMax:0,lowerMax:255});
+  assert.deepEqual(frames.underlay,{upperMax:0,lowerMax:255});assert(frames.rearMask.skin>100&&frames.rearMask.outline>100&&frames.rearMask.foreign===0,JSON.stringify(frames.rearMask));
   assert.equal(frames.frames.length,40);assert(frames.frames.every(f=>f.body>10000&&f.largestSeparate<=5),JSON.stringify(frames));
   rows.push({engine,case:'40-frame connected foreground',frames});console.log(engine,'40-frame connected foreground PASS');
  }finally{await c.close()}

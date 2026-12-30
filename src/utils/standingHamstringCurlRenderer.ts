@@ -18,9 +18,8 @@ export async function createStandingHamstringCurlRenderer(canvas:HTMLCanvasEleme
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
   const make=()=>{const layer=document.createElement('canvas');layer.width=WIDTH;layer.height=HEIGHT;return layer};
   const fixed=make(),calf=make(),shoe=make(),thigh=make(),near=make();
-  const joint=document.createElement('canvas');joint.width=150;joint.height=155;
-  const f=fixed.getContext('2d'),c=calf.getContext('2d'),u=shoe.getContext('2d'),t=thigh.getContext('2d'),n=near.getContext('2d'),j=joint.getContext('2d');
-  if(!f||!c||!u||!t||!n||!j)throw Error('Layer canvas unavailable');
+  const f=fixed.getContext('2d'),c=calf.getContext('2d'),u=shoe.getContext('2d'),t=thigh.getContext('2d'),n=near.getContext('2d');
+  if(!f||!c||!u||!t||!n)throw Error('Layer canvas unavailable');
   const mask=(layer:CanvasRenderingContext2D,path:string,offset:number)=>{layer.save();layer.clip(new Path2D(path));layer.drawImage(image,-offset,0);layer.restore()};
   // Individual registered neutral-pose layers: trousers and original shoe.
   mask(c,'M210 581 Q216 611 204 638 Q190 672 190 711 L191 792 Q208 804 238 798 Q240 761 250 705 Q255 665 267 633 L278 594 Q263 583 246 580Z',0);
@@ -28,9 +27,18 @@ export async function createStandingHamstringCurlRenderer(canvas:HTMLCanvasEleme
   // Keep the exact right pose support and person, removing only the bent-leg
   // silhouette. Restore exposed background from the same original rows.
   f.drawImage(image,-827,0);f.save();f.beginPath();f.moveTo(62,517);f.lineTo(151,523);f.lineTo(217,539);f.lineTo(232,551);f.lineTo(258,567);f.lineTo(289,627);f.lineTo(258,644);f.lineTo(174,625);f.lineTo(60,660);f.closePath();f.clip();f.drawImage(image,865,510,24,160,55,510,245,160);f.restore();
+  // Restore the occluded support-leg fabric in the small region uncovered
+  // by the moving knee; leave its original shoe and lower contour untouched.
+  f.save();f.clip(new Path2D('M289 580 Q285 608 270 628 Q263 640 262 650 L291 650 L306 601 L306 579 Z'));
+  f.drawImage(image,1117,650,17,40,260,578,48,74);f.restore();
+  f.strokeStyle='#263e39';f.lineWidth=3.5;f.lineCap='round';f.stroke(new Path2D('M285 598 Q269 623 264 640 Q262 651 262 665'));
   // Remove source panel separator, outside every body/contact region.
   f.drawImage(image,842,0,12,950,0,0,8,950);
   mask(t,'M210 427 Q202 449 208 484 Q214 522 227 552 Q233 578 252 609 Q258 625 273 625 Q290 618 298 596 Q307 562 310 517 L309 429 Q261 446 210 427Z',827);
+  // The lower thigh mask preserves the authored upper garment only. The
+  // curled-pose knee seam must not be copied into a different bend.
+  t.clearRect(0,534,WIDTH,HEIGHT-534);
+  c.clearRect(0,0,WIDTH,694);
   // A mask includes edge antialiasing but must never carry opaque background
   // across the moving joint; these two layers contain only dark trousers.
   for(const layer of [c,t]){
@@ -44,12 +52,21 @@ export async function createStandingHamstringCurlRenderer(canvas:HTMLCanvasEleme
     ctx!.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0);ctx!.clearRect(0,0,WIDTH,HEIGHT);ctx!.drawImage(fixed,0,0);
     n!.clearRect(0,0,WIDTH,HEIGHT);n!.save();n!.translate(...KNEE);n!.rotate(p.angle);n!.scale(1,p.shinScale);n!.translate(-SOURCE_KNEE[0],-SOURCE_KNEE[1]);n!.drawImage(calf,0,0);n!.restore();
     n!.save();n!.translate(p.ankleX,p.ankleY);n!.rotate(p.angle);n!.translate(-SOURCE_ANKLE[0],-SOURCE_ANKLE[1]);n!.drawImage(shoe,0,0);n!.restore();n!.drawImage(thigh,0,0);
-    // Outline only the newly exposed, unioned knee contour. Draw behind the
-    // actual pixels; this cannot create an internal seam or paint background.
-    j!.clearRect(0,0,150,155);j!.drawImage(near,185,515,150,155,0,0,150,155);j!.globalCompositeOperation='source-in';j!.fillStyle='#263e39';j!.fillRect(0,0,150,155);j!.globalCompositeOperation='source-over';
-    for(const [dx,dy] of [[-1.4,0],[1.4,0],[0,-1.4],[0,1.4]])ctx!.drawImage(joint,185+dx,515+dy);
+    // One continuous fabric surface, with tangents matched to the original
+    // calf's outer edges. The open top and bottom never receive a stroke.
+    const a=p.angle, q=(x:number,y:number)=>[KNEE[0]+(x-SOURCE_KNEE[0])*Math.cos(a)-(y-SOURCE_KNEE[1])*p.shinScale*Math.sin(a),KNEE[1]+(x-SOURCE_KNEE[0])*Math.sin(a)+(y-SOURCE_KNEE[1])*p.shinScale*Math.cos(a)] as const;
+    const L=q(190.5,694),R=q(251.5,694),L2=q(190.5,702),R2=q(250.5,702);
+    const dx=-Math.sin(a),dy=Math.cos(a),bend=Math.sin(a);
+    const lControl=42-23*bend,rControl=44;
+    const left=new Path2D(`M 225.5 533 C ${225+6*bend} ${555-9*bend} ${L[0]-dx*lControl} ${L[1]-dy*lControl} ${L[0]} ${L[1]} L ${L2[0]} ${L2[1]}`);
+    const right=new Path2D(`M ${R2[0]} ${R2[1]} L ${R[0]} ${R[1]} C ${R[0]-dx*rControl} ${R[1]-dy*rControl} ${303+2*bend} ${582+8*bend} 305.5 533`);
+    const shape=new Path2D(`M 225.5 533 C ${225+6*bend} ${555-9*bend} ${L[0]-dx*lControl} ${L[1]-dy*lControl} ${L[0]} ${L[1]} L ${L2[0]} ${L2[1]} L ${R2[0]} ${R2[1]} L ${R[0]} ${R[1]} C ${R[0]-dx*rControl} ${R[1]-dy*rControl} ${303+2*bend} ${582+8*bend} 305.5 533 Z`);
+    n!.save();n!.clip(shape);
+    // Use original trouser fabric, sampled from a flat unmarked source area.
+    n!.drawImage(image,245,540,26,35,Math.min(175,L[0]-10),527,145,175);n!.restore();
+    n!.strokeStyle='#263e39';n!.lineWidth=3.6;n!.lineCap='round';n!.lineJoin='round';n!.stroke(left);n!.stroke(right);
     ctx!.drawImage(near,0,0);ctx!.resetTransform();
   }
-  signal?.addEventListener('abort',()=>{for(const layer of [fixed,calf,shoe,thigh,near,joint]){layer.width=1;layer.height=1}},{once:true});
+  signal?.addEventListener('abort',()=>{for(const layer of [fixed,calf,shoe,thigh,near]){layer.width=1;layer.height=1}},{once:true});
   return {has:valid,prepare:async frame=>{if(!valid(frame))throw Error('Hamstring curl frame unavailable')},draw};
 }

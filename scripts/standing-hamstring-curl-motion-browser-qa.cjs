@@ -94,13 +94,27 @@ async function geometry(b,engine,origin){
     for(let z=0;z<edge.length;z++){const a=edge[z],x=a%w,y=Math.floor(a/w);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&!mask[j]&&!outside[j]){outside[j]=1;edge.push(j)}}}
     for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let t=0;t<q.length;t++){const a=q[t],x=a%w,y=Math.floor(a/w);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*w;if(u>=0&&u<w&&v>=0&&v<h&&mask[j]){mask[j]=0;q.push(j)}}}if(q.some(a=>{const x=a%w,y=Math.floor(a/w);return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>x+dx>=0&&x+dx<w&&y+dy>=0&&y+dy<h&&outside[a+dx+dy*w])}))parts.push(q.length)}
     parts.sort((a,b)=>b-a);let nearGround=0;const ground=g.getImageData(95,429,32,8).data;for(let i=0;i<ground.length;i+=4)if(Math.max(ground[i],ground[i+1],ground[i+2])<120)nearGround++;
-    out.push({frame:k,head:hash(100,15,95,190),chair:hash(200,160,203,290),plantedToe:hash(172,409,15,25),moving:hash(35,255,138,185),largest:parts[0],detached:parts.slice(1,6),nearGround,pose:hamstringCurlPose(k)});
+    // Sample the interior corridor of the articulated knee itself, rather
+    // than only detached components. A copied outline or exposed background
+    // crossing the bend is a visible seam even when the exterior is connected.
+    const pose=hamstringCurlPose(k),a=pose.angle,bend=Math.sin(a),dx=-Math.sin(a),dy=Math.cos(a),lc=42-23*bend,rc=44;
+    const q=(x,y)=>[267+(x-238)*Math.cos(a)-(y-615)*pose.shinScale*Math.sin(a),604+(x-238)*Math.sin(a)+(y-615)*pose.shinScale*Math.cos(a)];
+    const L=q(190.5,694),R=q(251.5,694);
+    const cubic=(p0,p1,p2,p3,t)=>p0.map((v,i)=>(1-t)**3*v+3*(1-t)**2*t*p1[i]+3*(1-t)*t*t*p2[i]+t**3*p3[i]);
+    const interior=new Set();for(let t=.10;t<=.94;t+=.02){
+      const l=cubic([225.5,533],[225+6*bend,555-9*bend],[L[0]-dx*lc,L[1]-dy*lc],L,t);
+      const r=cubic([305.5,533],[303+2*bend,582+8*bend],[R[0]-dx*rc,R[1]-dy*rc],R,t);
+      for(let u=.30;u<=.70;u+=.05){const x=Math.round((l[0]+(r[0]-l[0])*u)/2),y=Math.round((l[1]+(r[1]-l[1])*u)/2);interior.add(x+y*w)}
+    }
+    let kneeSeams=0;for(const i of interior){const [r,g,b]=d.slice(i*4,i*4+3);if((r<75&&g<90&&b<90)||(r>185&&g>175&&b>165))kneeSeams++}
+    out.push({frame:k,kneeSeams,kneeSamples:interior.size,head:hash(100,15,95,190),chair:hash(200,160,203,290),plantedToe:hash(172,409,15,25),moving:hash(35,255,138,185),largest:parts[0],detached:parts.slice(1,6),nearGround,pose:hamstringCurlPose(k)});
    }return out;
   },{module,asset});
   assert.equal(frames.length,40);for(const key of ['head','chair','plantedToe'])assert.equal(new Set(frames.map(x=>x[key])).size,1,key+' fixed region drift');
   assert(new Set(frames.map(x=>x.moving)).size>=20);assert(frames[0].nearGround>10&&frames[20].nearGround===0,JSON.stringify([frames[0],frames[20]]));
   assert(Math.abs(frames[0].pose.ankleY-792)<.1&&Math.abs(frames[20].pose.ankleX-148.56)<.1&&Math.abs(frames[20].pose.ankleY-578)<.1);
   assert(frames.every(f=>f.largest>10000&&(f.detached[0]||0)<=5),JSON.stringify(frames.map(f=>({frame:f.frame,largest:f.largest,detached:f.detached}))));
+  assert(frames.every(f=>f.kneeSamples>100&&f.kneeSeams===0),JSON.stringify(frames.map(f=>[f.frame,f.kneeSeams,f.kneeSamples])));
   rows.push({engine,case:'40-frame actual source/contacts',frames});console.log(engine,'40-frame connected foreground PASS');
  }finally{await c.close()}
 }

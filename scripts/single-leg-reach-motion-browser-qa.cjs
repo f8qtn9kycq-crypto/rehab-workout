@@ -81,14 +81,23 @@ async function geometry(b,engine,origin){
    const edges=d=>{let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(let y=345;y<389;y++)for(let x=244;x<362;x++){const i=(y*w+x)*4;if(Math.min(d[i],d[i+1],d[i+2])<145){minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}}return [minX,maxX,minY,maxY]};
    // Inspect connected external silhouette of the full upper body, excluding
    // far wall lines and floor; dark interior creases are not exterior defects.
-   const detached=d=>{
+   const detached=(d,threshold=215)=>{
     const cw=200,ch=200,ox=162,oy=217,mask=new Uint8Array(cw*ch),out=new Uint8Array(cw*ch),edge=[];
-    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=((oy+y)*w+ox+x)*4;mask[y*cw+x]=Number(Math.min(d[i],d[i+1],d[i+2])<170)}
+    for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=((oy+y)*w+ox+x)*4;mask[y*cw+x]=Number(Math.min(d[i],d[i+1],d[i+2])<threshold)}
     for(let i=0;i<mask.length;i++)if((i<cw||i>=cw*(ch-1)||i%cw===0||i%cw===cw-1)&&!mask[i]){out[i]=1;edge.push(i)}
     for(let n=0;n<edge.length;n++){const a=edge[n],x=a%cw,y=Math.floor(a/cw);for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+dx,v=y+dy,j=u+v*cw;if(u>=0&&u<cw&&v>=0&&v<ch&&!mask[j]&&!out[j]){out[j]=1;edge.push(j)}}}
-    const parts=[];for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let n=0;n<q.length;n++){const a=q[n],x=a%cw,y=Math.floor(a/cw);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*cw;if(u>=0&&u<cw&&v>=0&&v<ch&&mask[j]){mask[j]=0;q.push(j)}}}if(q.some(a=>{const x=a%cw,y=Math.floor(a/cw);return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>x+dx>=0&&x+dx<cw&&y+dy>=0&&y+dy<ch&&out[a+dx+(y+dy)*cw])}))parts.push(q.length)}
+    const parts=[];for(let i=0;i<mask.length;i++){if(!mask[i])continue;const q=[i];mask[i]=0;for(let n=0;n<q.length;n++){const a=q[n],x=a%cw,y=Math.floor(a/cw);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const u=x+dx,v=y+dy,j=u+v*cw;if(u>=0&&u<cw&&v>=0&&v<ch&&mask[j]){mask[j]=0;q.push(j)}}}if(q.some(a=>{const x=a%cw,y=Math.floor(a/cw);return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>x+dx>=0&&x+dx<cw&&y+dy>=0&&y+dy<ch&&out[x+dx+(y+dy)*cw])}))parts.push(q.length)}
     return parts.sort((a,b)=>b-a);
    };
+   // The exterior mask includes actual light foreground, but excludes this
+   // original image's blank background. Corrected index uses local x/y once.
+   const backgroundThreshold=215,sourceBackground=[[10, 20], [400, 20]].map(([x,y])=>Math.min(neutral[(y*w+x)*4],neutral[(y*w+x)*4+1],neutral[(y*w+x)*4+2]));
+   // Negative control: a light 20×20 hollow ring encloses one spot. The
+   // exterior flood must ignore that interior spot and detect two independent
+   // light foreground pixels outside the ring (not a dark-only test).
+   const probe=new Uint8ClampedArray(w*h*4).fill(255),paint=(x,y)=>{const i=(y*w+x)*4;probe[i]=235;probe[i+1]=210;probe[i+2]=backgroundThreshold-10;probe[i+3]=255;};
+   for(let y=237;y<257;y++)for(let x=182;x<202;x++)if(x<184||x>=200||y<239||y>=255)paint(x,y);
+   paint(191,246);const enclosedControl=detached(probe);paint(212,267);paint(213,267);const detachedControl=detached(probe);
    const createStart=performance.now(),renderer=await createSingleLegReachMotionRenderer(canvas,img),createMs=performance.now()-createStart;
    const sourceContacts=Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(neutral,...v)]));
    const sourceEdges=edges(neutral),authoredEdges=edges(authored),frames=[];
@@ -96,21 +105,23 @@ async function geometry(b,engine,origin){
     const ts=performance.now();await renderer.prepare(frame);renderer.draw(frame);const renderMs=performance.now()-ts;
     const d=g.getImageData(0,0,w,h).data;let changed=0,outsideDiff=0,nonOpaque=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const different=d[i]!==neutral[i]||d[i+1]!==neutral[i+1]||d[i+2]!==neutral[i+2]||d[i+3]!==neutral[i+3];if(d[i+3]!==255)nonOpaque++;if(different){changed++;if(x<215||x>=360||y<225||y>=388)outsideDiff++}}
-    const contours=detached(d);
-    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),edges:edges(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1,6)});
+    const contours=detached(d),darkContours=detached(d,170);
+    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),edges:edges(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1),darkDetached:darkContours.slice(1)});
    }
-   return {createMs,sourceContacts,sourceEdges,authoredEdges,frames};
+   return {createMs,sourceContacts,sourceEdges,authoredEdges,sourceBackground,backgroundThreshold,enclosedControl,detachedControl,frames};
   },{module,asset,rois:ROIS});
+  assert(evidence.sourceBackground.every(v=>v>evidence.backgroundThreshold+5),'foreground threshold must exclude the exact source background');
+  assert.deepEqual(evidence.enclosedControl,[144]);assert.deepEqual(evidence.detachedControl,[144,2]);assert.notDeepEqual(evidence.enclosedControl,evidence.detachedControl);
   const frames=evidence.frames;assert.equal(frames.length,40);assert.equal(frames[0].changed,0,'neutral must be exact decoded source');
-  for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.deepEqual(f.contacts,evidence.sourceContacts);assert(f.largest>5000);assert.deepEqual(f.detached,frames[0].detached,'no new detached contour at frame '+f.frame);if(f.frame>20)assert.equal(f.full,frames[40-f.frame].full)}
+  for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.deepEqual(f.contacts,evidence.sourceContacts);assert(f.largest>5000);assert.deepEqual(f.detached,frames[0].detached,'no new detached contour at frame '+f.frame);assert.deepEqual(f.darkDetached,frames[0].darkDetached,'dark-only contour diagnostic changed');if(f.frame>20)assert.equal(f.full,frames[40-f.frame].full)}
   assert.equal(new Set(frames.map(f=>f.full)).size,21);
   const endpointError=Math.max(...frames[20].edges.map((v,i)=>Math.abs(v-evidence.authoredEdges[i])));
   const reachChange=frames[20].edges[1]-evidence.sourceEdges[1],sourceReachChange=evidence.authoredEdges[1]-evidence.sourceEdges[1];
   for(let f=1;f<=20;f++){const advance=frames[f].edges[1]-frames[f-1].edges[1];assert(advance>=0&&advance<=5,'forward shoe trajectory must not jump or reverse before terminal pose');assert(frames[f].edges[3]<390,'moving shoe must remain above planted sole and floor as authored');}
   assert(endpointError<=3);assert(reachChange>=50&&Math.abs(reachChange-sourceReachChange)<=2,'forward shoe extension must match authored source');
-  rows.push({engine,case:'40-frame source contact and reach contour',endpointError,reachChange,sourceReachChange,createMs:evidence.createMs,frames});
+  rows.push({engine,case:'40-frame source contact and reach contour',endpointError,reachChange,sourceReachChange,createMs:evidence.createMs,foregroundThreshold:evidence.backgroundThreshold,sourceBackground:evidence.sourceBackground,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl},frames});
   console.log(engine,'40-frame exact contact + exterior contour PASS',JSON.stringify({endpointError,reachChange,sourceReachChange,createMs:evidence.createMs,maxRenderMs:Math.max(...frames.map(f=>f.renderMs)),maxDetached:Math.max(...frames.map(f=>f.detached[0]||0))}));
  }finally{await c.close()}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,width,locale,surface);for(const mode of ['reduced','source404','renderer404','offscreen'])await fallback(b,name,origin,mode)}finally{await b.close()}}));assert.equal(rows.length,34);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);if(process.env.QA_GEOMETRY_ONLY!=='1'){for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,width,locale,surface);for(const mode of ['reduced','source404','renderer404','offscreen'])await fallback(b,name,origin,mode)}}finally{await b.close()}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY==='1'?2:34);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

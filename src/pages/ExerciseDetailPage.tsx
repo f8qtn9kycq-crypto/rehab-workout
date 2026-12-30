@@ -19,7 +19,7 @@ import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
-import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
+import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID, ChinTuckAnimatedDetailArt } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
 import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback';
 import { getCaptionedExerciseWebp, getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
@@ -163,7 +163,7 @@ export default function ExerciseDetailPage() {
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
             {exercise.id === CHIN_TUCK_DETAIL_ART_ID
-              ? <ChinTuckDetailArt />
+              ? exerciseMotion ? <ChinTuckAnimatedDetailArt motion={exerciseMotion} exerciseTitle={displayExercise.title} /> : <ChinTuckDetailArt />
               : exercise.id === 'hip-sit-to-stand'
                 ? <SitToStandDetailArt />
                 : exercise.id === BENCH_PRESS_DETAIL_ART_ID && frozenWebp

@@ -117,7 +117,12 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(armSwingMotion.playback,'cycle');
   assert.equal(armSwingMotion.frameCount,40);assert.equal(armSwingMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+armSwingMotion.source)).digest('hex'),armSwingMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
+  const chin='shoulder-neck-chin-tuck',chinMotion=app.getExerciseMotion(chin);
+  assert.equal(chinMotion.playback,'cycle');assert.equal(chinMotion.frameCount,40);assert.equal(chinMotion.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+chinMotion.source)).digest('hex'),chinMotion.sourceSha256);
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/'+chin+'/chin-retract.webp')).digest('hex'),'0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc');
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/'+chin+'/fallback.webp')).digest('hex'),'2b49463c461197b506e069e8a6572a78ee389544e9de4b5e507619705ac74305');
+  const targets = new Set([target, standing, knee, chin, 'ankle-circles', neck, armSwing, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -185,8 +190,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
       assert(!app.renderCard(id,'/shoulder-neck').includes('data-exercise-motion'),'motion leaked into other card surface: '+id);
       if(targets.has(id)){
         assert(card.includes('data-motion-surface="catalog"'));
-        assert(card.includes('data-frozen-art-picture="catalog"'));
-        assert(card.includes(app.getMovementArt(id).src));
+        if(id===chin){assert(card.includes('data-catalog-frame-pair'));assert(card.includes(chinMotion.source));assert(card.includes('/chin-retract.webp'));assert(card.includes('chin-catalog-motion-cue'));}
+        else {assert(card.includes('data-frozen-art-picture="catalog"'));assert(card.includes(app.getMovementArt(id).src));}
         assert(card.includes('data-motion-state="idle"'));
         assert.match(card,/<canvas[^>]*width="1" height="1"/,'offscreen catalogue canvas not bounded');
         assert(!card.includes(language==='en'?'Play animation':'播放動畫'));
@@ -205,9 +210,15 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         }
         assert(!detail.includes(language==='en'?'Play animation':'播放動畫'),'manual activation must not be needed');
         assert(detail.includes('data-motion-state="idle"'));
-        assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
+        if(id===chin){
+          assert(detail.includes('data-chin-hero'));assert(detail.includes(chinMotion.source));
+          assert(detail.includes('visibility:hidden'));assert.match(detail,/aria-hidden="true" inert=""/,'active composition hidden/inert before playback');
+          assert(detail.includes('data-chin-direction="backward"'));
+        }else {
+          assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
+          assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
+        }
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
-        assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
         for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
       }
     }

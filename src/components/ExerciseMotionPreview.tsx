@@ -16,6 +16,7 @@ const maxAutoMotionMs = 5000;
 // faster catch-up or longer nominal motion. All other surfaces keep 5s.
 const maxAssessmentPlaybackMs = 8000;
 const maxPreparationMs = 8000;
+const preparationRetryDelayMs = 500;
 const maxExtendedOnceMs = 8000;
 const initialVisibilityRatio = 0.25;
 
@@ -80,6 +81,9 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       && (!recoverable || allowSelectionRetry));
   }, [enabled, motionEnabled, mode, onDirectionAvailableChange, allowSelectionRetry]);
   const [visibilityEpoch, setVisibilityEpoch] = useState(0);
+  // A transient deadline may recover once across the effect restart, without
+  // turning permanent source errors or user stops into a repeated retry loop.
+  const preparationRetryUsed = useRef(false);
   const active = enabled && motionEnabled && (mode === 'playing' || mode === 'held');
   const frameCount = 'frameCount' in motion ? motion.frameCount : motionFrameCount;
   const frameInterval = 'frameInterval' in motion ? motion.frameInterval : motionFrameInterval;
@@ -119,6 +123,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let alphabetWakeFrame: number | undefined;
     let limit: number | undefined;
     let initialCheck: number | undefined;
+    let preparationRetryWake: number | undefined;
     let observer: IntersectionObserver | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
     const canAnimate = () => !pageFrozen && !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
@@ -136,6 +141,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       cancelSlot();
       window.clearInterval(clock);
       window.clearTimeout(alphabetWakeTimer);
+      window.clearTimeout(preparationRetryWake);
+      preparationRetryWake = undefined;
       alphabetWakeTimer = undefined;
       if (alphabetWakeFrame !== undefined) window.cancelAnimationFrame(alphabetWakeFrame);
       alphabetWakeFrame = undefined;
@@ -159,6 +166,16 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     }
 
     function fail() { if (valid()) finish('failed'); }
+    function onPreparationTimeout() {
+      if (!valid()) return;
+      if (!looping || preparationRetryUsed.current) { fail(); return; }
+      preparationRetryUsed.current = true;
+      // Show the original, release the stalled slot/worker, and admit one
+      // fresh normal visibility-checked attempt. Offscreen/paused/reduced
+      // motion never starts new work from this wake.
+      finish('fallback', true);
+      preparationRetryWake = window.setTimeout(restartIfVisible, preparationRetryDelayMs);
+    }
     function stopIfHidden() {
       if (catalog && !started && !canAnimate()) cancelSlot();
       if ((started && valid() || catalog && held) && !canAnimate()) {
@@ -197,6 +214,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
 
     function begin(renderer: PreparedMotionRenderer) {
       window.clearTimeout(limit);
+      preparationRetryUsed.current = false;
       renderer.draw(0);
       const alphabetFirstDrawAt = extendedOnce ? performance.now() : undefined;
       setMode('playing');
@@ -300,7 +318,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         || frameInterval <= 0 || transitionCount * frameInterval > motionLimitMs) { fail(); return; }
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
       setMode('loading');
-      limit = window.setTimeout(fail, maxPreparationMs);
+      limit = window.setTimeout(onPreparationTimeout, maxPreparationMs);
       if (decodedSourceImage) {
         if (!decodedSourceImage.isConnected || !decodedSourceImage.complete
           || decodedSourceImage.currentSrc !== new URL(motion.source, document.baseURI).href

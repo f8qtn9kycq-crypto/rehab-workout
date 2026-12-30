@@ -1,3 +1,4 @@
+import { seatedRowMotion } from './seatedRowMotion';
 import { standingArmSwingMotion } from './standingArmSwingMotion';
 import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
@@ -63,6 +64,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
           : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'catalog-seated-row' ? seatedRowMotion
               : id === 'ankle-single-leg-stand' ? singleLegStandMotion
                 : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;
 }

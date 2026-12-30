@@ -17,9 +17,8 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen overflow-x-clip">
-      <DesktopNav reserveMotionControl={showMotionControl} />
+      <DesktopNav />
       <div className="app-language-switch safe-top fixed right-3 top-3 z-50 flex items-center gap-1 min-[769px]:right-5 min-[769px]:top-4">
-        {showMotionControl && <MotionPlaybackControl />}
         <div className="inline-grid grid-cols-2 gap-0.5 rounded-full border border-slate-200 bg-white/80 p-0.5 shadow-sm backdrop-blur" role="group" aria-label={t('app.languageGroup')}>
           <button
             type="button"
@@ -49,10 +48,11 @@ export default function AppShell() {
           </button>
         </div>
       </div>
-      <main id="main-content" className={`min-w-0${showMotionControl ? ' exercise-motion-control-present' : ''}`}>
+      <main id="main-content" className="min-w-0">
         <Outlet />
       </main>
-      <MobileBottomNav currentPath={location.pathname} />
+      {showMotionControl && <footer className="mx-auto hidden max-w-6xl px-6 pb-4 min-[769px]:block"><MotionPlaybackControl placement="desktop-settings" /></footer>}
+      <MobileBottomNav currentPath={location.pathname} showMotionControl={showMotionControl} />
     </div>
   );
 }

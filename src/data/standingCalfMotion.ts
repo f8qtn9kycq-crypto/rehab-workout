@@ -9,6 +9,7 @@ const smooth = (a: number, b: number, value: number) => {
 // artwork. Forefeet remain supported, heels and the body rise together and
 // hands move vertically on the immovable wall. No new movement range or dose.
 export const standingCalf: StandardMotion = {
+  playback: 'cycle',
   source: '/exercise-visuals/detail/ankle-calf-raise/breathing-style-v2.webp',
   sourceSha256: '69d61dc68e43d315e5828a9714b383256ae64698fde7185890dee4d54ec43bf9',
   sourceSize: [1654, 951],

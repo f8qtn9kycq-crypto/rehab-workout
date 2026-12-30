@@ -321,8 +321,9 @@ button:disabled,
   .ankle-guide-nav { width: min(100%, 30rem); }
 }
 
-/* Reserve the single global motion control alongside the language switch. */
+/* The fixed TW/EN switch remains 96px wide after relocating the motion
+   preference. Reserve its width plus clearance; no dedicated motion button. */
 @media (max-width: 768px) {
-  .exercise-motion-control-present [data-exercise-library-title] { padding-right: 148px; }
-  .exercise-motion-control-present [data-exercise-detail-back] { max-width: calc(100% - 148px); }
+  .app-language-switch ~ main [data-exercise-library-title] { padding-right: 104px; }
+  .app-language-switch ~ main [data-exercise-detail-back] { max-width: calc(100% - 104px); }
 }

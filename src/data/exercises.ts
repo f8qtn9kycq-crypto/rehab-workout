@@ -857,7 +857,13 @@ export const exercises: Exercise[] = [
     equipment: ['chair'],
     youtubeEmbedUrl: 'https://www.youtube.com/embed/UV8gOrHmuKc',
     youtubeSearchUrl: 'https://www.youtube.com/results?search_query=calf+raise+ankle+stability+physical+therapy',
-    sourceRef: '互動式踝關節穩定性指南.txt'
+    supplementalVideoSources: [{
+      url: 'https://www.youtube.com/watch?v=mkHmanFkXIQ',
+      credit: 'Squat University',
+      label: { 'zh-TW': '小腿提踵補充影片', en: 'Calf raise reference video' },
+      note: { 'zh-TW': '影片僅供延伸參考，標題提及的 100 次並非本頁訓練建議。', en: 'For reference only; the 100 repetitions in the video title are not the App’s exercise prescription.' },
+    }],
+    sourceRef: '互動式踝關節穩定性指南.txt; user-provided supplemental reference: Squat University, https://www.youtube.com/watch?v=mkHmanFkXIQ (metadata checked 2026-12-31; content not assessed)'
   },
   {
     id: 'ankle-gastrocnemius-stretch',

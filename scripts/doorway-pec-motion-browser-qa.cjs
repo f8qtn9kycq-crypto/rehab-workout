@@ -125,8 +125,19 @@ async function offscreen(b,engine,origin){
   await p.evaluate(()=>window.scrollTo(0,0));
   await p.waitForFunction(id=>{const target=[...document.querySelectorAll('article')].find(a=>a.querySelector('a[href^="/exercise/'+id+'"]'));const w=target?.querySelector('[data-exercise-motion]'),cv=w?.querySelector('canvas');const r=w?.getBoundingClientRect();return r&&(r.bottom<=0||r.top>=innerHeight)&&cv?.width===1&&!['playing','held'].includes(w.getAttribute('data-motion-state'));},id,{timeout:12000});
   assert(!(await canvas.isVisible()));assert(await image.isVisible());const n=await p.evaluate(()=>window.__doorwayFrames.length);await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),n);
-  await m.scrollIntoViewIfNeeded();await p.waitForFunction(n=>window.__doorwayFrames.length>n,n,{timeout:12000});
-  assert.deepEqual(errors,[]);rows.push({engine,width:390,locale:'zh-TW',surface:'catalog',case:'offscreen releases canvas/no draws/resume'});console.log(JSON.stringify(rows.at(-1)));
+  // Existing finite-motion lifecycle deliberately does not loop or
+  // auto-reenter after interruption; it shows the approved original.
+  await m.scrollIntoViewIfNeeded();await p.waitForTimeout(600);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),n);assert(await image.isVisible());assert(!(await canvas.isVisible()));
+  // A fresh view starts the finite entry again. Completed/held catalogue
+  // cards also release their canvas when they leave the viewport.
+  const fresh=await mount(p,origin,'catalog');
+  await p.waitForFunction(()=>document.querySelector('article:has(a[href^="/exercise/pec-doorway-stretch"]) [data-exercise-motion]')?.getAttribute('data-motion-state')==='held',{},{timeout:12000});
+  assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),28);
+  await p.evaluate(()=>window.scrollTo(0,0));
+  await p.waitForFunction(()=>{const w=document.querySelector('article:has(a[href^="/exercise/pec-doorway-stretch"]) [data-exercise-motion]');return w?.getAttribute('data-motion-state')==='fallback'&&w.querySelector('canvas')?.width===1;},{},{timeout:12000});
+  await fresh.m.scrollIntoViewIfNeeded();await p.waitForTimeout(600);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),28);assert(await fresh.image.isVisible());
+  await mount(p,origin,'detail');await p.waitForFunction(()=>window.__doorwayFrames.length>=5,{},{timeout:12000});
+  assert.deepEqual(errors,[]);rows.push({engine,width:390,locale:'zh-TW',surface:'catalog',case:'finite interrupted/held offscreen release, original on re-entry, fresh view restarts'});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;

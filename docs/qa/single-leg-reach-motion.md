@@ -1,0 +1,21 @@
+# Supported single-leg forward reach motion candidate
+
+Base: `3108390919f01ebc20eea3ae8789172c866d055f`. Scope: `ankle-single-leg-reach` only, registered renderer and targeted QA. Original data, source/clinical instructions, recommendations, artwork and fallback files are unchanged.
+
+- Approved WebP SHA256 `cdca96d0acf890e842829f5e8dfed2394c7a7699807c6bb7ffd21eb988b36d59` (1654×951; two registered 827×951 panels). PNG SHA256 `e2f688ee2441fc17fd5c6f04f9230a15f94adef1451681424a8d1a6044eaf39a`.
+- The added cycle shows **only the authored forward reach**: begin in the supported, flexed-leg airborne pose, extend to the authored forward pose and return to the same starting pose. It does not demonstrate backward reaches, stepping, touching the floor, loss of support, or a new training dose. The original instructions remain authoritative. This is distinct from the previously rejected partial airborne movement that did not reach the approved end pose.
+- Mesh: 39 registered boundary vertices plus a shoe interior anchor, positive-area triangles across the complete cycle, two exact original panel textures morphed onto one continuous leg. The hip seam and stance-leg profile are anchored; the hand and chair, free hand, head, torso, planted leg/sole and floor are preserved. The visible movement is produced by knee/hip/shin articulation and shoe repositioning, not moving a static whole person or arrow. No invented foot contact. Source panels remain fallback.
+- 40 frames at 80ms, 21 unique symmetric phases, illustrative playback only (not prescribed cadence). Native exact target shoe tip x=298→355 canvas pixels, authored same 57px displacement. Forward tip progression monotonic, maximum adjacent step ≤5 canvas px; elevated sole remains above planted sole/floor. Full neutral phase exactly matches decoded source. Maximum moving-shoe bounding error at terminal 1px Chromium, 0px WebKit. Eight fixed anchor ROIs match exact neutral every frame. Exterior component arrays equal neutral every phase, including existing detached free-arm region in crop; no extra detached component. No pixels changed outside local calibrated patch and all pixels opaque.
+- Initial unaccepted prototype showed ghosted lines. Corrected source contours, shoe registration, hip seam and free-arm mask removed the ghost. Native mounted minimum viewport screenshots visually show an obvious complete extension and return without re-drawing approved artwork. Physical phone/clinical acceptance remain separate.
+
+Reproduce with `npm run build`, `npm test`, `node scripts/single-leg-reach-motion-browser-qa.cjs` (requires Playwright Chromium/WebKit; set `QA_RESULT` for raw JSON). Decoded renderer timings alone are not network loading P95.
+
+## Local evidence (final runtime)
+
+- Build, full `npm test`, exercise coverage 48/48 and quick-strength isolation: passed.
+- Native Chromium + WebKit 34/34: direct geometry 2×40 phases, 24 actual mobile catalogue/detail profiles (320/375/390 × TW/EN × two surfaces × two engines), each 121 draws/three exact complete cycles, eight fallback/lifecycle cases (reduced motion, source404→PNG, renderer404→WebP, offscreen pause and resume in each engine). No overflowing layout, uncaught page error, or training/manual-workout storage writes.
+- Measured 57-pixel source-calibrated shoe reach corresponds to approx. 17.5–22.3 CSS px on actual cards and 35.0–42.3 px on details. The browser test logs conservative lower bounds based on 55px; exact expected 57px is independently checked by direct source endpoint geometry. Actual narrow 320px frame0/20 app screenshots retained locally in `qa-artifacts/`.
+- Decoded renderer construction 16/22ms; per-frame prepare + draw observed maximum 5/5ms (Chromium/WebKit, local run; no claim of network P95).
+- Raw full matrix JSON SHA256 `cd1464bb5232e20cd8aa7f376c5e9dc489e561e236341854b6bf0fb302df6ec3`. Separately reran strengthened identical-current-runtime geometry assertions (all detached component sizes exact, forward tip monotonic/≤5px step); raw SHA256 `6af01d95464d2f6d9072183eb7a14f75d071be15026ba9308d962d4e828aef45`.
+
+Independent exact-head review, physical iPhone and production gates are pending; this is not clinical qualification or deployed delivery.

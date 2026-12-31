@@ -34,7 +34,10 @@ async function setup(browser,origin,width,locale,mode='normal',prefix='breathing
  });
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/'+prefix+'/index.html',{waitUntil:'domcontentloaded'});
  // Browser locale coverage only. The breathing guide itself is Traditional Chinese.
- assert.equal(await p.evaluate(()=>navigator.language),locale);
+ const actualLocale=await p.evaluate(()=>navigator.language);
+ // WebKit may normalize a language-only locale to the platform region.
+ assert.equal(actualLocale.toLowerCase().split('-')[0],locale.toLowerCase().split('-')[0]);
+ if(locale==='zh-TW')assert.equal(actualLocale.toLowerCase(),'zh-tw');
  assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hant');
  assert.match(await p.locator('button[data-tab="guide"]:visible').first().innerText(),/圖解/);
  return {p,c,errors};

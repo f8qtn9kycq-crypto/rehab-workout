@@ -47,6 +47,10 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
   }else if(mode==='persistent'){
    await p.waitForTimeout(19500);await sample('after bounded retry');assert.equal(states.at(-1)[1],'failed');assert(requests>=1&&requests<=2,'unexpected source requests='+requests);const n=requests;
    await p.waitForTimeout(3500);assert.equal(requests,n);assert.equal(await m.getAttribute('data-motion-state'),'failed');
+   const events=await p.evaluate(()=>window.__motionStates);
+   states.push(['events',events]);
+   const sequence=events.filter((state,i)=>state!==events[i-1]).filter(state=>state!=='idle');
+   assert.deepEqual(sequence,['loading','fallback','loading','failed'],'persistent timeout must retry once then fail');
   }else if(mode==='paused'){
    await p.waitForFunction(()=>window.__motionStates.some((state,i,events)=>state==='fallback'&&events.slice(0,i).includes('loading')),null,{timeout:15000,polling:20});
    await p.locator('button[data-motion-more-trigger]').click();
@@ -58,6 +62,17 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
    await p.waitForFunction(outsideViewport,await m.elementHandle(),{timeout:1500});
    await p.waitForTimeout(2500);assert(await m.evaluate(outsideViewport),'target re-entered viewport');await sample('offscreen after timeout');assert.notEqual(states.at(-1)[1],'playing');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);await m.scrollIntoViewIfNeeded();await p.waitForFunction(()=>window.__motionFrames.length>=5,{},{timeout:15000});await sample('returned');assert.equal(states.at(-1)[1],'playing');
   }else if(mode==='reduced'||mode==='error'){
+   const expectedState=mode==='reduced'?'reduced':'failed';
+   await p.waitForFunction(({el,state})=>el.dataset.motionState===state,{el:await m.elementHandle(),state:expectedState},{timeout:12000});
+   const image=m.locator('picture[data-frozen-art-picture="catalog"] img');
+   const expected=mode==='error'?'/exercise-visuals/movements/'+id+'.png':asset;
+   await image.waitFor({state:'visible',timeout:12000});
+   await p.waitForFunction(({img,url})=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0&&img.currentSrc===url,
+     {img:await image.elementHandle(),url:origin+expected},{timeout:12000});
+   await image.evaluate(img=>img.decode());
+   assert.equal(await image.evaluate(img=>img.currentSrc),origin+expected);
+   assert(await image.isVisible());assert.equal(await m.locator('canvas').count(),1);assert(!(await m.locator('canvas').isVisible()));
+   if(mode==='error')assert(requests>0,'source 404 was not exercised');
    await p.waitForTimeout(2300);await sample(mode);assert.equal(states.at(-1)[1],mode==='reduced'?'reduced':'failed');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);
   }
   assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)));assert.deepEqual(errors,[]);assert.deepEqual(await p.evaluate(()=>[localStorage.getItem('rehab.trainingLogs.v2'),localStorage.getItem('rehab.manualWorkouts.v1')]),['[]','[]']);

@@ -39,9 +39,9 @@ async function geometry(b,engine,origin){
    for(let frame=0;frame<40;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
     const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();
-    let supportDiff=0,endpointUpperDiff=0;for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
+    let supportDiff=0,endpointUpperDiff=0,hemDiff=0;for(let y=370;y<387;y++)for(let x=207;x<414;x++)for(let k=0;k<4;k++){const i=(y*W+x)*4+k;if(d[i]!==upright[i])hemDiff++;}for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
     const crown=bbox(d,85,0,240,65)[1];const bounds={head:bbox(d,85,crown,240,crown+45),hip:bbox(d,50,220,330,262),bentKnee:bbox(d,35,300,190,326),extendedKnee:bbox(d,160,300,350,326)};
-    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,endpointUpperDiff,curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
+    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,hemDiff,endpointUpperDiff,curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
     const i=frame<=20?frame:-1;if(i>=0){sh.drawImage(canvas,i%7*W,Math.floor(i/7)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%7*W+8,Math.floor(i/7)*H+24);sm.drawImage(canvas,i%7*254,Math.floor(i/7)*292,254,292);sm.fillStyle='#333';sm.font='11px sans-serif';sm.fillText('Frame '+frame,i%7*254+5,Math.floor(i/7)*292+15);}
    }
    // Test-only negative control: a connected artificial knee-edge kink.
@@ -55,6 +55,7 @@ async function geometry(b,engine,origin){
   rows.push({engine,case:'source geometry',...result});
   assert.equal(new Set(result.frames.map(f=>f.support)).size,1,'stationary support drift');
   assert(result.frames.every(f=>f.supportDiff===0),'fixed shoes differ from exact upright source');
+  assert(result.frames.every(f=>f.hemDiff===0),'stationary right trouser hem and sock must retain their complete approved linework');
   assert.equal(result.frames[20].endpointUpperDiff,0,'approved endpoint turn, shoulder and knee art must be exact above ankle registration');
   assert(result.frames.every(f=>f.curvature.max<=2),'connected bent-leg outline has a sharp kink');
   assert(result.negativeCurvature.max>2,'contour negative control failed');

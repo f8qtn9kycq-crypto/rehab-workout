@@ -128,6 +128,11 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
       for(let k=0;k<15;k++){const mid=(low+high)/2,dy=mix(mid,targetY(mid),p);if(dy<y)low=mid;else high=mid;}
       const sy=(low+high)/2,ty=targetY(sy),a=rails(sy,'a'),b=rails(ty,'b');
       const pos=a.map((x,i)=>mix(x,b[i]+footDelta[i]*settle,p));
+      // Screen-right ankle rests on the same shoe. Register that leg into
+      // the complete original trouser hem before the cuff, not through it.
+      const rightSettle=smooth((y-325)/(370-325)),rightFade=1-smooth((y-355)/15);
+      const uprightRails=rightSettle>0?rails(y,'a'):a;
+      for(let j=4;j<pos.length-1;j++)pos[j]=mix(pos[j],uprightRails[j],rightSettle);
       // Near the under-elbow silhouette event, transport one topology at
       // a time, rather than stretching a one-row gap into the shirt.
       const elbowBand=1-smooth((Math.abs(sy-ax[7])-3)/5),useEnd=p>=.5-1e-8;
@@ -138,11 +143,14 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
       let segment=1;const weight=mix(smooth(p)*textureFade,useEnd?1:0,elbowBand);
       for(let x=0;x<W;x++){
         while(segment<pos.length-1&&x>pos[segment])segment++;
+        // Preserve the source stroke and sock exactly once registration is complete.
+        if(y>=370&&x>=W/2)continue;
         const t=clamp((x-pos[segment-1])/(pos[segment]-pos[segment-1]),0,1),sx=mix(a[segment-1],a[segment],t),tx=mix(b[segment-1],b[segment],t),i=(y*W+x)*4;
         const ar=sample(raw,sx,sy,0),ag=sample(raw,sx,sy,1),ab=sample(raw,sx,sy,2),br=sample(end,tx,ty,0),bg=sample(end,tx,ty,1),bb=sample(end,tx,ty,2);
         // Aligned flat color can interpolate, but retain a single stroke
         // for differing internal line details (avoid double collar/ear).
-        const delta=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb)),w=delta>30?(weight<.5-1e-8?0:1):weight;
+        const localWeight=x>=W/2?weight*rightFade:weight;
+        const delta=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb)),w=delta>30?(localWeight<.5-1e-8?0:1):localWeight;
         dst[i]=mix(ar,br,w);dst[i+1]=mix(ag,bg,w);dst[i+2]=mix(ab,bb,w);
       }
     }

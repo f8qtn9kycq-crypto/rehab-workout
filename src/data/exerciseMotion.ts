@@ -1,4 +1,11 @@
 import { benchPressMotion } from './benchPressMotion';
+import { seatedRowMotion } from './seatedRowMotion';
+import { singleLegReachMotion } from './singleLegReachMotion';
+import { serratusWallPushMotion } from './serratusWallPushMotion';
+import { chairThoracicExtensionMotion } from './chairThoracicExtensionMotion';
+import { machineLegExtensionMotion } from './machineLegExtensionMotion';
+import { gluteBridgeMotion } from './gluteBridgeMotion';
+import { standingHamstringCurlMotion } from './standingHamstringCurlMotion';
 import { standingArmSwingMotion } from './standingArmSwingMotion';
 import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
@@ -56,7 +63,13 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
+  return id === 'shoulder-neck-serratus-wall-push' ? serratusWallPushMotion
+    : id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion
+    : id === 'catalog-seated-row' ? seatedRowMotion
+    : id === 'catalog-leg-extension' ? machineLegExtensionMotion
+    : id === 'glute-bridge' ? gluteBridgeMotion
+    : id === 'knee-hamstring-curl' ? standingHamstringCurlMotion
+    : id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
     : id === 'ankle-seated-soleus-raise' ? seatedSoleus
     : id === 'ankle-calf-raise' ? standingCalf
       : id === 'knee-calf-raise' ? kneeCalf
@@ -65,6 +78,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
               : id === 'catalog-bench-press' ? benchPressMotion
+              : id === 'ankle-single-leg-reach' ? singleLegReachMotion
               : id === 'ankle-single-leg-stand' ? singleLegStandMotion
                 : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;
 }

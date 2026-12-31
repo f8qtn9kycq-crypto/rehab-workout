@@ -18,3 +18,9 @@ Native full regression 36/36: all 40 direct contour frames; all 40 mounted vs is
 Raw logs SHA256: timing JSON 71d8ab08368c2d1d38030e44263aceef4ec05b1b1b4a1a6bf3bcd1ba430cd72e; native JSON f89aca67dc1082de474acbb623fcbda3529854c73fe27f2b3d0c01397023b827; timing log c46d24c5cd8ebc0e919ed45de5e4a0c706b185fac5b85e10c708918662c5db07.
 
 Reproduction: build, then `node scripts/standing-arm-swing-motion-browser-qa.cjs` and `node scripts/motion-firstpaint-native-qa.cjs` (Playwright native Chromium/WebKit, optional PW_PACKAGE, QA_DIST, QA_RESULT).
+
+## Current-main revalidation — 2027-01-01 (Taipei)
+
+Base cf5420253164ec66fe2dd9ff9f5b7708d3952b0e; aligned runtime tree c1f8242d2d8d0615fea7019c371acb7e57cc6801. All six scoped paths remain; no original asset changes or additional opted-in motion IDs. Corrected earlier 124-sample scope: current QA covers 31 fresh contexts per engine, locale and entry mode, 248 total. 100ms controlled source delay, iPhone 13-sized emulation, shoulder-filtered catalogue; first changed canvas pixels measured at 25% figure intersection. C TW direct/near-warm P95 109/137ms; C EN 110/141ms; W TW 159/128ms; W EN 160/132ms. 248/248 ≤200ms, overall max160ms, min72ms. Pagehide between neutral and first transition 4/4; native full regression 36/36, Build/full npm/coverage48/48/safety-i18n PASS. Public original, dose, cadence and safety behavior unmodified. No claim about physical iPhone, other motion IDs, cold unfiltered catalogue, production or global network SLA. Prior results above historical only.
+
+Raw SHA256: timing JSON 318601d3723717cf90e68465e46816fe249a171a2e9ba2c7cba17553af5ad057; timing log 24279709e8584c8ea3cf074e40a93e986eabf336ef0440d539078b8848de79d6; native JSON 8831f9db75af3a568d712086f5918da585b4f433a13c7435140e90d6d3055b02; native log 4df315bbafeb514eb5f319ce51b30281c3e8846920c1b528345603acb73bad38.

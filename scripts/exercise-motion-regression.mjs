@@ -134,7 +134,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const serratus='shoulder-neck-serratus-wall-push', serratusMotion=app.getExerciseMotion(serratus);
   assert.equal(serratusMotion.playback,'cycle');assert.equal(serratusMotion.frameCount,40);assert.equal(serratusMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+serratusMotion.source)).digest('hex'),serratusMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, ...onceMotions.keys()]);
+  const reach='ankle-single-leg-reach', reachMotion=app.getExerciseMotion(reach);
+  assert.equal(reachMotion.playback,'cycle');assert.equal(reachMotion.frameCount,40);assert.equal(reachMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+reachMotion.source)).digest('hex'),reachMotion.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -142,7 +145,6 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
-  assert.equal(app.getExerciseMotion('ankle-single-leg-reach'),undefined,'partial airborne reach and return do not demonstrate full authored cycle');
   assert.equal(app.getExerciseMotion('ankle-single-leg-stand').descriptionKey,'movementArt.motion.singleLegStandNote');
   assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
   assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');

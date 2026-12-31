@@ -1,3 +1,4 @@
+import { singleLegReachMotion } from './singleLegReachMotion';
 import { serratusWallPushMotion } from './serratusWallPushMotion';
 import { chairThoracicExtensionMotion } from './chairThoracicExtensionMotion';
 import { machineLegExtensionMotion } from './machineLegExtensionMotion';
@@ -73,6 +74,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
           : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'ankle-single-leg-reach' ? singleLegReachMotion
               : id === 'ankle-single-leg-stand' ? singleLegStandMotion
                 : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;
 }

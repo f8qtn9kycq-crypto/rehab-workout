@@ -137,7 +137,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const reach='ankle-single-leg-reach', reachMotion=app.getExerciseMotion(reach);
   assert.equal(reachMotion.playback,'cycle');assert.equal(reachMotion.frameCount,40);assert.equal(reachMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+reachMotion.source)).digest('hex'),reachMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, ...onceMotions.keys()]);
+  const row='catalog-seated-row', rowMotion=app.getExerciseMotion(row);
+  assert.equal(rowMotion.playback,'cycle');assert.equal(rowMotion.frameCount,40);assert.equal(rowMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+rowMotion.source)).digest('hex'),rowMotion.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -146,7 +149,6 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
   assert.equal(app.getExerciseMotion('ankle-single-leg-stand').descriptionKey,'movementArt.motion.singleLegStandNote');
-  assert.equal(app.getExerciseMotion('catalog-seated-row'),undefined,'row raw support HOLD must preserve static approved art');
   assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');
   for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');
   assert.match(previewSource,/const maxExtendedOnceMs = 8000/);
@@ -227,8 +229,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
-        for(const anchor of (id===machineExtension?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
-        if(id===machineExtension)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
+        for(const anchor of ((id===machineExtension||id===row)?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===machineExtension||id===row)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
       }
     }
   }

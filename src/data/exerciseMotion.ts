@@ -1,3 +1,4 @@
+import { seatedRowMotion } from './seatedRowMotion';
 import { singleLegReachMotion } from './singleLegReachMotion';
 import { serratusWallPushMotion } from './serratusWallPushMotion';
 import { chairThoracicExtensionMotion } from './chairThoracicExtensionMotion';
@@ -63,6 +64,7 @@ const kneeCalf: CustomMotion = {
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
   return id === 'shoulder-neck-serratus-wall-push' ? serratusWallPushMotion
     : id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion
+    : id === 'catalog-seated-row' ? seatedRowMotion
     : id === 'catalog-leg-extension' ? machineLegExtensionMotion
     : id === 'glute-bridge' ? gluteBridgeMotion
     : id === 'knee-hamstring-curl' ? standingHamstringCurlMotion

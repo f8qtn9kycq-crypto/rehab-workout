@@ -89,8 +89,29 @@ async function normal(browser,engine,origin,width,locale,expected,prefix){
   assert(!await stage.getByRole('button').count());assert(!await p.locator('[data-wall-breath-toggle],[data-wall-breath-restore]').count());assert(await stage.locator('img').getAttribute('src')==='assets/exercises/'+source.replace('.webp','.png'));
   const box=await stage.boundingBox();assert(box.width<=width&&box.height>0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(q.errors,[]);
   if(dir&&width===320&&locale==='zh-TW')await stage.screenshot({path:path.join(dir,engine+'-'+prefix+'-320-held.png')});
+  // A completed entry releases its canvas offscreen, then enters once per fresh exposure.
+  if(width===375){
+   await p.evaluate(()=>window.scrollTo(0,0));
+   await p.waitForFunction(sel=>{
+    const el=document.querySelector(sel),rect=el.getBoundingClientRect();
+    return rect.top>=innerHeight&&el.dataset.guideMotionState==='fallback'&&el.querySelector('canvas').width===1;
+   },selector,{timeout:5000});
+   assert(await stage.locator('canvas').isHidden());
+   assert(await stage.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0&&getComputedStyle(img).visibility==='visible'));
+   await p.waitForTimeout(350);
+   assert.deepEqual(await p.evaluate(()=>[window.__wallQA.frames.length,window.__wallQA.workers,window.__wallQA.live]),[49,1,0]);
+   await stage.scrollIntoViewIfNeeded();
+   await p.waitForFunction(sel=>document.querySelector(sel)?.dataset.guideMotionState==='held'&&window.__wallQA.frames.length>=98&&window.__wallQA.frames.every(f=>f.digest),selector,{timeout:14000});
+   await p.waitForTimeout(500);
+   const again=await p.evaluate(()=>window.__wallQA);
+   assert.equal(again.workers,2);assert.equal(again.live,0);assert.equal(again.maxActive,1);
+   assert.deepEqual(again.frames.slice(49).map(f=>f.n),Array.from({length:49},(_,i)=>i));
+   assert.deepEqual(again.frames.slice(49).map(f=>f.digest),expected);
+   assert.equal(await stage.getAttribute('data-guide-motion-state'),'held');
+   assert(await stage.locator('canvas').isVisible());assert.deepEqual(again.errors,[]);assert.deepEqual(errors,[]);
+  }
   await diagram.locator('[data-figure-delta="1"]').click();await p.waitForFunction(sel=>document.querySelector(sel)?.querySelector('canvas').width===1,selector);assert.equal(await diagram.locator('figure.is-selected canvas').count(),0);assert(await diagram.locator('figure.is-selected .motion-overlay').first().isVisible());assert.equal(await p.evaluate(()=>window.__wallQA.live),0);
-  report({engine,prefix,width,locale,uiLanguage:'zh-Hant',case:'49 exact finite guide frames + held/no worker + Step3 static',firstVisibleMs:q.frames[0].time-q.visibleAt,actualFirstMoveMs:q.frames[0].time-q.visibleAt,durationMs:q.frames[48].time-q.frames[0].time,frames:49,maxActive:q.maxActive,view:[Math.round(box.width),Math.round(box.height)]});
+  report({engine,prefix,width,locale,uiLanguage:'zh-Hant',heldReentryChecked:width===375,case:'49 exact finite guide frames + held/no worker + Step3 static',firstVisibleMs:q.frames[0].time-q.visibleAt,actualFirstMoveMs:q.frames[0].time-q.visibleAt,durationMs:q.frames[48].time-q.frames[0].time,frames:49,maxActive:q.maxActive,view:[Math.round(box.width),Math.round(box.height)]});
  }finally{await c.close();}
 }
 async function lifecycle(browser,engine,origin,mode,locale){

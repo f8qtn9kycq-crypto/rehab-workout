@@ -32,7 +32,12 @@ async function setup(browser,origin,width,locale,mode='normal',prefix='breathing
   if(['webp404','dual404'].includes(mode)&&u.pathname.endsWith('/'+source)||mode==='dual404'&&u.pathname.endsWith('/'+source.replace('.webp','.png'))||mode==='worker404'&&u.pathname.endsWith('/wall-breath-motion.worker.js')||mode==='module404'&&u.pathname.endsWith('/wall-breath-preview.js'))return r.fulfill({status:404,body:'missing'});
   return r.continue();
  });
- const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/'+prefix+'/index.html',{waitUntil:'domcontentloaded'});return {p,c,errors};
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(origin+'/'+prefix+'/index.html',{waitUntil:'domcontentloaded'});
+ // Browser locale coverage only. The breathing guide itself is Traditional Chinese.
+ assert.equal(await p.evaluate(()=>navigator.language),locale);
+ assert.equal(await p.locator('html').getAttribute('lang'),'zh-Hant');
+ assert.match(await p.locator('button[data-tab="guide"]:visible').first().innerText(),/圖解/);
+ return {p,c,errors};
 }
 async function guide(p){
  await p.locator('button[data-tab="guide"]:visible').click();
@@ -82,11 +87,11 @@ async function normal(browser,engine,origin,width,locale,expected,prefix){
   const box=await stage.boundingBox();assert(box.width<=width&&box.height>0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(q.errors,[]);
   if(dir&&width===320&&locale==='zh-TW')await stage.screenshot({path:path.join(dir,engine+'-'+prefix+'-320-held.png')});
   await diagram.locator('[data-figure-delta="1"]').click();await p.waitForFunction(sel=>document.querySelector(sel)?.querySelector('canvas').width===1,selector);assert.equal(await diagram.locator('figure.is-selected canvas').count(),0);assert(await diagram.locator('figure.is-selected .motion-overlay').first().isVisible());assert.equal(await p.evaluate(()=>window.__wallQA.live),0);
-  report({engine,prefix,width,locale,case:'49 exact finite guide frames + held/no worker + Step3 static',firstVisibleMs:q.frames[0].time-q.visibleAt,actualFirstMoveMs:q.frames[0].time-q.visibleAt,durationMs:q.frames[48].time-q.frames[0].time,frames:49,maxActive:q.maxActive,view:[Math.round(box.width),Math.round(box.height)]});
+  report({engine,prefix,width,locale,uiLanguage:'zh-Hant',case:'49 exact finite guide frames + held/no worker + Step3 static',firstVisibleMs:q.frames[0].time-q.visibleAt,actualFirstMoveMs:q.frames[0].time-q.visibleAt,durationMs:q.frames[48].time-q.frames[0].time,frames:49,maxActive:q.maxActive,view:[Math.round(box.width),Math.round(box.height)]});
  }finally{await c.close();}
 }
-async function lifecycle(browser,engine,origin,mode){
- const {p,c,errors}=await setup(browser,origin,375,'zh-TW',mode);try{
+async function lifecycle(browser,engine,origin,mode,locale){
+ const {p,c,errors}=await setup(browser,origin,375,locale,mode);try{
   if(mode==='picker'){
    await p.locator('[data-picker-move="2"]').click();const picker=p.locator('#practice-picker');assert(await picker.isVisible());assert.equal(await picker.locator('canvas,[data-guide-motion]').count(),0);assert.match(await picker.locator('img').first().getAttribute('src'),/wall-kneel-setup.png$/);assert.equal(await p.evaluate(()=>window.__wallQA.workers),0);await picker.locator('[data-detail="2"]').click();assert.equal(await picker.isVisible(),false);assert.equal(await p.locator(selector).isVisible(),false);assert.equal(await p.evaluate(()=>window.__wallQA.workers),0);
   }else{
@@ -113,14 +118,14 @@ async function lifecycle(browser,engine,origin,mode){
     if(mode==='reduce-live'||mode==='global-pause'){assert(await stage.locator('canvas').isHidden());assert(await stage.locator('.motion-overlay').first().isVisible());}
    }
   }
-  assert.deepEqual(errors,[]);assert.deepEqual(await p.evaluate(()=>window.__wallQA.errors),[]);assert.equal(await p.evaluate(()=>localStorage.length),0);report({engine,case:mode});
+  assert.deepEqual(errors,[]);assert.deepEqual(await p.evaluate(()=>window.__wallQA.errors),[]);assert.equal(await p.evaluate(()=>localStorage.length),0);report({engine,prefix:'breathing',width:375,locale,uiLanguage:'zh-Hant',case:mode});
  }finally{await c.close();}
 }
 (async()=>{if(dir)fs.mkdirSync(dir,{recursive:true});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{const expected=await geometry(b,name,origin);
  if(process.env.QA_SPOT){await normal(b,name,origin,320,'zh-TW',expected,'breathing');}
  else{for(const prefix of standalone?['breathing','standalone']:['breathing'])for(const width of [320,375,390])for(const locale of ['zh-TW','en'])await normal(b,name,origin,width,locale,expected,prefix);
- for(const mode of ['picker','reduced','webp404','dual404','worker404','module404','offscreen','step-change','reduce-live','nav','enlarge','global-pause'])await lifecycle(b,name,origin,mode);}
- }finally{await b.close();}}));assert.equal(rows.length,process.env.QA_SPOT?4:standalone?50:38);console.log('PASS',rows.length);
+ for(const locale of ['zh-TW','en'])for(const mode of ['picker','reduced','webp404','dual404','worker404','module404','offscreen','step-change','reduce-live','nav','enlarge','global-pause'])await lifecycle(b,name,origin,mode,locale);}
+ }finally{await b.close();}}));assert.equal(rows.length,process.env.QA_SPOT?4:standalone?74:62);console.log('PASS',rows.length);
 }finally{server.close();if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -12,6 +12,8 @@ import { useI18n } from '../services/i18n';
 import type { Exercise } from '../types/rehab';
 import { getExerciseEquipment } from '../utils/exerciseModel';
 import { getLocalizedExercise } from '../utils/localizedExercise';
+import ExerciseMotionPreview from './ExerciseMotionPreview';
+import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from './WorkoutMovementArt';
 
 // Use the same approved frames as the corresponding detail page.
@@ -80,6 +82,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
   const losslessBridge = location.pathname === '/exercises' ? getExerciseLosslessWebp(exercise.id) : undefined;
   const captionedWebp = location.pathname === '/exercises' ? getCaptionedExerciseWebp(exercise.id) : undefined;
   const frozenWebp = location.pathname === '/exercises' ? getFrozenExerciseWebp(exercise.id) : undefined;
+  const motion = location.pathname === '/exercises' ? getExerciseMotion(exercise.id) : undefined;
   const isYtwCatalog = location.pathname === '/exercises' && exercise.id === PRONE_YTW_DETAIL_ART_ID;
   const framePair = location.pathname === '/exercises' ? getCatalogFramePair(exercise.id) : undefined;
 
@@ -109,7 +112,9 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {isYtwCatalog ? <CatalogArtwork key={exercise.id} src={proneYtwArtwork('y')} wideAlt={t('movementArt.ytw.y')} /> : framePair ? <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3"><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} /></div>}
+      {isYtwCatalog ? <CatalogArtwork key={exercise.id} src={proneYtwArtwork('y')} wideAlt={t('movementArt.ytw.y')} /> : framePair ? <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3">{motion && frozenWebp === motion.source
+        ? <ExerciseMotionPreview key={exercise.id} surface="catalog" motion={motion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'catalog' }} /></ExerciseMotionPreview>
+        : <WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} />}</div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />
       {!prioritizeSelection && <h3 className="mt-3 text-xl font-bold text-ink">{displayExercise.title}</h3>}
       <p className="mt-2 flex-1 text-base text-slate-600">{displayExercise.description}</p>
@@ -120,7 +125,7 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
           </span>
         ))}
       </div>
-      {!(exercise.catalogOnly && exercise.dosageStatus === 'unspecified') && <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
+      {exercise.id !== 'neck-heat-relax' && !(exercise.catalogOnly && exercise.dosageStatus === 'unspecified') && <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
         <div className="rounded-md bg-slate-50 p-2">
           <strong className="block text-slate-900">{exercise.sets}</strong>{t('exercises.setsUnit')}
         </div>

@@ -1,3 +1,4 @@
+import {hasGuideMotion,mountGuideMotion} from './figure-motion.js';
 const VIDEO='t-5uhHRFao0';
 const KEY='cyfit-daily:v1:logs', DRAFT='cyfit-daily:v1:draft', MAX_BREATHING_LOGS=2000;
 const moves=[
@@ -69,14 +70,16 @@ function equipmentOverlay(kind) {
 function frameOverlay(frame) {return equipmentOverlay(frame.equipment)+motionOverlay(frame.motion);}
 const assetRevisions={'side-roll-pose.png':'20261129','side-roll-pose.webp':'20261129'};
 function assetUrl(file){const revision=assetRevisions[file];return `assets/exercises/${file}${revision?`?v=${revision}`:''}`;}
-function frameMedia(frame) {
+function frameMedia(frame,animate=false,picker=false) {
  const source=frame.webp?`<source type="image/webp" srcset="${assetUrl(frame.webp)}">`:'';
  const width=frame.width||640,height=frame.height||420;
- return `<div class="figure-visual" data-motion="${frame.motion||'none'}"><picture>${source}<img src="${assetUrl(frame.file)}" alt="${esc(frame.alt)}" width="${width}" height="${height}" loading="lazy" decoding="async"></picture>${frameOverlay(frame)}</div>`;
+ const motion=animate&&hasGuideMotion(frame.webp),motionAttr=motion?` data-guide-motion="${frame.webp}" data-guide-motion-state="idle"`:'';
+ const animated=motion?`<canvas class="guide-motion-canvas" width="792" height="497" aria-hidden="true" hidden></canvas><p class="guide-motion-error" role="status" hidden>插圖暫時無法載入，${picker?'請開啟圖解查看文字步驟。':'請參閱下方文字步驟。'}</p>`:'';
+ return `<div class="figure-visual${picker?' picker-detail-image picker-motion-visual':''}" data-motion="${frame.motion||'none'}"${motionAttr}><picture>${source}<img src="${assetUrl(frame.file)}" alt="${esc(frame.alt)}" width="${width}" height="${height}" loading="lazy" decoding="async"></picture>${animated}${picker?'':frameOverlay(frame)}</div>`;
 }
 function diagram(index, context='guide') {
  const item=illustrations[index],key=`${context}-${index}`,step=figureSteps[key]||0;
- return `<section class="diagram" data-diagram="${key}" data-move="${index}" aria-label="${moves[index].name}分步圖解"><div class="diagram-heading"><h3>分步圖解</h3></div><p class="diagram-summary">${item.summary}</p><div class="diagram-frames">${item.frames.map((f,i)=>`<figure class="diagram-frame ${step===i?'is-selected':''}" data-frame="${i}">${frameMedia(f)}<figcaption><span class="figure-step">步驟 ${i+1}</span><h4>${f.title}</h4><p>${f.text}</p><button class="figure-enlarge" data-enlarge="${index}" data-frame-index="${i}">放大圖解<span class="sr-only">：${f.title}</span></button></figcaption></figure>`).join('')}</div><div class="diagram-controls"><button data-figure-key="${key}" data-figure-delta="-1" aria-label="${moves[index].name}圖解上一步" ${step===0?'disabled':''}>‹ 上一步</button><span class="diagram-position" role="status" aria-live="polite">${step+1} / ${item.frames.length}</span><button data-figure-key="${key}" data-figure-delta="1" aria-label="${moves[index].name}圖解下一步" ${step===item.frames.length-1?'disabled':''}>下一步 ›</button></div><p class="diagram-caption">姿勢示意，角度與幅度不是達標要求。看圖切換不會增加練習次數。</p></section>`;
+ return `<section class="diagram" data-diagram="${key}" data-move="${index}" aria-label="${moves[index].name}分步圖解"><div class="diagram-heading"><h3>分步圖解</h3></div><p class="diagram-summary">${item.summary}</p><div class="diagram-frames">${item.frames.map((f,i)=>`<figure class="diagram-frame ${step===i?'is-selected':''}" data-frame="${i}">${frameMedia(f,context==='guide'&&i===0)}<figcaption><span class="figure-step">步驟 ${i+1}</span><h4>${f.title}</h4><p>${f.text}</p><button class="figure-enlarge" data-enlarge="${index}" data-frame-index="${i}">放大圖解<span class="sr-only">：${f.title}</span></button></figcaption></figure>`).join('')}</div><div class="diagram-controls"><button data-figure-key="${key}" data-figure-delta="-1" aria-label="${moves[index].name}圖解上一步" ${step===0?'disabled':''}>‹ 上一步</button><span class="diagram-position" role="status" aria-live="polite">${step+1} / ${item.frames.length}</span><button data-figure-key="${key}" data-figure-delta="1" aria-label="${moves[index].name}圖解下一步" ${step===item.frames.length-1?'disabled':''}>下一步 ›</button></div><p class="diagram-caption">姿勢示意，角度與幅度不是達標要求。看圖切換不會增加練習次數。${context==='guide'&&hasGuideMotion(item.frames[0].webp)?'動畫只示意呼吸起伏，不代表練習節奏。':''}</p></section>`;
 }
 function changeFigure(button) {
  const root=button.closest('[data-diagram]'),index=Number(root.dataset.move),key=root.dataset.diagram;
@@ -260,25 +263,31 @@ function postureList(){
  const [seated,lying,kneeling]=postureGroups;
  return `<div class="inline-postures${compactImagePicker?' compact-image-postures':alignedPosturePicker?' aligned-postures':''}" role="region" aria-label="依姿勢找動作"><div class="posture-left">${postureBlock(seated)}${postureBlock(kneeling)}</div><div class="posture-right">${postureBlock(lying)}</div></div>`;
 }
-let pickerTrigger=null;
+let pickerTrigger=null,cleanupPickerMotion=null;
 function pickerDetailImage(i){
  const f=illustrations[i].frames[0];
+ if(hasGuideMotion(f.webp))return frameMedia(f,true,true);
  return `<picture class="picker-detail-image">${f.webp?`<source type="image/webp" srcset="${assetUrl(f.webp)}">`:''}<img src="${assetUrl(f.file)}" width="${f.width}" height="${f.height}" alt="${esc(f.alt)}" decoding="async"></picture>`;
 }
 function pickPractice(i,trigger){
  const m=moves[i],dlg=$('#practice-picker');if(!m||draft||dlg.open)return;
  pickerTrigger=trigger;
  $('#practice-picker-title').textContent=m.name;
- $('#practice-picker-content').innerHTML=`<div class="picker-detail">${pickerDetailImage(i)}<p>器材：${m.equipment}</p><div class="picker-detail-actions"><button type="button" data-detail="${i}">圖解</button><button type="button" class="primary" data-practice="${i}">開始</button></div><button type="button" class="text-btn" id="practice-picker-back">返回動作清單</button></div>`;
+ $('#practice-picker-content').innerHTML=`<div class="picker-detail">${pickerDetailImage(i)}${hasGuideMotion(illustrations[i].frames[0].webp)?'<p class="small muted">動畫僅示意呼吸起伏，請依自己的節奏。</p>':''}<p>器材：${m.equipment}</p><div class="picker-detail-actions"><button type="button" data-detail="${i}">圖解</button><button type="button" class="primary" data-practice="${i}">開始</button></div><button type="button" class="text-btn" id="practice-picker-back">返回動作清單</button></div>`;
  dlg.showModal();
+ cleanupPickerMotion=mountGuideMotion(dlg);
  $('#practice-picker-title').focus();
 }
 function closePracticePicker(restoreFocus=true){
+ cleanupPickerMotion?.();cleanupPickerMotion=null;
  if(!restoreFocus)pickerTrigger=null;
  const dlg=$('#practice-picker');
  if(dlg.open)dlg.close();
 }
+// Native Escape closes the dialog before its asynchronous close event.
+$('#practice-picker').addEventListener('cancel',()=>{cleanupPickerMotion?.();cleanupPickerMotion=null;});
 $('#practice-picker').addEventListener('close',()=>{
+ cleanupPickerMotion?.();cleanupPickerMotion=null;
  const trigger=pickerTrigger;pickerTrigger=null;
  if(trigger?.isConnected)trigger.focus();
 });
@@ -357,7 +366,8 @@ function updateCounter(){const q=current(),n=session.counts[session.index],done=
 function finishPage(){const items=currentQueue();return `<div class="narrow"><div class="page-heading"><div class="eyebrow">CHECK OUT / 結束後</div><h1>${session.kind==='rest'?'休息，也是一種照顧。':'把今天的感受留下來。'}</h1><p class="muted">${session.kind==='rest'?'今天沒有開始練習。':'已保留實際計數；跳過與提早停止不會算成完成。'}</p></div><section class="card">${session.kind==='practice'?`<div class="note">${items.map((q,i)=>`${moves[q.move].name}（${q.side}）：${countDisplay(q,session.counts[i])}${session.skipped[i]?'，已跳過':''}`).join('<br>')}</div>`:''}${painSlider('after',after)}<div id="after-warning" aria-live="polite"></div><div class="form-section"><label for="notes">今天的感受 <span class="muted small">（選填）</span></label><textarea id="notes" maxlength="500" placeholder="例如：某個姿勢不舒服、今天想休息">${esc(session.notes||'')}</textarea></div><p class="small muted">${session.stopReason?`結束原因：${esc(session.stopReason)}`:session.mode==='single'?'已完成這次單項練習。':'已完成這次練習。'}</p><div class="checkout-record-actions"><button id="save" class="primary wide" ${after===null?'disabled':''}>儲存今天的紀錄</button><button type="button" class="text-btn wide" id="skip-record">這次不儲存</button></div><div id="save-error" role="alert"></div><dialog id="discard-record-dialog" aria-labelledby="discard-record-title" aria-describedby="discard-record-detail"><h2 id="discard-record-title">這次不儲存？</h2><p id="discard-record-detail">本次練習、分數和備註不會記進歷史。已儲存的紀錄不受影響。</p><p id="discard-record-error" role="alert"></p><div class="actions"><button type="button" id="cancel-discard-record" autofocus>回到紀錄</button><button type="button" class="danger" id="confirm-discard-record">確認不儲存</button></div></dialog></section><p class="note">${safetyText}</p></div>`;}
 function afterWarning(){const el=$('#after-warning');if(!el)return;let warning=after>=6?'請停止訓練，並建議諮詢醫師或物理治療師。':after!==null&&session.painBefore!==null&&after-session.painBefore>2?'疼痛比開始前增加超過 2 分。請停止，並與專業人員討論調整方式。':after>3?'目前疼痛超過 3 分。先休息，與專業人員討論較輕鬆的方式。':after!==null&&session.painBefore!==null&&after>session.painBefore?'疼痛比開始前增加，今天先停止練習；若持續不適，請諮詢專業人員。':'';el.className=warning?'note warning':'';el.textContent=warning;$('#save').disabled=after===null;}
 function history(){return `<div class="page-heading"><div class="eyebrow">YOUR NOTES / 我的紀錄</div><h1>看見自己的節奏。</h1><p class="muted">只記錄實際發生的練習，不把次數當成療效。</p></div><div class="card"><div class="row"><h2>最近七天</h2><span class="badge">本機保存</span></div>${week()}</div><div class="section-head"><h2>練習與休息</h2><button id="export" ${logs.length?'':'disabled'}>匯出 JSON</button></div><section class="card">${logs.length?logs.slice().reverse().map(l=>{const items=queueForRecord(l),label=l.mode==='single'&&items.length===1?moves[items[0].move].name:'呼吸與身體控制練習',responseUrl=`/logs/body-response?source=breathing&linkedRecordId=${encodeURIComponent(`breathing:${l.id}`)}&label=${encodeURIComponent(label)}&observedOn=${encodeURIComponent(l.date??'')}`;return `<article class="log-item"><div class="log-head"><h3>${esc(l.date)}</h3><span class="badge">${l.kind==='rest'?'休息紀錄':l.stoppedEarly?'部分練習':l.skipped?.some(Boolean)?'已結束 · 含跳過':l.mode==='single'?'完成單項':'已完成'}</span></div><p>疼痛：${l.painBefore??'未填'} → ${l.painAfter??'未填'} / 10</p>${l.kind==='practice'?`<p>${items.map((q,i)=>`${moves[q.move].name} ${countDisplay(q,Number(l.counts?.[i]??0))}${l.skipped?.[i]?'（跳過）':''}`).join(' · ')}</p>`:''}${l.stopReason?`<p>原因：${esc(l.stopReason)}</p>`:''}${l.notes?`<p>${esc(l.notes)}</p>`:''}<a class="body-response-link" href="${responseUrl}">補記身體反應的精確位置</a></article>`;}).join(''):'<div class="empty"><div class="empty-symbol">◌</div><h3>你的第一筆紀錄，從今天開始。</h3><p class="muted">練習或休息後，留下身體的感受。</p><button class="primary" data-tab="today" style="margin-top:20px">回到練習</button></div>'}</section><details><summary>紀錄存在哪裡？</summary><p class="small muted">紀錄只存在此瀏覽器，不會上傳或跨裝置同步。無痕模式或清除網站資料可能使紀錄消失。可匯出 JSON 備份，目前不支援匯入。</p></details>`;}
-function render(){updateNav();main.innerHTML=view==='today'?today():view==='guide'?guide():view==='history'?history():view==='preflight'?preflight():view==='session'?sessionPage():finishPage();if(view==='guide')mountRelatedGuideLink();if(view==='preflight')gate();if(view==='finish')afterWarning();}
+let cleanupGuideMotion=null;
+function render(){cleanupGuideMotion?.();cleanupGuideMotion=null;updateNav();main.innerHTML=view==='today'?today():view==='guide'?guide():view==='history'?history():view==='preflight'?preflight():view==='session'?sessionPage():finishPage();if(view==='guide'){mountRelatedGuideLink();cleanupGuideMotion=mountGuideMotion(main);}if(view==='preflight')gate();if(view==='finish')afterWarning();}
 function enterPreflight(move=null){
  if(move===null&&!draft){nav('today');notify('沒有未完成的練習。請選一個動作。');return;}
  const expected=draftIntent(draft);

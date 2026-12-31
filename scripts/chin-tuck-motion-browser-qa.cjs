@@ -1,4 +1,4 @@
-// Exact native Chromium/WebKit source-art animation, catalogue/detail and lifecycle QA.
+// Exact native Chromium/WebKit source-art animation, catalogue/search/detail and lifecycle QA.
 // npm run build; node scripts/chin-tuck-motion-browser-qa.cjs
 const {chromium,webkit}=require(process.env.PW_PACKAGE||'playwright');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
@@ -80,14 +80,21 @@ async function setup(b,origin,width,locale,mode){
  await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(mode==='source404'&&u.pathname===asset)return r.fulfill({status:404,body:'missing'});if(mode==='renderer404'&&u.pathname.includes('chinTuckMotionRenderer')&&u.pathname.endsWith('.js'))return r.fulfill({status:404,body:'missing'});return r.continue();});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return {p,c,errors};
 }
-async function mount(p,origin,surface){
- await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
- const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+async function verifyLocale(p,locale){
+ const active=await p.locator('.app-language-switch [role="group"] button[aria-pressed="true"]').innerText();
+ assert.equal(active.trim(),locale==='en'?'EN':'TW','unexpected active UI language');
+}
+async function mount(p,origin,surface,locale){
+ const query=locale==='en'?'Chin':'下巴內收';
+ await p.goto(origin+(surface==='search'?'/exercises?view=search&mode=all&bodyArea=all&q='+encodeURIComponent(query):surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+ await verifyLocale(p,locale);
+ if(surface==='search')assert.equal(await p.locator('input[type="search"]').inputValue(),query);
+ const target=surface!=='detail'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
  const m=target.locator('[data-exercise-motion]');await m.scrollIntoViewIfNeeded();return {m,canvas:m.locator('canvas'),image:m.locator('img').first()};
 }
 async function live(b,engine,origin,width,locale,surface){
  const {p,c,errors}=await setup(b,origin,width,locale,'normal');try{
-  const {m,canvas}=await mount(p,origin,surface);
+  const {m,canvas}=await mount(p,origin,surface,locale);
   await p.waitForFunction(()=>window.__chinFrames.length>=121,{},{timeout:25000});
   const frames=await p.evaluate(()=>window.__chinFrames);assert(frames.length>=121);
   const support=new Set(frames.map(f=>f[1])),shoes=new Set(frames.map(f=>f[2]));assert.equal(support.size,1);assert.equal(shoes.size,1);
@@ -106,9 +113,9 @@ async function toggleMotion(p){
  const more=p.locator('button[data-motion-more-trigger]'),control=p.locator('#mobile-more-nav button[data-motion-page-control]');
  if(!(await control.isVisible()))await more.click();await control.click();if(await control.isVisible())await more.click();
 }
-async function fallback(b,engine,origin,mode){
- const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
-  const {m,canvas,image}=await mount(p,origin,'detail');
+async function fallback(b,engine,origin,mode,locale){
+ const {p,c,errors}=await setup(b,origin,375,locale,mode);try{
+  const {m,canvas,image}=await mount(p,origin,'detail',locale);
   if(mode==='normal'){
    await p.waitForFunction(()=>window.__chinFrames.length>=5);await toggleMotion(p);
    await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
@@ -123,22 +130,22 @@ async function fallback(b,engine,origin,mode){
    assert.equal(await p.evaluate(()=>window.__chinFrames.length),0);
    if(mode!=='source404'){assert.equal(await m.locator('[data-chin-hero] button').count(),2);await m.locator('[data-chin-hero] button').last().click();await p.waitForFunction(src=>document.querySelector('[data-chin-hero] img')?.complete&&document.querySelector('[data-chin-hero] img')?.currentSrc.endsWith(src),retractAsset);assert(await m.locator('[data-chin-hero] [data-chin-direction=backward]').isVisible());}
   }
-  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
-async function offscreen(b,engine,origin){
- const {p,c,errors}=await setup(b,origin,390,'zh-TW','normal');try{
-  const {m,canvas,image}=await mount(p,origin,'catalog');await p.waitForFunction(()=>window.__chinFrames.length>=5);
+async function offscreen(b,engine,origin,locale){
+ const {p,c,errors}=await setup(b,origin,390,locale,'normal');try{
+  const {m,canvas,image}=await mount(p,origin,'catalog',locale);await p.waitForFunction(()=>window.__chinFrames.length>=5);
   await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
   await p.waitForFunction(id=>{const target=[...document.querySelectorAll('article')].find(a=>a.querySelector('a[href^="/exercise/'+id+'"]'));const w=target?.querySelector('[data-exercise-motion]'),cv=w?.querySelector('canvas');const r=w?.getBoundingClientRect();return r&&(r.bottom<=0||r.top>=innerHeight)&&cv?.width===1&&!['playing','held'].includes(w.getAttribute('data-motion-state'));},id,{timeout:12000});
   assert(!(await canvas.isVisible()));assert(await image.isVisible());const n=await p.evaluate(()=>window.__chinFrames.length);await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>window.__chinFrames.length),n);
   await m.scrollIntoViewIfNeeded();await p.waitForFunction(n=>window.__chinFrames.length>n,n,{timeout:12000});
-  assert.deepEqual(errors,[]);rows.push({engine,width:390,locale:'zh-TW',surface:'catalog',case:'offscreen releases canvas/no draws/resume'});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);rows.push({engine,width:390,locale,surface:'catalog',case:'offscreen releases canvas/no draws/resume'});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
-async function catalogFallback(b,engine,origin,mode){
- const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
-  const {m,canvas}=await mount(p,origin,'catalog');
+async function catalogFallback(b,engine,origin,mode,locale){
+ const {p,c,errors}=await setup(b,origin,375,locale,mode);try{
+  const {m,canvas}=await mount(p,origin,'catalog',locale);
   await p.waitForFunction(([id,mode])=>{const w=[...document.querySelectorAll('article')].find(a=>a.querySelector('a[href^="/exercise/'+id+'"]'))?.querySelector('[data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'));},[id,mode],{timeout:12000});
   assert(!(await canvas.isVisible()));assert.equal(await p.evaluate(()=>window.__chinFrames.length),0);
   const outer=p.locator('article:has(a[href^="/exercise/'+id+'"])');
@@ -151,11 +158,11 @@ async function catalogFallback(b,engine,origin,mode){
     await p.waitForFunction(src=>[...document.querySelectorAll('img')].some(i=>i.complete&&i.naturalWidth>0&&i.currentSrc.endsWith(src)),fallbackAsset,{timeout:12000});
     assert(await outer.locator('img[src="'+fallbackAsset+'"]').isVisible());
   }
-  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'catalog',case:'paired fallback '+mode});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:'catalog',case:'paired fallback '+mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
-async function routeIsolation(b,engine,origin){
- const {p,c,errors}=await setup(b,origin,390,'zh-TW','normal');try{
+async function routeIsolation(b,engine,origin,locale){
+ const {p,c,errors}=await setup(b,origin,390,locale,'normal');try{
   await p.goto(origin+'/shoulder-neck',{waitUntil:'domcontentloaded'});
   const card=p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')});
   await card.first().waitFor();assert.equal(await card.locator('[data-exercise-motion]').count(),0);
@@ -164,9 +171,10 @@ async function routeIsolation(b,engine,origin){
   await p.waitForURL('**/exercise/'+id+'?from=shoulder-neck');
   await p.locator('#overview [data-exercise-motion]').waitFor({state:'attached'});
   await p.locator('a[href="/shoulder-neck"]').first().waitFor({state:'attached'});
-  assert.deepEqual(errors,[]);rows.push({engine,case:'nonlibrary route isolated, existing detail return context'});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);await verifyLocale(p,locale);rows.push({engine,locale,case:'nonlibrary route isolated, existing detail return context'});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{await geometry(b,name,origin);if(!process.env.QA_GEOMETRY_ONLY){for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode);await offscreen(b,name,origin);for(const mode of ['reduced','source404'])await catalogFallback(b,name,origin,mode);await routeIsolation(b,name,origin);}}finally{await b.close();}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY?2:42);}finally{server.close();}if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length);
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{await geometry(b,name,origin);if(!process.env.QA_GEOMETRY_ONLY){for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','search','detail'])await live(b,name,origin,w,locale,surface);
+ for(const locale of ['zh-TW','en']){for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode,locale);await offscreen(b,name,origin,locale);for(const mode of ['reduced','source404'])await catalogFallback(b,name,origin,mode,locale);await routeIsolation(b,name,origin,locale);}}}finally{await b.close();}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY?2:70);}finally{server.close();}if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length);
 })().catch(e=>{console.error(e);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));process.exitCode=1;});

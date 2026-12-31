@@ -81,21 +81,17 @@ export async function createSeatedRowMotionRenderer(canvas:HTMLCanvasElement,ima
     for(let c=0;c<3;c++)dst[at+c]=lerp(original.data[at+c],lerp(qa[c],qb[c],blend),seam);dst[at+3]=255;
    }
   }
-  // The end pose matches the original registered panel exactly in the moving
-  // contour; keep the fixed back/neck/waist and equipment from the neutral.
-  const endpointMix=Math.max(0,Math.min(1,(p-.92)/.08));
-  if(endpointMix>0)for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){
+  // Use the exact registered endpoint only when its pose is actually reached.
+  // Blending an unregistered endpoint into intermediate poses creates a
+  // second attached elbow/cuff contour. Keep the continuous mesh until then.
+  if(key===N/2)for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){
    const rx=(x+L+.5)/SX-.5,ry=(y+T+.5)/SY-.5;
    if(ry<345||ry>529||rx>=360||rx<110||rx<=166&&!inside(outlineB,rx,ry))continue;
    if(rx<=166&&ry<430||ry>=525&&rx<=260)continue;
    const region=inside(outlineB,rx,ry)||distance(outlineB,rx,ry)<6||inside(outlineA,rx,ry)||distance(outlineA,rx,ry)<6||rx>=225&&rx<=305&&ry<=454;
    if(!region)continue;
    const at=(y*PW+x)*4,seam=Math.max(0,Math.min(1,(ry-345)/18));
-   // The original outer cuff edge is already reached in the last three
-   // phases; keep that registered endpoint texture instead of two blended
-   // subpixel contours (which otherwise create a three-pixel island).
-   const cuffEdge=rx>=126&&rx<=140&&ry>=421&&ry<=442&&p>=.94,mix=cuffEdge?1:endpointMix*seam;
-   for(let k=0;k<3;k++)dst[at+k]=lerp(dst[at+k],sample(b,rx-3,ry,k),mix);
+   for(let k=0;k<3;k++)dst[at+k]=lerp(dst[at+k],sample(b,rx-3,ry,k),seam);
   }
   // Exactly the seven selected top plates + selector pin rise together by the
   // source-authored 14px. Lower plates and frame never move. The exposed gap

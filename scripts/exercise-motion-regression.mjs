@@ -117,10 +117,30 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(armSwingMotion.playback,'cycle');
   assert.equal(armSwingMotion.frameCount,40);assert.equal(armSwingMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+armSwingMotion.source)).digest('hex'),armSwingMotion.sourceSha256);
+  const hamstring='knee-hamstring-curl',hamstringMotion=app.getExerciseMotion(hamstring);
+  assert.equal(hamstringMotion.playback,'cycle');assert.equal(hamstringMotion.frameCount,40);assert.equal(hamstringMotion.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+hamstringMotion.source)).digest('hex'),hamstringMotion.sourceSha256);
+  const bridge=app.getExerciseMotion('glute-bridge');
+  assert.equal(bridge.playback,'cycle');assert.equal(bridge.frameCount,40);assert.equal(bridge.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+bridge.source)).digest('hex'),bridge.sourceSha256);
+  const machineExtension='catalog-leg-extension', machine=app.getExerciseMotion(machineExtension);
+  assert.equal(machine.playback,'cycle');assert.equal(machine.frameCount,40);assert.equal(machine.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+machine.source)).digest('hex'),machine.sourceSha256);
+  const thoracic='shoulder-neck-thoracic-extension-chair', thoracicMotion=app.getExerciseMotion(thoracic);
+  assert.equal(thoracicMotion.playback,'cycle');
+  assert.equal(thoracicMotion.frameCount,40);assert.equal(thoracicMotion.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+thoracicMotion.source)).digest('hex'),thoracicMotion.sourceSha256);
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/'+thoracic+'.png')).digest('hex'),'32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1');
+  const serratus='shoulder-neck-serratus-wall-push', serratusMotion=app.getExerciseMotion(serratus);
+  assert.equal(serratusMotion.playback,'cycle');assert.equal(serratusMotion.frameCount,40);assert.equal(serratusMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+serratusMotion.source)).digest('hex'),serratusMotion.sourceSha256);
+  const reach='ankle-single-leg-reach', reachMotion=app.getExerciseMotion(reach);
+  assert.equal(reachMotion.playback,'cycle');assert.equal(reachMotion.frameCount,40);assert.equal(reachMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+reachMotion.source)).digest('hex'),reachMotion.sourceSha256);
   const row='catalog-seated-row', rowMotion=app.getExerciseMotion(row);
   assert.equal(rowMotion.playback,'cycle');assert.equal(rowMotion.frameCount,40);assert.equal(rowMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+rowMotion.source)).digest('hex'),rowMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, row, ...onceMotions.keys()]);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -128,7 +148,6 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
     assert.equal(motion.frameCount,frameCount);assert.equal(motion.frameInterval,100);
     assert.equal(createHash('sha256').update(readFileSync('public'+motion.source)).digest('hex'),motion.sourceSha256,id+' calibration source bytes changed');
   }
-  assert.equal(app.getExerciseMotion('ankle-single-leg-reach'),undefined,'partial airborne reach and return do not demonstrate full authored cycle');
   assert.equal(app.getExerciseMotion('ankle-single-leg-stand').descriptionKey,'movementArt.motion.singleLegStandNote');
   assert.equal(app.getExerciseMotion('ankle-alphabet').extendedOnce,true,'only full projected alphabet uses controlled extended once');
   for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');
@@ -210,8 +229,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
-        for(const anchor of ['steps','safety','record',...(id===row?[]:['start'])])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
-        if(id===row)assert(!detail.includes('id="start"'),'catalog-only row must not acquire guided training');
+        for(const anchor of ((id===machineExtension||id===row)?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===machineExtension||id===row)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
       }
     }
   }

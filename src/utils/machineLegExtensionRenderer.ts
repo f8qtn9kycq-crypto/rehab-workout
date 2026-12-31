@@ -30,9 +30,33 @@ export async function createMachineLegExtensionRenderer(canvas:HTMLCanvasElement
   // The original extended panel exposes the lower machine under the legs.
   // Only regions hidden by both authored poses need a fixed vertical fill.
   b.drawImage(extended,297,400,160,158,297,400,160,158);
-  b.drawImage(extended,297,425,160,1,297,375,160,25);
-  b.drawImage(neutral,297,273,160,1,297,302,160,73);
+  // The two source poses hide different parts of the tower. Behind the moving
+  // legs, join the upper guide rails to the exposed lower upright with a
+  // continuous fixed housing rather than ending two incompatible strips in air.
+  b.drawImage(extended,297,425,160,1,297,374,160,26);
+  b.drawImage(neutral,297,273,160,1,297,302,160,66);
+  // Concealed junction: keep its contour attached to the guide rails and the
+  // lower original upright; use the original machine's metal/outline colors.
+  const metal=l.getImageData(339,273,1,1).data;
+  b.fillStyle=`rgb(${metal[0]},${metal[1]},${metal[2]})`;
+  b.strokeStyle='#24342f';b.lineWidth=2.6;b.lineJoin='round';
+  const housing=new Path2D('M327 366 L407 366 L407 377 L389 388 L389 401 L364 401 L364 381 L327 381 Z');
+  b.fill(housing);b.stroke(housing);
+  // Continue the two visible edges of the exposed post across the join.
+  b.drawImage(extended,362,390,30,35,362,390,30,35);
   b.restore();
+  // The narrow far-side guide is exposed beside the neutral calf but the
+  // lower original upright is farther left. Complete its attachment to the
+  // same housing, and remove the neutral-only exposed strip below it.
+  b.drawImage(neutral,398,273,11,1,398,334,11,32);
+  b.fillStyle=`rgb(${metal[0]},${metal[1]},${metal[2]})`;
+  b.fillRect(398,366,10,12);
+  b.strokeStyle='#24342f';b.lineWidth=2.6;b.beginPath();b.moveTo(398,366);b.lineTo(407,366);b.lineTo(407,377);b.lineTo(398,383);b.stroke();
+  b.drawImage(extended,398,425,11,1,398,384,11,6);
+  b.drawImage(extended,395,390,20,35,395,390,20,35);
+  // Recover the original exposed tapered underside of the seat below the
+  // extended thigh. The mechanical hinge and moving linkage are drawn later.
+  clip(b,extended,'M293 371 L309 365 L329 372 L345 378 L345 382 L316 389 L293 390 Z');
   // Below both the raised shoe and roller the extended source exposes the
   // complete original rear base. Preserve it as one unbroken rectangle.
   b.drawImage(extended,300,425,160,140,300,425,160,140);

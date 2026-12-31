@@ -95,10 +95,17 @@ async function geometry(b,engine,origin){
     const area=(x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let n=0;for(let i=0;i<d.length;i+=4)if(Math.max(d[i],d[i+1],d[i+2])<135)n++;return n};
     const pose=machineLegExtensionPose(k),radius=Math.hypot(pose.rollerX-321,pose.rollerY-357),rollerOutline=area(Math.round(pose.rollerX*.74)-6,Math.round(pose.rollerY*.74)-6,13,13);
     let lowerRailMismatch=null;if(k===20){const actual=g.getImageData(226,320,112,93).data;lowerRailMismatch=0;for(let i=0;i<actual.length;i+=4)if(actual[i]!==lowerSource[i]||actual[i+1]!==lowerSource[i+1]||actual[i+2]!==lowerSource[i+2]||actual[i+3]!==lowerSource[i+3])lowerRailMismatch++;}
-    out.push({frame:k,lowerRailMismatch,head:hash(78,20,135,190),seat:hash(80,298,130,117),rail:hash(237,50,105,170),moving:hash(234,228,195,185),rollerOutline,shoeFloor:area(232,386,100,25),shoeRaised:area(348,235,80,80),radius,opaque,pose});
+    // Mid-tower band was not covered by earlier fixed-region masks. Compare
+    // only the wholly exposed corridor during near-peak frames; intentional
+    // moving-leg occlusion in other phases must not count as rail drift.
+    const regionMismatch=(x,y,w,h,tol)=>{const a=rg.getImageData(x,y,w,h).data,b=g.getImageData(x,y,w,h).data;let n=0;for(let i=0;i<a.length;i+=4)if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]),Math.abs(a[i+3]-b[i+3]))>tol)n++;return n};
+    const middleGuideMismatch=regionMismatch(294,291,11,22,0),seatEdgeOver8=regionMismatch(230,282,17,26,8);
+    out.push({frame:k,lowerRailMismatch,middleGuideMismatch,seatEdgeOver8,head:hash(78,20,135,190),seat:hash(80,298,130,117),rail:hash(237,50,105,170),moving:hash(234,228,195,185),rollerOutline,shoeFloor:area(232,386,100,25),shoeRaised:area(348,235,80,80),radius,opaque,pose});
    }return out;
   },{module,asset});
   assert.equal(frames[20].lowerRailMismatch,0,'raised endpoint original lower machine rail and floor exact');
+  for(const f of frames.slice(18,23))assert.equal(f.middleGuideMismatch,0,'exposed mid-tower guide source exact '+f.frame);
+  for(const f of frames.slice(15,26))assert(f.seatEdgeOver8<=5,'seat underside source continuity '+f.frame);
   assert.equal(frames.length,40);for(const key of ['head','seat','rail'])assert.equal(new Set(frames.map(x=>x[key])).size,1,key+' fixed region drift');
   assert(new Set(frames.map(x=>x.moving)).size>=20);assert(frames.every(x=>x.opaque&&Math.abs(x.radius-109)<1e-8&&x.rollerOutline>8));
   assert(frames[0].shoeFloor>frames[20].shoeFloor+50,JSON.stringify([frames[0],frames[20]]));

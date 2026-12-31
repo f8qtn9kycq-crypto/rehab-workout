@@ -68,6 +68,13 @@ export function wallVideo(url) {return renderToStaticMarkup(<I18nProvider><WallE
         assert(!adjustments.includes(language === 'en' ? '>Progressions<' : '>進階選項<'));
         assert(detail.includes('/logs/new?exercise=' + exercise.id + '&amp;equipment=foam_roller'));
         assert(!detail.includes('href="/session/' + exercise.id));
+      } else if (exercise.id === 'ankle-calf-raise') {
+        assert.equal((overview.match(/data-supplemental-video-source/g)||[]).length, 1, 'one owner-requested supplementary reference');
+        assert(overview.includes('https://www.youtube.com/watch?v=mkHmanFkXIQ') && overview.includes('Squat University'));
+        assert(overview.includes(language==='en'?'the 100 repetitions in the video title':'標題提及的 100 次並非本頁訓練建議'));
+        assert.equal((overview.match(/<iframe\b/g)||[]).length,1,'existing primary demo only');
+        assert.equal(exercise.youtubeEmbedUrl,'https://www.youtube.com/embed/UV8gOrHmuKc');
+        assert.deepEqual([exercise.sets,exercise.reps,exercise.holdSeconds,exercise.restSeconds],[3,20,1,45],'canonical guided timing unchanged');
       } else {
         assert(!detail.includes('data-supplemental-video-source'), 'no redundant external rows for prior sources');
       }

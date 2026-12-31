@@ -1,5 +1,17 @@
+import { seatedRowMotion } from './seatedRowMotion';
+import { singleLegReachMotion } from './singleLegReachMotion';
+import { serratusWallPushMotion } from './serratusWallPushMotion';
+import { chairThoracicExtensionMotion } from './chairThoracicExtensionMotion';
+import { machineLegExtensionMotion } from './machineLegExtensionMotion';
+import { gluteBridgeMotion } from './gluteBridgeMotion';
+import { standingHamstringCurlMotion } from './standingHamstringCurlMotion';
+import { standingArmSwingMotion } from './standingArmSwingMotion';
+import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
+import { ankleCircleMotion, ankleAlphabetMotion } from './ankleProjectedPathMotion';
+import { gastroWallStretchMotion, soleusWallStretchMotion } from './wallStretchMotion';
 import { standingCalf } from './standingCalfMotion';
+import { singleLegStandMotion } from './singleLegStandMotion';
 import { seatedSoleus } from './seatedSoleusMotion';
 import { createKneeCalfMotionRenderer, kneeCalfMotion } from '../utils/kneeCalfMotionRenderer';
 
@@ -10,6 +22,8 @@ type MotionSource = {
   sourceSha256: string;
   sourceSize: readonly [number, number];
   canvasSize: readonly [number, number];
+  // Only explicitly approved cyclic sources loop; future entry/hold stays finite.
+  playback?: 'cycle' | 'once';
 };
 
 // The standard local warp serves simple and masked illustrations. A separate
@@ -29,7 +43,10 @@ export type StandardMotion = MotionSource & {
   warp: (x: number, y: number, progress: number) => readonly [number, number];
 };
 
-type CustomMotion = MotionSource & {
+export type CustomMotion = MotionSource & {
+  descriptionKey?: string;
+  extendedOnce?: true;
+  catalogCaptionKey?: string;
   frameCount: number;
   frameInterval: number;
   background: string;
@@ -40,11 +57,26 @@ export type ExerciseMotion = StandardMotion | CustomMotion;
 
 const kneeCalf: CustomMotion = {
   ...kneeCalfMotion,
+  playback: 'cycle',
   createRenderer: createKneeCalfMotionRenderer,
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'ankle-seated-soleus-raise' ? seatedSoleus
+  return id === 'shoulder-neck-serratus-wall-push' ? serratusWallPushMotion
+    : id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion
+    : id === 'catalog-seated-row' ? seatedRowMotion
+    : id === 'catalog-leg-extension' ? machineLegExtensionMotion
+    : id === 'glute-bridge' ? gluteBridgeMotion
+    : id === 'knee-hamstring-curl' ? standingHamstringCurlMotion
+    : id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
+    : id === 'ankle-seated-soleus-raise' ? seatedSoleus
     : id === 'ankle-calf-raise' ? standingCalf
-      : id === 'knee-calf-raise' ? kneeCalf : undefined;
+      : id === 'knee-calf-raise' ? kneeCalf
+        : id === 'ankle-circles' ? ankleCircleMotion
+          : id === 'ankle-alphabet' ? ankleAlphabetMotion
+          : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
+            : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'ankle-single-leg-reach' ? singleLegReachMotion
+              : id === 'ankle-single-leg-stand' ? singleLegStandMotion
+                : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;
 }

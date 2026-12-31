@@ -157,6 +157,44 @@ section('pain rules and required pain inputs are preserved', () => {
   assertIncludes(source.sessionTracker, 'shouldWarnForPainIncrease(painBefore, painAfter)', 'pain-after increase warning');
 });
 
+section('static heat recovery shows neutral copy and preserves the existing TW option', () => {
+  assertIncludes(source.sessionTracker, "const isStaticHeat = exercise.id === 'neck-heat-relax'", 'scope to exact static heat ID');
+  assertIncludes(source.sessionTracker, "isStaticHeat && language === 'en' ? undefined : exercise.regressions?.[0]", 'only English heat regression fallback is suppressed');
+  assertIncludes(source.sessionTracker, "t(isStaticHeat ? 'session.staticHeatRecoveryCopy' : 'session.recoveryCopy')", 'heat-specific pre-session recovery text');
+  assertIncludes(source.activeSessionPanel, "t(isStaticHeat ? 'session.staticHeatRecoveryActive' : 'session.recoveryActive')", 'heat-specific checked recovery banner');
+  assertIncludes(source.localeEn, "staticHeatRecoveryCopy: 'Pain is above 3 today. Recovery mode is suggested.'", 'English neutral recovery suggestion');
+  assertIncludes(source.localeEn, "staticHeatRecoveryActive: 'Recovery mode is on.'", 'English neutral recovery status');
+  assertIncludes(source.localeZh, "staticHeatRecoveryCopy: '疼痛大於 3 分。建議今天採用恢復模式。'", 'TW neutral recovery suggestion');
+  assertIncludes(source.localeZh, "staticHeatRecoveryActive: '已開啟恢復模式。'", 'TW neutral recovery status');
+  assertIncludes(source.sessionTracker, 'recoveryMode: useRecoveryMode', 'existing recovery record flag retained');
+});
+
+section('static heat active guidance and progress hide repetitions in both modes', () => {
+  assertIncludes(source.activeSessionPanel, "const isStaticHeat = exercise.id === 'neck-heat-relax'", 'only static heat is special-cased');
+  assertIncludes(source.activeSessionPanel, "t(isStaticHeat ? 'session.staticHeatActiveHint' : 'session.activeHint')", 'heat uses neutral guidance, movement keeps original');
+  assertIncludes(source.activeSessionPanel, "t(isStaticHeat ? 'session.staticHeatProgressA11y' : 'session.progressA11y'", 'accessible heat progress does not announce reps');
+  assertIncludes(source.activeSessionPanel, "isStaticHeat ? t('session.staticHeatInstruction') : t('session.repInstruction', { reps: exercise.reps })", 'visible heat progress does not announce reps');
+  assertIncludes(source.localeEn, "staticHeatActiveHint: 'Follow the heat and positioning steps. Stop right away for sharp pain, numbness, or dizziness.'", 'preserve English stop symptoms');
+  assertIncludes(source.localeZh, "staticHeatActiveHint: '依照熱敷與擺位步驟。任何尖銳疼痛、麻、暈，請立即停止。'", 'preserve TW stop symptoms');
+  assertIncludes(source.localeEn, "staticHeatInstruction: 'Heat and relaxation'", 'English heat label');
+  assertIncludes(source.localeZh, "staticHeatInstruction: '熱敷與放鬆'", 'TW heat label');
+  assertIncludes(source.localeEn, "staticHeatProgressA11y: 'Current set {set} of {sets}. Heat and relaxation.'", 'English non-repetition accessible label');
+  assertIncludes(source.localeZh, "staticHeatProgressA11y: '目前第 {set} 組，共 {sets} 組。熱敷與放鬆。'", 'TW non-repetition accessible label');
+});
+
+section('static heat browse and detail start omit movement dosage tiles only', () => {
+  const card = readSource('src/components/ExerciseCard.tsx');
+  const detail = readSource('src/pages/ExerciseDetailPage.tsx');
+  assertIncludes(card, "exercise.id !== 'neck-heat-relax' && !(exercise.catalogOnly && exercise.dosageStatus === 'unspecified')", 'heat-only omission preserves unspecified catalog guard');
+  assertIncludes(detail, "{exercise.id !== 'neck-heat-relax' && <div className=\"grid grid-cols-3 gap-2 text-center text-sm\">", 'heat-only omission on Start');
+  for (const view of [card, detail]) {
+    for (const field of ['sets', 'reps', 'restSeconds']) assertIncludes(view, `{exercise.${field}}`, 'ordinary movement tiles remain');
+    assertIncludes(view, 'displayExercise.durationText', 'localized duration retained');
+  }
+  assertIncludes(detail, '`/session/${exercise.id}${routine ?', 'existing guided entry retained');
+  assertIncludes(card, '#record', 'existing recording link retained');
+});
+
 section('active session keeps one primary action and progressive safety details', () => {
   assertIncludes(source.sessionTracker, '<ActiveSessionPanel', 'session tracker delegates presentation without changing its state machine');
   assertIncludes(source.activeSessionPanel, "resting ? onNextSet : onCompleteSet", 'resting state switches the primary action');

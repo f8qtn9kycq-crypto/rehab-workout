@@ -27,14 +27,16 @@ async function setup(b,origin,width,locale,mode){
  await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(mode==='source404'&&u.pathname===asset)return r.fulfill({status:404,body:'missing'});if(mode==='renderer404'&&u.pathname.includes('singleLegReachMotionRenderer')&&u.pathname.endsWith('.js'))return r.fulfill({status:404,body:'missing'});return r.continue()});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return {p,c,errors};
 }
-async function mount(p,origin,surface){
+async function mount(p,origin,surface,locale){
  await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+ const active=await p.locator('.app-language-switch [role="group"] button[aria-pressed="true"]').innerText();
+ assert.equal(active.trim(),locale==='en'?'EN':'TW','unexpected active UI language');
  const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
  const m=target.locator('[data-exercise-motion]');await m.scrollIntoViewIfNeeded();return {m,canvas:m.locator('canvas'),image:m.locator('picture img').first()};
 }
 async function live(b,engine,origin,width,locale,surface){
  const {p,c,errors}=await setup(b,origin,width,locale,'normal');try{
-  const {m,canvas}=await mount(p,origin,surface);
+  const {m,canvas}=await mount(p,origin,surface,locale);
   await p.waitForFunction(()=>window.__reachFrames.length>=121,{},{timeout:30000});
   const frames=await p.evaluate(()=>window.__reachFrames.slice(0,121));
   assert.equal(frames.length,121);
@@ -50,10 +52,27 @@ async function live(b,engine,origin,width,locale,surface){
   rows.push({engine,width,locale,surface,case:'3 exact cycles',draws:frames.length,unique:new Set(frames.slice(0,40).map(f=>f[0])).size,contacts:Object.keys(ROIS).length,view:[Math.round(box.width),Math.round(box.height)],contentWidth:Math.round(contentWidth),physicalReachChangeCssPx:Number((contentWidth*55/414).toFixed(2))});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
-async function fallback(b,engine,origin,mode){
- const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
-  const {m,canvas,image}=await mount(p,origin,mode==='offscreen'?'catalog':'detail');
-  if(mode==='offscreen'){
+async function toggleMotion(p){
+ const trigger=p.locator('button[data-motion-more-trigger]');
+ const control=p.locator('#mobile-more-nav button[data-motion-page-control]');
+ if(!(await control.isVisible()))await trigger.click();
+ await control.click();
+ if(await control.isVisible())await trigger.click();
+}
+async function fallback(b,engine,origin,mode,locale){
+ const {p,c,errors}=await setup(b,origin,375,locale,mode);try{
+  const {m,canvas,image}=await mount(p,origin,mode==='offscreen'?'catalog':'detail',locale);
+  if(mode==='controls'){
+   await p.waitForFunction(()=>window.__reachFrames.length>=5);
+   await toggleMotion(p);
+   await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
+   assert(!(await canvas.isVisible()));assert(await image.isVisible());
+   const n=await p.evaluate(()=>window.__reachFrames.length);
+   await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>window.__reachFrames.length),n);
+   await toggleMotion(p);await m.scrollIntoViewIfNeeded();
+   await p.waitForFunction(n=>window.__reachFrames.length>n,n,{timeout:16000});
+   assert.equal(await m.getAttribute('data-motion-state'),'playing');
+  }else if(mode==='offscreen'){
    await p.waitForFunction(()=>window.__reachFrames.length>=5);
    await p.evaluate(()=>window.scrollTo(0,0));
    await p.waitForFunction(({id,mode})=>{const m=[...document.querySelectorAll('article')].find(a=>a.querySelector('a[href^="/exercise/'+id+'"]'))?.querySelector('[data-exercise-motion]');return m?.getAttribute('data-motion-state')==='fallback'},{id,mode});
@@ -63,7 +82,7 @@ async function fallback(b,engine,origin,mode){
    await p.waitForFunction(mode=>{const w=document.querySelector('#overview [data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'))},mode,{timeout:12000});
    assert(!(await canvas.isVisible()));assert(await image.isVisible());const expected=mode==='source404'?png:asset;await p.waitForFunction(expected=>{const i=document.querySelector('#overview [data-exercise-motion] picture img');return i?.complete&&i.naturalWidth>0&&i.currentSrc&&new URL(i.currentSrc).pathname===expected},expected,{timeout:12000});const actual=await image.evaluate(i=>new URL(i.currentSrc).pathname);assert.equal(actual,expected);assert.equal(await p.evaluate(()=>window.__reachFrames.length),0);
   }
-  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:mode==='offscreen'?'catalog':'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:mode==='offscreen'?'catalog':'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
 async function geometry(b,engine,origin){
@@ -124,4 +143,4 @@ async function geometry(b,engine,origin){
  }finally{await c.close()}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);if(process.env.QA_GEOMETRY_ONLY!=='1'){for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,width,locale,surface);for(const mode of ['reduced','source404','renderer404','offscreen'])await fallback(b,name,origin,mode)}}finally{await b.close()}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY==='1'?2:34);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);if(process.env.QA_GEOMETRY_ONLY!=='1'){for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,width,locale,surface);for(const locale of ['zh-TW','en'])for(const mode of ['controls','reduced','source404','renderer404','offscreen'])await fallback(b,name,origin,mode,locale)}}finally{await b.close()}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY==='1'?2:46);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

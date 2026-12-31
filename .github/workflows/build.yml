@@ -42,6 +42,11 @@ jobs:
       - name: Workflow regression fixtures
         run: python3 scripts/workflow-regression.py
 
+      - name: Roadmap lease and watchdog regression fixtures
+        run: |
+          node scripts/roadmap-lease-regression.mjs
+          node scripts/roadmap-watchdog-regression.mjs
+
       - name: Build
         run: npm run build
 

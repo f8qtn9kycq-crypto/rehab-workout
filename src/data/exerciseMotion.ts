@@ -1,4 +1,7 @@
 import { chairThoracicExtensionMotion } from './chairThoracicExtensionMotion';
+import { machineLegExtensionMotion } from './machineLegExtensionMotion';
+import { gluteBridgeMotion } from './gluteBridgeMotion';
+import { standingHamstringCurlMotion } from './standingHamstringCurlMotion';
 import { standingArmSwingMotion } from './standingArmSwingMotion';
 import { neckRotationMotion } from './neckRotationMotion';
 import type { PreparedMotionRenderer } from '../utils/exerciseMotionRenderer';
@@ -57,6 +60,9 @@ const kneeCalf: CustomMotion = {
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
   return id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion
+    : id === 'catalog-leg-extension' ? machineLegExtensionMotion
+    : id === 'glute-bridge' ? gluteBridgeMotion
+    : id === 'knee-hamstring-curl' ? standingHamstringCurlMotion
     : id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
     : id === 'ankle-seated-soleus-raise' ? seatedSoleus
     : id === 'ankle-calf-raise' ? standingCalf

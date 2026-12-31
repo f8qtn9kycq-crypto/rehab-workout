@@ -195,18 +195,15 @@ auto_merge:
 
 control_plane:
   tier_3_ai_review_request:
-    automatic_events:
-      - pull_request_target.opened
-      - pull_request_target.edited
-      - pull_request_target.labeled
-      - pull_request_target.reopened
-      - pull_request_target.synchronize
-      - pull_request_target.ready_for_review
+    maintenance_event: workflow_dispatch.request-tier3
     requirements:
       - use_trusted_default_branch_workflow_only
       - never_checkout_or_execute_pull_request_code
       - require_risk_tier_3_label_or_checked_template_field
-      - request_Claude_and_ChatGPT_PM_for_exact_head
+      - require_open_non_draft_PR_and_pinned_current_head
+      - record_ChatGPT_PM_and_Claude_review_coordination_for_exact_head
+      - obtain_Claude_review_separately_using_a_verified_route
+      - never_count_coordination_as_Claude_launch
       - deduplicate_by_exact_head_sha
       - treat_request_as_pending_until_attributable_results_exist
   chatgpt_pm_synthesis:

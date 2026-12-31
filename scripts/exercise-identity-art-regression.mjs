@@ -36,7 +36,8 @@ try {
   assert.equal(createHash('sha256').update(readFileSync('public' + benchAlternateSrc)).digest('hex'), '58f6c03f03a6c98fff0d22ea8c2b8338d5da2447d82d39f94152859305307ba3', 'optional bench angle remains the pixel-equivalent reviewed source');
   assert.equal(createHash('sha256').update(readFileSync('public' + benchStyleSrc)).digest('hex'), '5cfda948cca3432e3ebc3e507a51a172abd55e6729ef20cafd127fc130561c3d', 'bench style v2');
   const seatedRowStyleSrc = '/exercise-visuals/detail/catalog-seated-row/breathing-style-v2.webp';
-  const approvedNeckArt = {"neck-heat-relax":"/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp","neck-wall-posture":"/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp"};
+  const approvedNeckArt = {"neck-isometric":"/exercise-visuals/detail/neck-isometric/breathing-style-v2.webp","neck-heat-relax":"/exercise-visuals/detail/neck-heat-relax/breathing-style-v2.webp","neck-wall-posture":"/exercise-visuals/detail/neck-wall-posture/breathing-style-v2.webp"};
+  assert.equal(createHash('sha256').update(readFileSync('public' + approvedNeckArt['neck-isometric'])).digest('hex'), '1abb4ce5e4a3e312b2a208c10bc4834fde4fe52dbd47027802376603e412ee6b');
   assert.equal(createHash('sha256').update(readFileSync('public' + approvedNeckArt['neck-heat-relax'])).digest('hex'), '50c0bb56027b0e8c3e873b884feaffb308240f1fd8d07f441094e170bf900220');
   assert.equal(createHash('sha256').update(readFileSync('public' + approvedNeckArt['neck-wall-posture'])).digest('hex'), '2fc3778ca7ee64e4737685f546ac7f7d8e4076961e62e436561f91a0e7fbe129');
   const reviewedPhaseSrc = '/exercise-visuals/detail/knee-wall-squat/breathing-style-v2.webp';

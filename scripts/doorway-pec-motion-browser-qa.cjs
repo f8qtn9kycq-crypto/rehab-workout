@@ -77,18 +77,20 @@ async function setup(b,origin,width,locale,mode){
  await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(mode==='source404'&&u.pathname===asset)return r.fulfill({status:404,body:'missing'});if(mode==='renderer404'&&u.pathname.includes('doorwayPecMotionRenderer')&&u.pathname.endsWith('.js'))return r.fulfill({status:404,body:'missing'});return r.continue();});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return {p,c,errors};
 }
-async function mount(p,origin,surface){
+async function mount(p,origin,surface,locale){
  await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+ const active=await p.locator('.app-language-switch [role="group"] button[aria-pressed="true"]').innerText();
+ assert.equal(active.trim(),locale==='en'?'EN':'TW','unexpected active UI language');
  const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
  const m=target.locator('[data-exercise-motion]');await m.scrollIntoViewIfNeeded();return {m,canvas:m.locator('canvas'),image:m.locator('picture img').first()};
 }
 async function live(b,engine,origin,width,locale,surface){
  const {p,c,errors}=await setup(b,origin,width,locale,'normal');try{
-  const {m,canvas}=await mount(p,origin,surface);
+  const {m,canvas}=await mount(p,origin,surface,locale);
   await p.waitForFunction(()=>window.__doorwayFrames.length>=12,{},{timeout:15000});
   if(dir&&(width===320||width===390)&&locale==='zh-TW')await m.screenshot({path:path.join(dir,engine+'-'+surface+'-'+width+'-mid.png')});
   await p.waitForFunction(()=>document.querySelector(location.pathname.startsWith('/exercise/')?'#overview [data-exercise-motion]':'article:has(a[href^="/exercise/pec-doorway-stretch"]) [data-exercise-motion]')?.getAttribute('data-motion-state')==='held',{},{timeout:15000});
-  const frames=await p.evaluate(()=>window.__doorwayFrames);assert.equal(frames.length,28);const expected=rows.find(r=>r.engine===engine&&r.case==='source geometry');assert.equal(frames[27][3],expected.frames[27].imageHash,'held terminal differs from exact direct renderer');
+  const frames=await p.evaluate(()=>window.__doorwayFrames);assert.equal(frames.length,28);const expected=rows.find(r=>r.engine===engine&&r.case==='source geometry');assert.deepEqual(frames.map(f=>f[3]),expected.frames.map(f=>f.imageHash),'entry frames differ from direct renderer order');assert.equal(frames[27][3],expected.frames[27].imageHash,'held terminal differs from exact direct renderer');
   const support=new Set(frames.map(f=>f[1])),shoes=new Set(frames.map(f=>f[2]));assert.equal(support.size,1);assert.equal(shoes.size,1);
   assert(new Set(frames.map(f=>f[0])).size>=24);
   await p.waitForTimeout(500);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),28,'held phase continued animating');
@@ -102,9 +104,9 @@ async function toggleMotion(p){
  const more=p.locator('button[data-motion-more-trigger]'),control=p.locator('#mobile-more-nav button[data-motion-page-control]');
  if(!(await control.isVisible()))await more.click();await control.click();if(await control.isVisible())await more.click();
 }
-async function fallback(b,engine,origin,mode){
- const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
-  const {m,canvas,image}=await mount(p,origin,'detail');
+async function fallback(b,engine,origin,mode,locale){
+ const {p,c,errors}=await setup(b,origin,375,locale,mode);try{
+  const {m,canvas,image}=await mount(p,origin,'detail',locale);
   if(mode==='normal'){
    await p.waitForFunction(()=>window.__doorwayFrames.length>=5);await toggleMotion(p);
    await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
@@ -116,12 +118,12 @@ async function fallback(b,engine,origin,mode){
    await p.waitForFunction(expected=>{const i=document.querySelector('#overview [data-exercise-motion] picture img');return i?.complete&&i.naturalWidth>0&&i.currentSrc&&new URL(i.currentSrc).pathname===expected;},expected,{timeout:12000});
    assert.equal(await image.evaluate(i=>new URL(i.currentSrc).pathname),expected);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),0);
   }
-  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
-async function offscreen(b,engine,origin){
- const {p,c,errors}=await setup(b,origin,390,'zh-TW','normal');try{
-  const {m,canvas,image}=await mount(p,origin,'catalog');await p.waitForFunction(()=>window.__doorwayFrames.length>=5);
+async function offscreen(b,engine,origin,locale){
+ const {p,c,errors}=await setup(b,origin,390,locale,'normal');try{
+  const {m,canvas,image}=await mount(p,origin,'catalog',locale);await p.waitForFunction(()=>window.__doorwayFrames.length>=5);
   await p.evaluate(()=>window.scrollTo(0,0));
   await p.waitForFunction(id=>{const target=[...document.querySelectorAll('article')].find(a=>a.querySelector('a[href^="/exercise/'+id+'"]'));const w=target?.querySelector('[data-exercise-motion]'),cv=w?.querySelector('canvas');const r=w?.getBoundingClientRect();return r&&(r.bottom<=0||r.top>=innerHeight)&&cv?.width===1&&!['playing','held'].includes(w.getAttribute('data-motion-state'));},id,{timeout:12000});
   assert(!(await canvas.isVisible()));assert(await image.isVisible());const n=await p.evaluate(()=>window.__doorwayFrames.length);await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),n);
@@ -130,16 +132,16 @@ async function offscreen(b,engine,origin){
   await m.scrollIntoViewIfNeeded();await p.waitForTimeout(600);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),n);assert(await image.isVisible());assert(!(await canvas.isVisible()));
   // A fresh view starts the finite entry again. Completed/held catalogue
   // cards also release their canvas when they leave the viewport.
-  const fresh=await mount(p,origin,'catalog');
+  const fresh=await mount(p,origin,'catalog',locale);
   await p.waitForFunction(()=>document.querySelector('article:has(a[href^="/exercise/pec-doorway-stretch"]) [data-exercise-motion]')?.getAttribute('data-motion-state')==='held',{},{timeout:12000});
   assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),28);
   await p.evaluate(()=>window.scrollTo(0,0));
   await p.waitForFunction(()=>{const w=document.querySelector('article:has(a[href^="/exercise/pec-doorway-stretch"]) [data-exercise-motion]');return w?.getAttribute('data-motion-state')==='fallback'&&w.querySelector('canvas')?.width===1;},{},{timeout:12000});
   await fresh.m.scrollIntoViewIfNeeded();await p.waitForTimeout(600);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),28);assert(await fresh.image.isVisible());
-  await mount(p,origin,'detail');await p.waitForFunction(()=>window.__doorwayFrames.length>=5,{},{timeout:12000});
-  assert.deepEqual(errors,[]);rows.push({engine,width:390,locale:'zh-TW',surface:'catalog',case:'finite interrupted/held offscreen release, original on re-entry, fresh view restarts'});console.log(JSON.stringify(rows.at(-1)));
+  await mount(p,origin,'detail',locale);await p.waitForFunction(()=>window.__doorwayFrames.length>=5,{},{timeout:12000});
+  assert.deepEqual(errors,[]);rows.push({engine,width:390,locale,surface:'catalog',case:'finite interrupted/held offscreen release, original on re-entry, fresh view restarts'});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{await geometry(b,name,origin);if(!process.env.QA_GEOMETRY_ONLY){for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode);await offscreen(b,name,origin);}}finally{await b.close();}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY?2:36);}finally{server.close();}if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length);
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{await geometry(b,name,origin);if(!process.env.QA_GEOMETRY_ONLY){for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const locale of ['zh-TW','en']){for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode,locale);await offscreen(b,name,origin,locale);}}}finally{await b.close();}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY?2:46);}finally{server.close();}if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length);
 })().catch(e=>{console.error(e);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));process.exitCode=1;});

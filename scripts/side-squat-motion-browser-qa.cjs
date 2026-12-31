@@ -28,6 +28,13 @@ async function geometry(b,engine,origin){
     const edge=[];for(let y=276;y<=366;y++){let x=30;while(x<200&&Math.min(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2])>=185)x++;edge.push(x);}
     let sum=0,max=0;for(let i=2;i<edge.length-2;i++){const v=Math.abs(edge[i-2]-2*edge[i]+edge[i+2]);sum+=v;max=Math.max(max,v);}return {sum,max};
    }
+   function rightShin(d){
+    const centers=[];for(let y=325;y<=373;y++){let l=180,r=390;const at=x=>Math.min(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2]);while(l<r&&at(l)>=185)l++;while(r>l&&at(r)>=185)r--;centers.push((l+r)/2);}
+    const chord=centers.map((v,i)=>Math.abs(v-(centers[0]+(centers.at(-1)-centers[0])*i/(centers.length-1))));return {max:Math.max(...chord),centers};
+   }
+   // Dark hem stroke must cross the entire calibrated ankle band, not
+   // simply preserve the upright geometry. The old F10 loses 7 columns.
+   function hemStrokeMissing(d){let missing=0;for(let x=282;x<=306;x++){let darkest=255;for(let y=366;y<387;y++){const i=(y*W+x)*4;darkest=Math.min(darkest,d[i],d[i+1],d[i+2]);}if(darkest>=100)missing++;}return missing;}
    function components(d){
     const bits=new Uint8Array(W*H),outside=new Uint8Array(W*H),queue=[];for(let i=0;i<bits.length;i++)bits[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<187);
     const neighbor=(i,dx,dy)=>{const x=i%W+dx,y=Math.floor(i/W)+dy;return x>=0&&x<W&&y>=0&&y<H?y*W+x:-1;};
@@ -39,15 +46,15 @@ async function geometry(b,engine,origin){
    for(let frame=0;frame<40;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
     const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();
-    let supportDiff=0,endpointUpperDiff=0,hemDiff=0;for(let y=370;y<387;y++)for(let x=207;x<414;x++)for(let k=0;k<4;k++){const i=(y*W+x)*4+k;if(d[i]!==upright[i])hemDiff++;}for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
+    let supportDiff=0,endpointUpperDiff=0;for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
     const crown=bbox(d,85,0,240,65)[1];const bounds={head:bbox(d,85,crown,240,crown+45),hip:bbox(d,50,220,330,262),bentKnee:bbox(d,35,300,190,326),extendedKnee:bbox(d,160,300,350,326)};
-    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,hemDiff,endpointUpperDiff,curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
+    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,hemStrokeMissing:hemStrokeMissing(d),endpointUpperDiff,rightShin:rightShin(d),curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
     const i=frame<=20?frame:-1;if(i>=0){sh.drawImage(canvas,i%7*W,Math.floor(i/7)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%7*W+8,Math.floor(i/7)*H+24);sm.drawImage(canvas,i%7*254,Math.floor(i/7)*292,254,292);sm.fillStyle='#333';sm.font='11px sans-serif';sm.fillText('Frame '+frame,i%7*254+5,Math.floor(i/7)*292+15);}
    }
    // Test-only negative control: a connected artificial knee-edge kink.
    const kink=upright.slice(),ky=325;let kx=30;while(kx<200&&Math.min(kink[(ky*W+kx)*4],kink[(ky*W+kx)*4+1],kink[(ky*W+kx)*4+2])>=185)kx++;
    for(let x=kx-6;x<kx;x++){const i=(ky*W+x)*4;kink[i]=30;kink[i+1]=40;kink[i+2]=40;}
-   return {negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
+   return {negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref),rightShin:rightShin(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
   },{module,asset});
   if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));fs.writeFileSync(path.join(dir,engine+'-small.png'),Buffer.from(result.small.split(',')[1],'base64'));}
   delete result.sheet;delete result.small;
@@ -55,7 +62,8 @@ async function geometry(b,engine,origin){
   rows.push({engine,case:'source geometry',...result});
   assert.equal(new Set(result.frames.map(f=>f.support)).size,1,'stationary support drift');
   assert(result.frames.every(f=>f.supportDiff===0),'fixed shoes differ from exact upright source');
-  assert(result.frames.every(f=>f.hemDiff===0),'stationary right trouser hem and sock must retain their complete approved linework');
+  assert(result.frames.every(f=>f.hemStrokeMissing===0),'right ankle hem stroke has missing columns');
+  assert(result.frames.every(f=>f.rightShin.max<=3),'extended right shin bends away from the approved straight contour');
   assert.equal(result.frames[20].endpointUpperDiff,0,'approved endpoint turn, shoulder and knee art must be exact above ankle registration');
   assert(result.frames.every(f=>f.curvature.max<=2),'connected bent-leg outline has a sharp kink');
   assert(result.negativeCurvature.max>2,'contour negative control failed');

@@ -48,48 +48,106 @@ const FIELDS:Anchor[]=ROWS.map(row=>({a:normalize(row[2]),b:normalize(row[3])}))
 export function sideSquatProgress(frame:number){
   if(!Number.isInteger(frame)||frame<0||frame>=FRAMES)throw Error('Invalid side-squat frame');
   // Demonstration speed only, never a cadence or rep/dose prescription.
-  return (1-Math.cos(2*Math.PI*frame/FRAMES))/2;
+  return (1-Math.cos(2*Math.PI*Math.min(frame,FRAMES-frame)/FRAMES))/2;
 }
 export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,image:HTMLImageElement,signal?:AbortSignal):Promise<PreparedMotionRenderer>{
   if(signal?.aborted||image.naturalWidth!==1655||image.naturalHeight!==950||canvas.width!==W||canvas.height!==H)throw Error('Unexpected side-squat source');
   const source=document.createElement('canvas');source.width=W;source.height=H;
   const s=source.getContext('2d',{willReadFrequently:true}),out=canvas.getContext('2d');if(!s||!out)throw Error('Canvas unavailable');
-  // Unchanged source raster, normalized using the source's actual half width.
   s.drawImage(image,0,0,827.5,950,0,0,W,H);
-  const sourceImage=s.getImageData(0,0,W,H),raw=sourceImage.data,composite=s.createImageData(W,H),dst=composite.data;
-  const limit=Math.ceil(420*H/516);
+  const sourceImage=s.getImageData(0,0,W,H),raw=sourceImage.data;
+  s.clearRect(0,0,W,H);s.drawImage(image,827.5,0,827.5,950,0,0,W,H);
+  const endImage=s.getImageData(0,0,W,H),end=endImage.data,composite=s.createImageData(W,H),dst=composite.data;
+  const limit=Math.ceil(420*H/516),scaleX=W/450,scaleY=H/516;
+  const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+  const smooth=(v:number)=>{const t=clamp(v,0,1);return t*t*(3-2*t);};
+  // Dense silhouette rails from both approved panels. A subpixel threshold
+  // intersection at the dark outline avoids quantizing the contour to the
+  // hand-measured calibration rows (especially the bent knee and shoulder).
+  function scan(data:Uint8ClampedArray,y:number){
+    const at=(x:number)=>Math.min(data[(y*W+x)*4],data[(y*W+x)*4+1],data[(y*W+x)*4+2]);
+    const threshold=208;let l=25,r=W-20;
+    while(l<r&&at(l)>=threshold)l++;while(r>l&&at(r)>=threshold)r--;
+    if(r-l<3)return null;
+    function crossing(a:number,b:number){const av=at(a),bv=at(b);return mix(a,b,clamp((threshold-av)/(bv-av||1),0,1));}
+    let gapL=0,gapR=0,largest=0;
+    if(y>230){let x=l+2;while(x<r-2){if(at(x)<threshold){x++;continue;}let a=x;while(x<r&&at(x)>=threshold)x++;if(x-a>largest&&a>l+3&&x<r-3){largest=x-a;gapL=a;gapR=x;}}}
+    return {l:crossing(l-1,l),r:crossing(r,r+1),gap:largest>=2?[crossing(gapL-1,gapL),crossing(gapR-1,gapR)]:null};
+  }
+  const aScan=Array.from({length:H},(_,y)=>scan(raw,y)),bScan=Array.from({length:H},(_,y)=>scan(end,y));
+  // Piecewise monotone vertical landmarks, with a smooth derivative so
+  // anatomical contours do not change slope at each measured row.
+  const ax=ROWS.map(r=>r[0]*scaleY),by=ROWS.map(r=>r[1]*scaleY);
+  ax[1]=aScan.findIndex(Boolean);by[1]=bScan.findIndex(Boolean);
+  // The approved forearm-to-waist transition is a real contour event.
+  // Align it explicitly instead of stretching the under-elbow gap.
+  ax[7]=180.5;by[7]=210.5;
+  const slopes=ax.slice(1).map((x,i)=>(by[i+1]-by[i])/(x-ax[i]));
+  const tangents=ax.map((_,i)=>i===0?slopes[0]:i===ax.length-1?slopes.at(-1)!:2*slopes[i-1]*slopes[i]/(slopes[i-1]+slopes[i]));
+  function targetY(y:number){let i=1;while(i<ax.length-1&&y>ax[i])i++;const h=ax[i]-ax[i-1],t=clamp((y-ax[i-1])/h,0,1),t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*by[i-1]+(t3-2*t2+t)*h*tangents[i-1]+(-2*t3+3*t2)*by[i]+(t3-t2)*h*tangents[i];}
+  function rails(y:number,side:'a'|'b'){
+    const yy=side==='a'?ax:by,scans=side==='a'?aScan:bScan;
+    let idx=1;while(idx<yy.length-1&&y>yy[idx])idx++;
+    const t=clamp((y-yy[idx-1])/(yy[idx]-yy[idx-1]),0,1);
+    const old=FIELDS[idx-1][side],next=FIELDS[idx][side],a=old.map((x,i)=>mix(x,next[i],t)*scaleX);
+    const n=clamp(Math.floor(y),0,H-1),m=Math.min(n+1,H-1),f=y-n;
+    const get=(i:number)=>scans[i];let q=get(n),r=get(m);
+    if(!q||!r)return a;
+    // Use dense outer rails and real leg opening, with source row's internal
+    // proportional landmarks retained for the shirt, hands and folds.
+    const l=mix(q.l,r.l,f),rr=mix(q.r,r.r,f),span=a[6]-a[1];
+    if(span<1||rr-l<2)return a;
+    for(let j=2;j<=5;j++)a[j]=mix(l,rr,clamp((a[j]-a[1])/span,0,1));
+    a[1]=l;a[6]=rr;
+    if(q.gap&&r.gap&&y>yy[12]-1){const gl=mix(q.gap[0],r.gap[0],f),gr=mix(q.gap[1],r.gap[1],f);a[2]=(l+gl)/2;a[3]=gl;a[4]=gr;a[5]=(gr+rr)/2;}
+    for(let j=1;j<a.length-1;j++)a[j]=clamp(a[j],a[j-1]+.04,W-(a.length-1-j)*.04);
+    return a;
+  }
+  // Register only the ankle displacement to the fixed upright support.
+  // Do not fade the entire calf back toward the neutral leg shape.
+  const supportA=rails(limit-1,'a'),supportB=rails(targetY(limit-1),'b');
+  const footDelta=supportA.map((x,i)=>x-supportB[i]);
+  const elbowA=rails(ax[7]-5,'a'),elbowB=rails(targetY(ax[7]-5),'b');
+  const elbowShift=elbowA.map((x,i)=>elbowB[i]-x);
+  function sample(data:Uint8ClampedArray,x:number,y:number,c:number){
+    x=clamp(x,0,W-1);y=clamp(y,0,H-1);const lx=Math.floor(x),ly=Math.floor(y),ux=Math.min(W-1,lx+1),uy=Math.min(H-1,ly+1),fx=x-lx,fy=y-ly;
+    return mix(mix(data[(ly*W+lx)*4+c],data[(ly*W+ux)*4+c],fx),mix(data[(uy*W+lx)*4+c],data[(uy*W+ux)*4+c],fx),fy);
+  }
   const valid=(frame:number)=>Number.isInteger(frame)&&frame>=0&&frame<FRAMES&&!signal?.aborted;
   function draw(frame:number){
-    if(!valid(frame))throw Error('Side-squat frame unavailable');
-    const p=sideSquatProgress(frame);
+    if(!valid(frame))throw Error('Side-squat frame unavailable');const p=sideSquatProgress(frame);
     if(frame===0){out!.putImageData(sourceImage,0,0);out!.resetTransform();return;}
-    // Continuous, one-raster inverse piecewise-linear deformation. No
-    // separate torso/limb cutouts, no doubled ghost outlines or joins.
     dst.set(raw);
-    let row=1;
+    // Inverse-register both panels to the same contour and blend aligned
+    // textures rather than stretching the front pose into a different head.
+    // The endpoint uses the exact end panel above the ankle transition.
     for(let y=0;y<limit;y++){
-      const dy=(y+.5)*516/H;
-      while(row<ROWS.length-1&&dy>mix(ROWS[row][0],ROWS[row][1],p))row++;
-      const previous=ROWS[row-1],current=ROWS[row],a=mix(previous[0],previous[1],p),b=mix(current[0],current[1],p),t=Math.max(0,Math.min(1,(dy-a)/(b-a)));
-      const sy=Math.min(H-1,Math.max(0,mix(previous[0],current[0],t)*H/516-.5)),ly=Math.floor(sy),uy=Math.min(H-1,ly+1),fy=sy-ly;
-      const u=t,old=FIELDS[row-1],next=FIELDS[row];
-      const src=old.a.map((x,i)=>mix(x,next.a[i],u)),target=old.b.map((x,i)=>mix(x,next.b[i],u));
-      const dest=src.map((x,i)=>mix(x,target[i],p));
-      let segment=1;
+      const settle=smooth((y-305)/(limit-1-305)),textureFade=1-smooth((y-(limit-8))/8);
+      if(p===1&&settle===0){const start=y*W*4;dst.set(end.subarray(start,start+W*4),start);continue;}
+      let low=0,high=H-1;
+      for(let k=0;k<15;k++){const mid=(low+high)/2,dy=mix(mid,targetY(mid),p);if(dy<y)low=mid;else high=mid;}
+      const sy=(low+high)/2,ty=targetY(sy),a=rails(sy,'a'),b=rails(ty,'b');
+      const pos=a.map((x,i)=>mix(x,b[i]+footDelta[i]*settle,p));
+      // Near the under-elbow silhouette event, transport one topology at
+      // a time, rather than stretching a one-row gap into the shirt.
+      const elbowBand=1-smooth((Math.abs(sy-ax[7])-3)/5),useEnd=p>=.5-1e-8;
+      for(let j=1;j<pos.length-1;j++){
+        const one=useEnd?b[j]-(1-p)*elbowShift[j]:a[j]+p*elbowShift[j];
+        pos[j]=clamp(mix(pos[j],one,elbowBand),pos[j-1]+.04,W-(pos.length-1-j)*.04);
+      }
+      let segment=1;const weight=mix(smooth(p)*textureFade,useEnd?1:0,elbowBand);
       for(let x=0;x<W;x++){
-        const dx=(x+.5)*450/W;
-        while(segment<dest.length-1&&dx>dest[segment])segment++;
-        const v=(dx-dest[segment-1])/(dest[segment]-dest[segment-1]);
-        const sx=Math.min(W-1,Math.max(0,mix(src[segment-1],src[segment],v)*W/450-.5));
-        const lx=Math.floor(sx),ux=Math.min(W-1,lx+1),fx=sx-lx;
-        const i=(y*W+x)*4,j=(ly*W+lx)*4,k=(ly*W+ux)*4,l=(uy*W+lx)*4,m=(uy*W+ux)*4;
-        for(let c=0;c<3;c++)dst[i+c]=mix(mix(raw[j+c],raw[k+c],fx),mix(raw[l+c],raw[m+c],fx),fy);
+        while(segment<pos.length-1&&x>pos[segment])segment++;
+        const t=clamp((x-pos[segment-1])/(pos[segment]-pos[segment-1]),0,1),sx=mix(a[segment-1],a[segment],t),tx=mix(b[segment-1],b[segment],t),i=(y*W+x)*4;
+        const ar=sample(raw,sx,sy,0),ag=sample(raw,sx,sy,1),ab=sample(raw,sx,sy,2),br=sample(end,tx,ty,0),bg=sample(end,tx,ty,1),bb=sample(end,tx,ty,2);
+        // Aligned flat color can interpolate, but retain a single stroke
+        // for differing internal line details (avoid double collar/ear).
+        const delta=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb)),w=delta>30?(weight<.5-1e-8?0:1):weight;
+        dst[i]=mix(ar,br,w);dst[i+1]=mix(ag,bg,w);dst[i+2]=mix(ab,bb,w);
       }
     }
     out!.putImageData(composite,0,0);out!.resetTransform();
   }
-  // The two source shoes and all paper rows below their upper edge are
-  // byte-identical at every frame, including return and offscreen resume.
   signal?.addEventListener('abort',()=>{source.width=source.height=1;},{once:true});
   return {has:valid,prepare:async frame=>{if(!valid(frame))throw Error('Side-squat frame unavailable');},draw};
 }

@@ -22,6 +22,12 @@ async function geometry(b,engine,origin){
    const started=performance.now(),r=await createSideSquatMotionRenderer(canvas,img),created=performance.now()-started;
    const hash=(d,x,y,w,h)=>{let n=2166136261;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)for(let k=0;k<4;k++)n=Math.imul(n^d[(yy*W+xx)*4+k],16777619);return n>>>0;};
    const bbox=(d,x0,y0,x1,y1)=>{let minX=x1,minY=y1,maxX=-1,maxY=-1;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const k=(y*W+x)*4;if(Math.min(d[k],d[k+1],d[k+2])<185){minX=Math.min(x,minX);minY=Math.min(y,minY);maxX=Math.max(x,maxX);maxY=Math.max(y,maxY);}}return [minX,minY,maxX,maxY];};
+   // Connected contours can still be badly warped. Measure outer bent-leg
+   // curvature at native resolution (four-row chord second differences).
+   function curvature(d){
+    const edge=[];for(let y=276;y<=366;y++){let x=30;while(x<200&&Math.min(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2])>=185)x++;edge.push(x);}
+    let sum=0,max=0;for(let i=2;i<edge.length-2;i++){const v=Math.abs(edge[i-2]-2*edge[i]+edge[i+2]);sum+=v;max=Math.max(max,v);}return {sum,max};
+   }
    function components(d){
     const bits=new Uint8Array(W*H),outside=new Uint8Array(W*H),queue=[];for(let i=0;i<bits.length;i++)bits[i]=Number(Math.min(d[i*4],d[i*4+1],d[i*4+2])<187);
     const neighbor=(i,dx,dy)=>{const x=i%W+dx,y=Math.floor(i/W)+dy;return x>=0&&x<W&&y>=0&&y<H?y*W+x:-1;};
@@ -29,23 +35,29 @@ async function geometry(b,engine,origin){
     for(let i=0;i<queue.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=neighbor(queue[i],dx,dy);if(j>=0&&!bits[j]&&!outside[j]){outside[j]=1;queue.push(j);}}
     const parts=[];for(let i=0;i<bits.length;i++)if(bits[i]){const q=[i];bits[i]=0;let exterior=false;for(let k=0;k<q.length;k++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=neighbor(q[k],dx,dy);if(j<0)continue;if(Math.abs(dx)+Math.abs(dy)===1&&outside[j])exterior=true;if(bits[j]){bits[j]=0;q.push(j);}}if(exterior)parts.push(q.length);}return parts.sort((a,b)=>b-a).slice(0,8);
    }
-   const sheet=make(W*3,H*2),sh=sheet.getContext('2d'),frames=[];let first;
+   const sheet=make(W*7,H*3),sh=sheet.getContext('2d'),small=make(254*7,292*3),sm=small.getContext('2d'),frames=[];let first;
    for(let frame=0;frame<40;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
     const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();
-    let supportDiff=0;for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;
+    let supportDiff=0,endpointUpperDiff=0;for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
     const crown=bbox(d,85,0,240,65)[1];const bounds={head:bbox(d,85,crown,240,crown+45),hip:bbox(d,50,220,330,262),bentKnee:bbox(d,35,300,190,326),extendedKnee:bbox(d,160,300,350,326)};
-    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
-    const i=[0,5,10,15,20,25].indexOf(frame);if(i>=0){sh.drawImage(canvas,i%3*W,Math.floor(i/3)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%3*W+8,Math.floor(i/3)*H+24);}
+    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,endpointUpperDiff,curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
+    const i=frame<=20?frame:-1;if(i>=0){sh.drawImage(canvas,i%7*W,Math.floor(i/7)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%7*W+8,Math.floor(i/7)*H+24);sm.drawImage(canvas,i%7*254,Math.floor(i/7)*292,254,292);sm.fillStyle='#333';sm.font='11px sans-serif';sm.fillText('Frame '+frame,i%7*254+5,Math.floor(i/7)*292+15);}
    }
-   return {created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref)},frames,sheet:sheet.toDataURL('image/png')};
+   // Test-only negative control: a connected artificial knee-edge kink.
+   const kink=upright.slice(),ky=325;let kx=30;while(kx<200&&Math.min(kink[(ky*W+kx)*4],kink[(ky*W+kx)*4+1],kink[(ky*W+kx)*4+2])>=185)kx++;
+   for(let x=kx-6;x<kx;x++){const i=(ky*W+x)*4;kink[i]=30;kink[i+1]=40;kink[i+2]=40;}
+   return {negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
   },{module,asset});
-  if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));}
-  delete result.sheet;
+  if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));fs.writeFileSync(path.join(dir,engine+'-small.png'),Buffer.from(result.small.split(',')[1],'base64'));}
+  delete result.sheet;delete result.small;
   console.log(JSON.stringify({engine,case:'source geometry',created:result.created,supportPixels:result.supportPixels,reference:result.reference,frame0:result.frames[0],frame10:result.frames[10],frame20:result.frames[20],maxSupportDiff:Math.max(...result.frames.map(f=>f.supportDiff)),maxDetached:Math.max(...result.frames.map(f=>f.parts[1]||0)),maxDraw:Math.max(...result.frames.map(f=>f.draw))}));
   rows.push({engine,case:'source geometry',...result});
   assert.equal(new Set(result.frames.map(f=>f.support)).size,1,'stationary support drift');
   assert(result.frames.every(f=>f.supportDiff===0),'fixed shoes differ from exact upright source');
+  assert.equal(result.frames[20].endpointUpperDiff,0,'approved endpoint turn, shoulder and knee art must be exact above ankle registration');
+  assert(result.frames.every(f=>f.curvature.max<=2),'connected bent-leg outline has a sharp kink');
+  assert(result.negativeCurvature.max>2,'contour negative control failed');
   const a=result.frames[0],z=result.frames[20],ref=result.reference;
   assert(a.head[0]-z.head[0]>=45&&z.head[1]-a.head[1]>=25,'head does not shift and lower visibly');
   assert(Math.abs(z.head[0]-ref.head[0])<=4&&Math.abs(z.head[1]-ref.head[1])<=4,'terminal head source mismatch');

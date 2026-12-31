@@ -126,7 +126,12 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const machineExtension='catalog-leg-extension', machine=app.getExerciseMotion(machineExtension);
   assert.equal(machine.playback,'cycle');assert.equal(machine.frameCount,40);assert.equal(machine.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+machine.source)).digest('hex'),machine.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, ...onceMotions.keys()]);
+  const thoracic='shoulder-neck-thoracic-extension-chair', thoracicMotion=app.getExerciseMotion(thoracic);
+  assert.equal(thoracicMotion.playback,'cycle');
+  assert.equal(thoracicMotion.frameCount,40);assert.equal(thoracicMotion.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+thoracicMotion.source)).digest('hex'),thoracicMotion.sourceSha256);
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/'+thoracic+'.png')).digest('hex'),'32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1');
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);

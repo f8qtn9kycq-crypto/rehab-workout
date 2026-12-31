@@ -38,12 +38,14 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
   if(mode==='transient'||mode==='normal'){
    await p.waitForFunction(()=>window.__motionFrames.length>=121,{},{timeout:30000});
    const frames=await p.evaluate(()=>window.__motionFrames);cycleDraws=frames.length;unique=new Set(frames.slice(0,40)).size;assert(unique>=20);for(let i=0;i<121;i++)assert.equal(frames[i],frames[i%40]);
-   await sample('three exact cycles');assert.equal(states.at(-1)[1],'playing');if(mode==='transient'){const events=await p.evaluate(()=>window.__motionStates);states.push(['events',events]);if(surface==='search'){
-    assert(events.slice(0,events.indexOf('fallback')).includes('loading'),'missing initial search preparation');
+   await sample('three exact cycles');assert.equal(states.at(-1)[1],'playing');if(mode==='transient'){const events=await p.evaluate(()=>window.__motionStates);states.push(['events',events]);
+    const transitions=events.filter((state,i)=>state!==events[i-1]);
+    const retries=transitions.filter(state=>state==='loading'||state==='fallback');
+    assert.deepEqual(retries,['loading','fallback','loading'],'expected exactly one timeout and retry');
     assert(requests>=1&&requests<=2,'unexpected source requests='+requests);
-   }assert(events.includes('fallback'),'missing timeout fallback');assert(events.slice(events.indexOf('fallback')+1).includes('loading'),'missing bounded retry');}
+   }
   }else if(mode==='persistent'){
-   await p.waitForTimeout(19500);await sample('after bounded retry');assert.equal(states.at(-1)[1],'failed');assert(requests<=2,'more than two source requests='+requests);const n=requests;
+   await p.waitForTimeout(19500);await sample('after bounded retry');assert.equal(states.at(-1)[1],'failed');assert(requests>=1&&requests<=2,'unexpected source requests='+requests);const n=requests;
    await p.waitForTimeout(3500);assert.equal(requests,n);assert.equal(await m.getAttribute('data-motion-state'),'failed');
   }else if(mode==='paused'){
    await p.waitForFunction(()=>window.__motionStates.some((state,i,events)=>state==='fallback'&&events.slice(0,i).includes('loading')),null,{timeout:15000,polling:20});
@@ -51,7 +53,10 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
    await p.locator('#mobile-more-nav button[data-motion-page-control]').click();
    await p.waitForTimeout(2500);await sample('paused after timeout');assert.equal(states.at(-1)[1],'paused');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);
   }else if(mode==='hidden'){
-   await p.waitForTimeout(8100);await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(2500);await sample('offscreen after timeout');assert.notEqual(states.at(-1)[1],'playing');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);await m.scrollIntoViewIfNeeded();await p.waitForFunction(()=>window.__motionFrames.length>=5,{},{timeout:15000});await sample('returned');assert.equal(states.at(-1)[1],'playing');
+   await p.waitForTimeout(8100);await p.evaluate(()=>window.scrollTo(0,0));
+   const outsideViewport=el=>{const rect=el.getBoundingClientRect();return rect.height>0&&(rect.bottom<=0||rect.top>=innerHeight);};
+   await p.waitForFunction(outsideViewport,await m.elementHandle(),{timeout:1500});
+   await p.waitForTimeout(2500);assert(await m.evaluate(outsideViewport),'target re-entered viewport');await sample('offscreen after timeout');assert.notEqual(states.at(-1)[1],'playing');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);await m.scrollIntoViewIfNeeded();await p.waitForFunction(()=>window.__motionFrames.length>=5,{},{timeout:15000});await sample('returned');assert.equal(states.at(-1)[1],'playing');
   }else if(mode==='reduced'||mode==='error'){
    await p.waitForTimeout(2300);await sample(mode);assert.equal(states.at(-1)[1],mode==='reduced'?'reduced':'failed');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);
   }

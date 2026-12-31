@@ -5,7 +5,7 @@ const SW=887,SH=887,W=444,H=443,SX=W/SW,SY=H/SH,N=40;
 // gripping fingers, D-handle and cable connector. Registration of the second
 // source uses its measured +3px correction to keep the machine/seat anchored.
 const A:Point[]=[[191,344],[229,347],[252,360],[286,378],[303,392],[319,398],[339,410],[378,425],[405,440],[430,452],[444,458],[460,447],[485,448],[507,458],[523,478],[523,495],[507,513],[490,522],[463,524],[447,509],[421,505],[394,500],[366,493],[338,484],[294,466],[258,454],[233,445],[208,427],[187,410],[164,400]];
-const BR:Point[]=[[191,344],[215,374],[220,402],[201,446],[194,454],[181,464],[176,467],[200,472],[224,476],[250,478],[276,478],[285,447],[313,448],[332,458],[351,479],[351,496],[332,517],[317,529],[288,530],[279,518],[237,517],[198,518],[156,517],[121,506],[118,477],[124,446],[132,421],[139,399],[146,379],[144,375]];
+const BR:Point[]=[[191,344],[215,374],[220,402],[201,446],[194,454],[181,461],[176,464],[200,465],[224,472],[250,475],[276,460],[285,447],[313,448],[332,458],[351,479],[351,496],[332,517],[317,529],[288,530],[279,518],[237,517],[198,518],[156,517],[121,506],[118,477],[124,446],[132,421],[139,399],[146,379],[144,375]];
 const B:Point[]=BR.map(([x,y])=>[x+3,y]);
 const n=A.length/2,triangles:number[][]=[];
 const mid=(a:Point,b:Point,t:number):Point=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -46,7 +46,14 @@ export async function createSeatedRowMotionRenderer(canvas:HTMLCanvasElement,ima
   const newArm=inside(outlineB,rx,ry)||distance(outlineB,rx,ry)<4;
   for(let k=0;k<4;k++){
    let v;
-   if(!newArm&&rx<306)v=sample(b,rx-3,ry,k);
+   if(rx>=245&&rx<=310&&ry>=395&&ry<=480){
+    // The registered pulled-panel shirt front is visible through y445.
+    // Carry that exact outlined profile down to the extended panel's
+    // visible lower torso, never sample the pulled grip over the shirt.
+    const t=Math.max(0,Math.min(1,(ry-445)/20));
+    v=ry<=465?sample(b,rx-3+6*t,Math.min(445,ry),k):sample(a,rx,Math.max(480,ry),k);
+   }
+   else if(!newArm&&rx<306)v=sample(b,rx-3,ry,k);
    else if(torso(rx,ry))v=sample(a,166,Math.min(528,Math.max(447,ry)),k);
    else v=sample(a,607,360,k);
    const seam=ry<370?Math.max(0,Math.min(1,(ry-345)/25)):1;
@@ -75,10 +82,15 @@ export async function createSeatedRowMotionRenderer(canvas:HTMLCanvasElement,ima
     const ax=l*A[i][0]+m*A[j][0]+n*A[k][0],ay=l*A[i][1]+m*A[j][1]+n*A[k][1];const bx=l*BR[i][0]+m*BR[j][0]+n*BR[k][0],by=l*BR[i][1]+m*BR[j][1]+n*BR[k][1];
     const at=(y*PW+x)*4,seam=ry<367?Math.max(0,Math.min(1,(ry-344)/23)):1;
     const qa=[0,1,2].map(c=>sample(a,ax,ay,c)),qb=[0,1,2].map(c=>sample(b,bx,by,c));
-    // Keep the single original cuff texture through most of its rotation;
-    // its endpoint correspondence fades only near the authored pulled pose.
-    const seg=Math.floor(ti/4),q=Math.max(0,Math.min(1,(p-.62)/.38)),blend=seg<5?q*q*(3-2*q):p;
-    for(let c=0;c<3;c++)dst[at+c]=lerp(original.data[at+c],lerp(qa[c],qb[c],blend),seam);dst[at+3]=255;
+    // Use one registered sleeve and grip texture at a time; blending those
+    // contours produces a second cuff. Only the far-arm upper strip is
+    // gradually occluded as it moves behind the near arm.
+    const seg=Math.floor(ti/4),q=Math.max(0,Math.min(1,(p-.28)/.48)),blend=(seg<5||seg>=10||ti%4>=2)?(key<12?0:1):q*q*(3-2*q);
+    const colour=qa.map((v,c)=>lerp(v,qb[c],blend));
+    // Background in an occluded source triangle is transparent, not a white
+    // cut-out over the registered shirt. Preserve its underlying exact stroke.
+    if(rx>=245&&rx<=289&&ry>=395&&ry<=480&&Math.min(...colour)>215&&Math.min(dst[at],dst[at+1],dst[at+2])<215)continue;
+    for(let c=0;c<3;c++)dst[at+c]=lerp(original.data[at+c],colour[c],seam);dst[at+3]=255;
    }
   }
   // Use the exact registered endpoint only when its pose is actually reached.

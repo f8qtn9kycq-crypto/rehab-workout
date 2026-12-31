@@ -131,30 +131,54 @@ async function geometry(b,engine,origin){
    const elbowProbe=authored.slice(),probeY=232,edge=firstInk(authored,probeY,215);
    for(let x=edge-5;x<edge;x++){const i=(probeY*w+x)*4;elbowProbe[i]=elbowProbe[i+1]=elbowProbe[i+2]=190;}
    const attachedGhostControl=elbowSpread(elbowProbe);
+   // Source-calibrated semantic colours: ink, shirt, skin, blank background.
+   // At the revealed front torso, the same row must retain its dark outer
+   // stroke; a connected white notch is not an exterior detached component.
+   const classify=(d,x,y)=>{const i=(y*w+x)*4,R=d[i],G=d[i+1],B=d[i+2],m=Math.min(R,G,B);return m<110?'I':G>R+5&&G>B+3&&R<198?'S':R>G+12&&G>B+10?'K':m>215?'W':'?'};
+   const torsoIntegrity=d=>{let missing=0,visible=0,coreWhite=0;
+    for(let y=222;y<239;y++){for(let x=134;x<140;x++)if(classify(d,x,y)==='W')coreWhite++;
+     if(classify(d,130,y)!=='S')continue;
+     for(let x=131;x<149;x++){const v=classify(d,x,y);if(v==='K')break;if(v==='W'){visible++;if(![1,2,3,4].some(dx=>classify(d,x-dx,y)==='I'))missing++;break;}}
+    }return {missing,visible,coreWhite};};
+   // Count distinct sleeve-hem ink runs before the first stable skin triplet.
+   // Two runs are authored (hem top + sleeve edge); four means a duplicated
+   // cuff. The probe is centered on the near sleeve, away from elbow crease.
+   const cuffIntegrity=d=>{let columns=0,maxRuns=0;
+    for(let x=88;x<98;x++){let s='';for(let y=195;y<236;y++)s+=classify(d,x,y);const end=s.indexOf('KKK');if(end<0||s[0]!=='S')continue;columns++;maxRuns=Math.max(maxRuns,(s.slice(0,end).match(/I+/g)||[]).length);}
+    return {columns,maxRuns};};
    const createStart=performance.now(),renderer=await createSeatedRowMotionRenderer(canvas,img),createMs=performance.now()-createStart;
    const sourceContacts=Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(neutral,...v)]));
-   const sourceMetrics=metrics(neutral,0),authoredMetrics=metrics(authored,20),frames=[];
+   const sourceMetrics=metrics(neutral,0),authoredMetrics=metrics(authored,20),frames=[];let torsoNegative,cuffNegative;
    for(let frame=0;frame<40;frame++){
     const ts=performance.now();await renderer.prepare(frame);renderer.draw(frame);const renderMs=performance.now()-ts;
     const d=g.getImageData(0,0,w,h).data;let changed=0,outsideDiff=0,nonOpaque=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const different=d[i]!==neutral[i]||d[i+1]!==neutral[i+1]||d[i+2]!==neutral[i+2]||d[i+3]!==neutral[i+3];if(d[i+3]!==255)nonOpaque++;if(different){changed++;if(!(x>=50&&x<328&&y>=171&&y<267)&&!(x>=346&&x<384&&y>=157&&y<251))outsideDiff++}}
     const contours=detached(d),darkContours=detached(d,170);
-    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),metrics:metrics(d,frame),elbowSpread:elbowSpread(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1),darkDetached:darkContours.slice(1)});
+    if(frame===14){const notch=d.slice(),cuff=d.slice();for(let y=223;y<230;y++)for(let x=135;x<146;x++){const i=(y*w+x)*4;notch[i]=notch[i+1]=notch[i+2]=245;}for(let x=88;x<98;x++){const i=(208*w+x)*4;cuff[i]=cuff[i+1]=cuff[i+2]=50;}
+     torsoNegative=torsoIntegrity(notch);cuffNegative=cuffIntegrity(cuff);}
+
+    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),metrics:metrics(d,frame),elbowSpread:elbowSpread(d),torsoIntegrity:torsoIntegrity(d),cuffIntegrity:cuffIntegrity(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1),darkDetached:darkContours.slice(1)});
    }
-   return {createMs,sourceContacts,sourceMetrics,authoredMetrics,sourceBackground,backgroundThreshold,enclosedControl,detachedControl,attachedGhostControl,frames};
+   return {createMs,sourceContacts,sourceMetrics,authoredMetrics,sourceBackground,backgroundThreshold,enclosedControl,detachedControl,attachedGhostControl,torsoNegative,cuffNegative,frames};
   },{module,asset,rois:ROIS});
   assert(evidence.sourceBackground.every(v=>v>evidence.backgroundThreshold+5),'foreground threshold must exclude the exact source background');
   assert.deepEqual(evidence.enclosedControl,[144]);assert.deepEqual(evidence.detachedControl,[144,2]);assert.notDeepEqual(evidence.enclosedControl,evidence.detachedControl);
   const frames=evidence.frames;assert.equal(frames.length,40);assert.equal(frames[0].changed,0,'neutral must be exact decoded source');
   for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.deepEqual(f.contacts,evidence.sourceContacts);assert(f.largest>3000);assert.deepEqual(f.detached,frames[0].detached,'no detached body/arm/handle/cable contour at frame '+f.frame);assert(f.metrics.longestGap===0,JSON.stringify({frame:f.frame,cable:f.metrics}));assert(f.metrics.gripSkin>300&&f.metrics.gripMetal>150,JSON.stringify({frame:f.frame,grip:f.metrics}));if(f.frame>20)assert.equal(f.full,frames[40-f.frame].full)}
   assert.equal(new Set(frames.map(f=>f.full)).size,21);
+  const maxTorsoMissing=Math.max(...frames.map(f=>f.torsoIntegrity.missing)),maxCoreWhite=Math.max(...frames.map(f=>f.torsoIntegrity.coreWhite)),maxCuffRuns=Math.max(...frames.map(f=>f.cuffIntegrity.maxRuns));
+  const phase14=frames[14];console.log(engine,'torso and cuff',JSON.stringify({maxTorsoMissing,maxCoreWhite,maxCuffRuns,phase14:{torso:phase14.torsoIntegrity,cuff:phase14.cuffIntegrity},torsoNegative:evidence.torsoNegative,cuffNegative:evidence.cuffNegative}));
+  assert(evidence.torsoNegative.missing>=5&&evidence.torsoNegative.coreWhite>=20,'white connected torso-notch negative control not detected');
+  assert(evidence.cuffNegative.maxRuns>=3,'duplicate cuff negative control not detected');
+  assert(maxTorsoMissing===0&&maxCoreWhite===0,'visible torso stroke or connected torso core lost');
+  assert(maxCuffRuns<=2,'duplicated sleeve hem');for(const f of frames.filter(f=>Math.min(f.frame,40-f.frame)>=13&&Math.min(f.frame,40-f.frame)<=18))assert(f.cuffIntegrity.columns>=8,'cuff sample coverage lost');
   const maxLateElbowSpread=Math.max(...frames.filter(f=>f.frame>=14&&f.frame<=26).map(f=>f.elbowSpread));
   console.log(engine,'attached elbow contour',JSON.stringify({maxLateElbowSpread,frame17:frames[17].elbowSpread,attachedGhostControl:evidence.attachedGhostControl}));
   assert(evidence.attachedGhostControl>=5,'attached pale outline negative control not detected');
   assert(maxLateElbowSpread<=2,'attached late-phase elbow ghost: '+maxLateElbowSpread+'px');
   const pull=frames[0].metrics.startX-frames[20].metrics.startX,lift=frames[0].metrics.top-frames[20].metrics.top,gap=frames[20].metrics.gap;
   assert(pull>=80&&pull<=87);assert(lift>=6&&lift<=8);assert(gap>=4&&gap<=8);for(let f=1;f<=20;f++){assert(frames[f].metrics.startX<=frames[f-1].metrics.startX);assert(frames[f].metrics.top<=frames[f-1].metrics.top);assert(frames[f].metrics.gap>=frames[f-1].metrics.gap);}
-  rows.push({engine,case:'40-frame source contacts and cable/stack mechanics',pull,lift,gap,source:evidence.sourceMetrics,authored:evidence.authoredMetrics,createMs:evidence.createMs,foregroundThreshold:evidence.backgroundThreshold,sourceBackground:evidence.sourceBackground,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl,attachedGhost:evidence.attachedGhostControl},maxLateElbowSpread,frames});
+  rows.push({engine,case:'40-frame source contacts and cable/stack mechanics',pull,lift,gap,source:evidence.sourceMetrics,authored:evidence.authoredMetrics,createMs:evidence.createMs,foregroundThreshold:evidence.backgroundThreshold,sourceBackground:evidence.sourceBackground,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl,attachedGhost:evidence.attachedGhostControl,torso:evidence.torsoNegative,cuff:evidence.cuffNegative},maxTorsoMissing,maxCoreWhite,maxCuffRuns,maxLateElbowSpread,frames});
   console.log(engine,'40-frame mechanical/contact PASS',JSON.stringify({pull,lift,gap,createMs:evidence.createMs,maxRenderMs:Math.max(...frames.map(f=>f.renderMs)),maxCableGap:Math.max(...frames.map(f=>f.metrics.longestGap)),detached:frames.map(f=>f.detached)}));
  }finally{await c.close()}
 }

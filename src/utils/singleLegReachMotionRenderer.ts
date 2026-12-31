@@ -5,8 +5,9 @@ const SW=827,SH=951,W=414,H=475,FRAMES=40,SX=W/SW,SY=H/SH;
 // Registered approved left/right panels: fixed hip seam, thigh, knee, shin,
 // sock cuff and corresponding shoe perimeter. Both original textures are used.
 // Boundary positions sit slightly outside the original stroke, not inside it.
+// Inner end-pose knee/shin vertices include the full stroke and antialias fringe.
 const A:Point[]=[[430,452],[491,452],[519,475],[550,503],[569,525],[574,548],[569,573],[560,610],[549,651],[541,683],[540,694],[550,703],[557,713],[568,723],[585,730],[599,740],[601,752],[597,764],[583,769],[566,769],[546,766],[526,758],[503,754],[485,750],[475,741],[477,725],[481,709],[490,698],[490,687],[490,660],[489,625],[490,603],[493,579],[497,568],[487,560],[464,549],[450,542],[446,527],[443,503]];
-const B:Point[]=[[430,452],[490,452],[501,480],[519,510],[536,540],[554,569],[572,602],[593,636],[616,669],[628,693],[634,694],[645,690],[660,692],[675,690],[689,682],[702,682],[714,689],[716,700],[710,714],[697,727],[683,740],[666,753],[647,765],[627,774],[610,774],[600,758],[595,744],[591,733],[590,721],[575,709],[554,690],[541,674],[522,655],[517,638],[500,620],[475,597],[449,570],[446,527],[443,503]];
+const B:Point[]=[[430,452],[490,452],[501,480],[519,510],[536,540],[554,569],[572,602],[593,636],[616,669],[628,693],[634,694],[645,690],[660,692],[675,690],[689,682],[702,682],[714,689],[716,700],[710,714],[697,727],[683,740],[666,753],[647,765],[627,774],[610,774],[600,758],[595,744],[591,733],[588,721],[571,709],[549,690],[535,674],[516,655],[509,638],[493,620],[470,597],[449,570],[446,527],[443,503]];
 const L=215,T=225,PW=145,PH=163;
 const centerA:Point=[514,714],centerB:Point=[625,730];
 const VA=[...A,centerA],VB=[...B,centerB];
@@ -42,13 +43,16 @@ export async function createSingleLegReachMotionRenderer(canvas:HTMLCanvasElemen
  if(!r||!g)throw Error('Motion source unavailable');
  r.drawImage(image,0,0,SW,SH,0,0,SW,SH);const a=r.getImageData(0,0,SW,SH).data;
  r.clearRect(0,0,SW,SH);r.drawImage(image,SW,0,SW,SH,0,0,SW,SH);const b=r.getImageData(0,0,SW,SH).data;raw.width=raw.height=1;
+ g.drawImage(image,SW,0,SW,SH,0,0,W,H);const authored=g.getImageData(L,T,PW,PH);g.clearRect(0,0,W,H);
  g.drawImage(image,0,0,SW,SH,0,0,W,H);const original=g.getImageData(L,T,PW,PH),clean=new ImageData(original.data.slice(),PW,PH);
  // Remove only the registered moving foreground. Where the authored end
  // panel reveals the original wall use its exact background/stance texture;
  // where both poses occlude it, sample adjacent source background in-row.
  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){
   const rx=(x+L+.5)/SX-.5,ry=(y+T+.5)/SY-.5,i=(y*PW+x)*4;
-  if(ry<461||rx<=stanceEdge(ry)||freeArm(rx,ry)||(!inside(A,rx,ry)&&distance(A,rx,ry)>7))continue;
+  // The moving outer hip contour begins at y452; keeping the old
+  // outline until y461 leaves an attached spur on forward reach.
+  if(ry<452||rx<=stanceEdge(ry)||freeArm(rx,ry)||(!inside(A,rx,ry)&&distance(A,rx,ry)>7))continue;
   const buried=inside(B,rx,ry)||distance(B,rx,ry)<5;
   for(let k=0;k<4;k++)clean.data[i+k]=sample(b,buried?735:rx,ry,k);
  }
@@ -75,8 +79,20 @@ export async function createSingleLegReachMotionRenderer(canvas:HTMLCanvasElemen
     // Both original textures are registered to one mesh; blend only after
     // that spatial correspondence so the stroke moves as a connected limb.
     const blend=p;
-    const seam=Math.max(0,Math.min(1,(ry-458)/12));for(let k=0;k<3;k++)dst[at+k]=lerp(original.data[at+k],lerp(qa[k],qb[k],blend),seam);dst[at+3]=255;
+    const seam=Math.max(0,Math.min(1,(ry-452)/6));for(let k=0;k<3;k++)dst[at+k]=lerp(original.data[at+k],lerp(qa[k],qb[k],blend),seam);dst[at+3]=255;
    }
+  }
+  // A one-pixel seam between stance and moving thigh may briefly expose
+  // background where BOTH original poses have garment pixels. Keep only
+  // this narrow registered join continuous, not any actual gap between legs.
+  const foreground=(d:Uint8ClampedArray,i:number)=>Math.min(d[i],d[i+1],d[i+2])<200;
+  for(let pass=0;pass<2;pass++)for(let y=265-T;y<=281-T;y++)for(let x=222-L;x<=229-L;x++){
+   const at=(y*PW+x)*4;
+   if(foreground(dst,at)||!foreground(original.data,at))continue;
+   if(![1,2].some(n=>foreground(dst,at-4*n))||![1,2].some(n=>foreground(dst,at+4*n)))continue;
+   if(!foreground(authored.data,at))continue;
+   for(let k=0;k<3;k++)dst[at+k]=lerp(original.data[at+k],authored.data[at+k],p);
+   if(!foreground(dst,at))for(let k=0;k<3;k++)dst[at+k]=original.data[at+k];
   }
   cache.set(key,frame);return Promise.resolve();
  }

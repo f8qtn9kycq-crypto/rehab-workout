@@ -117,6 +117,20 @@ async function geometry(b,engine,origin){
    const probe=new Uint8ClampedArray(w*h*4).fill(255),paint=(x,y)=>{const i=(y*w+x)*4;probe[i]=235;probe[i+1]=210;probe[i+2]=backgroundThreshold-10;probe[i+3]=255;};
    for(let y=237;y<257;y++)for(let x=182;x<202;x++)if(x<184||x>=200||y<239||y>=255)paint(x,y);
    paint(191,246);const enclosedControl=detached(probe);paint(212,267);paint(213,267);const detachedControl=detached(probe);
+   // Attached silhouette faults are invisible to a detached-component test.
+   // Hip: last consecutive foreground pixel before the background/free arm.
+   // Knee: first moving-leg foreground after the independent stance edge.
+   const isInk=(d,x,y)=>{const i=(y*w+x)*4;return Math.min(d[i],d[i+1],d[i+2])<200};
+   const hipEdge=d=>Array.from({length:15},(_,i)=>{const y=229+i;let x=215;while(x<270&&isInk(d,x,y))x++;return x-1});
+   const hipDrop=e=>Math.max(0,...e.slice(1).map((x,i)=>e[i]-x));
+   const innerKnee=d=>Array.from({length:42},(_,i)=>{const y=291+i;let x=228;while(x<310&&!isInk(d,x,y))x++;return x});
+   const sourceKnee=innerKnee(authored);
+   const authoredHip=hipEdge(authored),neutralHip=hipEdge(neutral);
+   const hipProbe=authored.slice();for(let x=authoredHip[1]+1;x<=authoredHip[1]+5;x++){const i=(230*w+x)*4;hipProbe[i]=hipProbe[i+1]=hipProbe[i+2]=40;}
+   const kneeProbe=authored.slice();for(let x=sourceKnee[27];x<sourceKnee[27]+4;x++){const i=(318*w+x)*4;kneeProbe[i]=kneeProbe[i+1]=kneeProbe[i+2]=250;}
+   const kneeError=d=>Math.max(...innerKnee(d).map((x,i)=>Math.abs(x-sourceKnee[i])));
+   const attachedControls={hip:hipDrop(hipEdge(hipProbe)),knee:kneeError(kneeProbe)};
+   const joinGap=d=>{let n=0;for(let y=265;y<=281;y++)for(let x=222;x<=229;x++)if(!isInk(d,x,y)&&isInk(neutral,x,y)&&isInk(authored,x,y)&&[1,2].some(k=>isInk(d,x-k,y))&&[1,2].some(k=>isInk(d,x+k,y)))n++;return n};
    const createStart=performance.now(),renderer=await createSingleLegReachMotionRenderer(canvas,img),createMs=performance.now()-createStart;
    const sourceContacts=Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(neutral,...v)]));
    const sourceEdges=edges(neutral),authoredEdges=edges(authored),frames=[];
@@ -125,20 +139,26 @@ async function geometry(b,engine,origin){
     const d=g.getImageData(0,0,w,h).data;let changed=0,outsideDiff=0,nonOpaque=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const different=d[i]!==neutral[i]||d[i+1]!==neutral[i+1]||d[i+2]!==neutral[i+2]||d[i+3]!==neutral[i+3];if(d[i+3]!==255)nonOpaque++;if(different){changed++;if(x<215||x>=360||y<225||y>=388)outsideDiff++}}
     const contours=detached(d),darkContours=detached(d,170);
-    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),edges:edges(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1),darkDetached:darkContours.slice(1)});
+    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),edges:edges(d),hipDrop:hipDrop(hipEdge(d)),hipEdge:hipEdge(d),innerKnee:innerKnee(d),kneeError:kneeError(d),joinGap:joinGap(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1),darkDetached:darkContours.slice(1)});
    }
-   return {createMs,sourceContacts,sourceEdges,authoredEdges,sourceBackground,backgroundThreshold,enclosedControl,detachedControl,frames};
+   return {createMs,sourceContacts,sourceEdges,authoredEdges,sourceBackground,backgroundThreshold,enclosedControl,detachedControl,attachedControls,neutralHip,authoredHip,sourceKnee,frames};
   },{module,asset,rois:ROIS});
   assert(evidence.sourceBackground.every(v=>v>evidence.backgroundThreshold+5),'foreground threshold must exclude the exact source background');
   assert.deepEqual(evidence.enclosedControl,[144]);assert.deepEqual(evidence.detachedControl,[144,2]);assert.notDeepEqual(evidence.enclosedControl,evidence.detachedControl);
   const frames=evidence.frames;assert.equal(frames.length,40);assert.equal(frames[0].changed,0,'neutral must be exact decoded source');
   for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.deepEqual(f.contacts,evidence.sourceContacts);assert(f.largest>5000);assert.deepEqual(f.detached,frames[0].detached,'no new detached contour at frame '+f.frame);assert.deepEqual(f.darkDetached,frames[0].darkDetached,'dark-only contour diagnostic changed');if(f.frame>20)assert.equal(f.full,frames[40-f.frame].full)}
   assert.equal(new Set(frames.map(f=>f.full)).size,21);
+  assert(evidence.attachedControls.hip>=4&&evidence.attachedControls.knee>=4,'attached spur/notch negative controls must be detected');
+  const maxHipDrop=Math.max(...frames.map(f=>f.hipDrop)),terminalKneeError=frames[20].kneeError,maxJoinGap=Math.max(...frames.map(f=>f.joinGap));
+  console.log(engine,'attached contour evidence',JSON.stringify({maxHipDrop,terminalKneeError,maxJoinGap,controls:evidence.attachedControls}));
+  assert(maxHipDrop<=1,'hip attached spur: downward edge reversal '+maxHipDrop);
+  assert(terminalKneeError<=1,'end-pose inner knee contour clipped by '+terminalKneeError+'px');
+  assert(maxJoinGap===0,'new aperture in registered garment join: '+maxJoinGap);
   const endpointError=Math.max(...frames[20].edges.map((v,i)=>Math.abs(v-evidence.authoredEdges[i])));
   const reachChange=frames[20].edges[1]-evidence.sourceEdges[1],sourceReachChange=evidence.authoredEdges[1]-evidence.sourceEdges[1];
   for(let f=1;f<=20;f++){const advance=frames[f].edges[1]-frames[f-1].edges[1];assert(advance>=0&&advance<=5,'forward shoe trajectory must not jump or reverse before terminal pose');assert(frames[f].edges[3]<390,'moving shoe must remain above planted sole and floor as authored');}
   assert(endpointError<=3);assert(reachChange>=50&&Math.abs(reachChange-sourceReachChange)<=2,'forward shoe extension must match authored source');
-  rows.push({engine,case:'40-frame source contact and reach contour',endpointError,reachChange,sourceReachChange,createMs:evidence.createMs,foregroundThreshold:evidence.backgroundThreshold,sourceBackground:evidence.sourceBackground,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl},frames});
+  rows.push({engine,case:'40-frame source contact and reach contour',endpointError,reachChange,sourceReachChange,createMs:evidence.createMs,foregroundThreshold:evidence.backgroundThreshold,sourceBackground:evidence.sourceBackground,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl,attached:evidence.attachedControls},maxHipDrop,terminalKneeError,maxJoinGap,frames});
   console.log(engine,'40-frame exact contact + exterior contour PASS',JSON.stringify({endpointError,reachChange,sourceReachChange,createMs:evidence.createMs,maxRenderMs:Math.max(...frames.map(f=>f.renderMs)),maxDetached:Math.max(...frames.map(f=>f.detached[0]||0))}));
  }finally{await c.close()}
 }

@@ -73,26 +73,21 @@ export async function createChairThoracicExtensionRenderer(canvas:HTMLCanvasElem
     for(let x=145;x<260;x++){const k=(y*W+x)*4,pr=original.data[k],pg=original.data[k+1],pb=original.data[k+2];if(pb>=pg&&pg>pr+4&&pr>130&&pb>180){a=Math.min(a,x);z=Math.max(z,x);}}
     if(z>=a)rails[y]=[a,z+1];
   }
+  // Right chair contour calibrated from the original exposed blue edge and
+  // the isolated outline in the upright source. The leaning panel's shirt
+  // joins that outline near rows 413–443; it must never enter the fixed layer.
+  // Exclusive right-edge coordinates include the chair's own dark stroke.
+  const edge=[[367,185],[368,186],[369,187],[370,189],[371,190],[372,191],
+    [373,192],[374,193],[375,194],[378,196],[384,199],[388,201],
+    [396,204],[404,207],[412,209],[420,211],[428,213],[436,215],
+    [444,217],[452,219],[460,221],[468,222],[476,224],[484,226],
+    [492,227],[500,229],[508,230],[516,231],[526,233]] as const;
+  function chairEdge(y:number){for(let i=1;i<edge.length;i++){
+    const [ay,ax]=edge[i-1],[by,bx]=edge[i];if(y<=by)return Math.round(lerp(ax,bx,(y-ay)/(by-ay)));
+  }return 233;}
   for(let y=367;y<=Y1+6;y++){
-    let [,z]=rails[y];
-    // The first eight rows are the curved chair crown before blue fill.
-    const crown=[186,186,187,189,190,191,192,193];
-    if(y<375)z=crown[y-367];
-    else if(z){
-      // Preserve the entire contiguous source region to the black edge;
-      // don't use per-pixel opacity thresholds that can break a dark line.
-      for(let n=0;n<12&&z<260;n++){
-        const k=(y*W+z)*4,pr=original.data[k],pg=original.data[k+1],pb=original.data[k+2];
-        const paper=pr>230&&pg>225&&pb>215;
-        const shirt=pg>pr+4&&pg>pb+3&&pr>100;
-        if(paper||shirt)break;z++;
-      }
-    }else{
-      // Rare antialias-only row: interpolate actual adjacent blue bounds.
-      let zz=0;for(let d=1;d<=5;d++){const before=rails[y-d]?.[1],after=rails[y+d]?.[1];if(before&&after){zz=Math.round((before+after)/2);break;}}
-      z=zz?zz+8:Math.round(193+(y-375)*.24);
-    }
-    for(let x=145;x<Math.min(260,z+1);x++){
+    const z=Math.max(chairEdge(y),rails[y][1]);
+    for(let x=145;x<z;x++){
       const k=(y*W+x)*4;chairPixels.data.set(original.data.slice(k,k+4),k);
     }
   }

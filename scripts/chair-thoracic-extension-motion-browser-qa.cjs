@@ -34,25 +34,39 @@ async function geometry(b,engine,origin){
     const parts=[];for(let i=0;i<bits.length;i++)if(bits[i]){const q=[i];bits[i]=0;let exterior=false;for(let k=0;k<q.length;k++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=neighbor(q[k],dx,dy);if(j<0)continue;if(Math.abs(dx)+Math.abs(dy)===1&&outside[j])exterior=true;if(bits[j]){bits[j]=0;q.push(j);}}if(exterior)parts.push(q.length);}return parts.sort((a,b)=>b-a).slice(0,8);
    }
    const chairIndices=[];for(let y=188;y<259;y++)for(let x=76;x<124;x++){const i=(y*W+x)*4;if(ref[i+2]>=ref[i+1]&&ref[i+1]>ref[i]+5&&ref[i]>135&&ref[i+2]>180)chairIndices.push(i);}
-   const sheet=make(W*3,H*2),sh=sheet.getContext('2d'),frames=[];let first;
+   const sheet=make(W*3,H*2),sh=sheet.getContext('2d'),edges=make(8*112,5*184),eg=edges.getContext('2d'),frames=[];let first,outlineIndices=[];
    for(let frame=0;frame<40;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
     const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();
     let lowerDiff=0,chairDiff=0,chairSourceDiff=0;for(let i=262*W*4;i<d.length;i++)if(d[i]!==ref[i])lowerDiff++;
     for(const i of chairIndices)for(let k=0;k<4;k++){if(d[i+k]!==first[i+k])chairDiff++;if(d[i+k]!==ref[i+k])chairSourceDiff++;}
-    frames.push({frame,draw,lower:hash(d,0,262,W,H-262),lowerDiff,chairDiff,chairSourceDiff,head:bbox(d,50,40,220,122),upper:bbox(d,60,123,245,180),arm:bbox(d,110,145,245,230),parts:components(d),imageHash:hash(d,0,0,W,H)});
+    // The chair-only outline must remain a narrow continuous stroke. The
+    // upright source leaves a visible gap to the body in this band; include
+    // the neighboring paper so a dark wedge or detached shirt tick fails.
+    let maxExposedDark=0,minExposedDark=Infinity,outlineDiff=0;
+    const isDark=(x,y)=>Math.max(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2])<145;
+    for(let y=206;y<=219;y++){
+      let dark=0;for(let x=100;x<110;x++)if(isDark(x,y)){dark++;if(frame===0&&x<108)outlineIndices.push((y*W+x)*4);}
+      maxExposedDark=Math.max(maxExposedDark,dark);minExposedDark=Math.min(minExposedDark,dark);
+    }
+    for(const i of outlineIndices)for(let k=0;k<4;k++)if(d[i+k]!==first[i+k])outlineDiff++;
+    eg.drawImage(canvas,75,180,56,78,frame%8*112,Math.floor(frame/8)*184,112,156);
+    eg.fillStyle='#333';eg.font='16px sans-serif';eg.fillText('Frame '+frame,frame%8*112+2,Math.floor(frame/8)*184+176);
+    frames.push({frame,draw,maxExposedDark,minExposedDark,outlineDiff,lower:hash(d,0,262,W,H-262),lowerDiff,chairDiff,chairSourceDiff,head:bbox(d,50,40,220,122),upper:bbox(d,60,123,245,180),arm:bbox(d,110,145,245,230),parts:components(d),imageHash:hash(d,0,0,W,H)});
     const i=[0,5,10,15,20,25].indexOf(frame);if(i>=0){sh.drawImage(canvas,i%3*W,Math.floor(i/3)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%3*W+8,Math.floor(i/3)*H+24);}
    }
-   return {created,chairPixelCount:chairIndices.length,reference:{head:bbox(ref,50,40,220,122),upper:bbox(ref,60,123,245,180),arm:bbox(ref,110,145,245,230),components:components(ref)},frames,sheet:sheet.toDataURL('image/png')};
+   return {created,chairPixelCount:chairIndices.length,reference:{head:bbox(ref,50,40,220,122),upper:bbox(ref,60,123,245,180),arm:bbox(ref,110,145,245,230),components:components(ref)},frames,sheet:sheet.toDataURL('image/png'),edgeSheet:edges.toDataURL('image/png')};
   },{module,asset});
-  if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));}
-  delete result.sheet;
+  if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));fs.writeFileSync(path.join(dir,engine+'-chair-outline.png'),Buffer.from(result.edgeSheet.split(',')[1],'base64'));}
+  delete result.sheet;delete result.edgeSheet;
   console.log(JSON.stringify({engine,case:'source geometry',created:result.created,chairPixels:result.chairPixelCount,reference:result.reference,frame0:result.frames[0],frame10:result.frames[10],frame20:result.frames[20],maxLowerDiff:Math.max(...result.frames.map(f=>f.lowerDiff)),maxChairDiff:Math.max(...result.frames.map(f=>f.chairDiff)),maxChairSourceDiff:Math.max(...result.frames.map(f=>f.chairSourceDiff)),maxDetached:Math.max(...result.frames.map(f=>f.parts[1]||0)),maxDraw:Math.max(...result.frames.map(f=>f.draw))}));
   rows.push({engine,case:'source geometry',...result});
   assert.equal(new Set(result.frames.map(f=>f.lower)).size,1,'fixed pelvis/chair/feet drift');
   assert(result.frames.every(f=>f.lowerDiff===0),'lower fixed region differs from original source');
   assert(result.frames.every(f=>f.chairDiff===0&&f.chairSourceDiff===0),'fixed chair blue region drift from original');
   assert(result.chairPixelCount>500);
+  assert(result.frames.filter(f=>f.frame<=5||f.frame>=35).every(f=>f.maxExposedDark<=3&&f.minExposedDark>=1),'exposed chair edge has extra or missing dark stroke pixels');
+  assert(result.frames.every(f=>f.outlineDiff===0),'chair dark outline drift');
   const a=result.frames[0],z=result.frames[20],ref=result.reference;
   assert(a.head[0]-z.head[0]>=18&&a.head[2]-z.head[2]>=18,'head does not move visibly backward');
   assert(Math.abs(z.head[0]-ref.head[0])<=4&&Math.abs(z.head[2]-ref.head[2])<=4,'terminal head horizontal outline source mismatch');

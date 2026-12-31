@@ -103,6 +103,8 @@ function ReadyManualWorkoutPage() {
   const [pendingRecovery, setPendingRecovery] = useState<PendingRecovery | null>(null);
   const [recoverySaving, setRecoverySaving] = useState(false);
   const recoverySavingRef = useRef(false);
+  const recoveryDeferredRef = useRef(false);
+  const [recoveryDeferred, setRecoveryDeferred] = useState(false);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
   const identity = useRef({ id: resumed?.id ?? manualWorkoutId(), createdAt: resumed?.createdAt ?? new Date().toISOString() });
   const [saveStatus, setSaveStatus] = useState(false);
@@ -163,7 +165,7 @@ function ReadyManualWorkoutPage() {
   }
 
   async function persist(nextExercises = exercises, cycleConfirmed = cyclingConfirmed, explicit = false): Promise<boolean> {
-    if (pendingRecoveryRef.current) return false;
+    if (pendingRecoveryRef.current || (!explicit && recoveryDeferredRef.current)) return false;
     setSaveStatus(false);
     if (readOnly) { setError('storage'); return false; }
     if (invalidLibrarySelection) { setError('input'); return false; }
@@ -188,7 +190,7 @@ function ReadyManualWorkoutPage() {
     const trigger = focused instanceof HTMLElement && focused !== document.body ? focused : saveButtonRef.current;
     let success = false;
     const task = saveQueue.current.then(async () => {
-      if (generation !== recoveryGeneration.current || pendingRecoveryRef.current) return;
+      if (generation !== recoveryGeneration.current || pendingRecoveryRef.current || (!explicit && recoveryDeferredRef.current)) return;
       if (!explicit && recoveryBaseline.current !== null && signature === recoveryBaseline.current) {
         success = true;
         return;
@@ -208,7 +210,11 @@ function ReadyManualWorkoutPage() {
       revision.current = draft.revision;
       if (mounted.current && window.location.pathname === '/logs/new' && draft.revision > 0 && params.get('draft') !== draft.id) navigate(`/logs/new?draft=${encodeURIComponent(draft.id)}`, { replace: true });
       success = result === 'ok';
-      if (success) recoveryBaseline.current = null;
+      if (success) {
+        recoveryBaseline.current = null;
+        recoveryDeferredRef.current = false;
+        if (mounted.current) setRecoveryDeferred(false);
+      }
       if (mounted.current && request === saveRequest.current) {
         setError(result === 'ok' ? null : result === 'conflict' ? 'conflict' : result === 'corrupt' ? 'storage' : result === 'write-failed' ? 'write' : 'input');
         setSaveStatus(success);
@@ -219,30 +225,44 @@ function ReadyManualWorkoutPage() {
     return success;
   }
   function dismissRecovery(pending: PendingRecovery) {
-    // The in-memory editor stays intact. Do not immediately reopen due to a
-    // queued timer or focus restoration; a new edit or explicit Save can retry.
+    // The in-memory editor stays intact. Invalidate pending timers and focus-
+    // restoration saves; explicit saves still request fresh atomic consent.
     recoveryBaseline.current = pending.signature;
     recoveryGeneration.current++;
     pendingRecoveryRef.current = null;
     setPendingRecovery(null);
+  }
+  function deferRecovery(pending: PendingRecovery) {
+    recoveryDeferredRef.current = true;
+    setRecoveryDeferred(true);
+    dismissRecovery(pending);
+  }
+  function cancelRecovery() {
+    // A native cancel event can arrive before React has painted disabled controls.
+    // Read the synchronous guard rather than trusting the last rendered state.
+    const pending = pendingRecoveryRef.current;
+    if (!pending || recoverySavingRef.current) return;
+    deferRecovery(pending);
   }
   async function confirmRecovery() {
     const pending = pendingRecoveryRef.current;
     if (!pending || recoverySavingRef.current) return;
     if (readOnly || latestSignature.current !== pending.signature) {
       setError(readOnly ? 'storage' : 'conflict');
-      dismissRecovery(pending);
+      deferRecovery(pending);
       return;
     }
     recoverySavingRef.current = true;
     setRecoverySaving(true);
     setSaveStatus(false);
+    let succeeded = false;
     const task = saveQueue.current.then(async () => {
       // Do not substitute the latest revision: approval applies to the frozen
       // draft and the exact prior history shown. The atomic writer rechecks both.
       const result = await persistManualDraft(pending.draft, epoch.current, pending.confirmation);
       if (!mounted.current) return;
       if (result === 'ok') {
+        succeeded = true;
         revision.current = pending.draft.revision;
         setError(null);
         setSaveStatus(true);
@@ -253,7 +273,11 @@ function ReadyManualWorkoutPage() {
     recoverySavingRef.current = false;
     if (mounted.current) {
       setRecoverySaving(false);
-      dismissRecovery(pending);
+      if (succeeded) {
+        recoveryDeferredRef.current = false;
+        setRecoveryDeferred(false);
+        dismissRecovery(pending);
+      } else deferRecovery(pending);
     }
   }
   useEffect(() => {
@@ -280,6 +304,7 @@ function ReadyManualWorkoutPage() {
     {!resumed && !source && draftState.drafts.filter(d => d.date === localDate()).map(d => <Link key={d.id} className="focus-ring block min-h-11 font-bold text-calm-800 underline" to={`/logs/new?draft=${encodeURIComponent(d.id)}`} reloadDocument>{t('manualWorkout.resume')}: {d.date} · {d.exercises.map(e => e.name).filter(Boolean).join('、')}</Link>)}
     {(draftState.error || missingResume) && <p role="alert">{t('manualWorkout.storageError')}</p>}
     <p role="status" className={saveStatus ? undefined : 'invisible'}>{t('manualWorkout.draftSaved')}</p>
+    {recoveryDeferred && !readOnly && <p role="status" className="rounded-md bg-calm-50 p-3">{t('manualPersistence.confirmDeferred')}</p>}
     {readOnly && <p role="alert">{t(runtime?.mode === 'authoritative' && runtime.lateLegacy ? 'manualPersistence.lateLegacy' : 'manualWorkout.storageError')}</p>}
     <form inert={readOnly} onBlur={() => persist()} onSubmit={save} className="space-y-5">
       <label className="block font-bold">{t('manualWorkout.date')}<input className={control} type="date" required max={localDate()} value={date} onChange={event => setDate(event.target.value)} /></label>
@@ -405,6 +430,6 @@ function ReadyManualWorkoutPage() {
       <button className="focus-ring min-h-12 w-full rounded-md bg-calm-700 px-4 font-bold text-white" type="submit" ref={saveButtonRef}>{t('manualWorkout.saveDraft')}</button>
     </form>
     {pendingRecovery && <RecoveryDraftConfirmation confirmation={pendingRecovery.confirmation} trigger={pendingRecovery.trigger}
-      saving={recoverySaving} onCancel={() => dismissRecovery(pendingRecovery)} onConfirm={confirmRecovery} />}
+      saving={recoverySaving} onCancel={cancelRecovery} onConfirm={confirmRecovery} />}
   </div>;
 }

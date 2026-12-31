@@ -4,7 +4,9 @@ export default {
       confirmReplaceTitle: 'Replace saved workout history?', confirmRemoveTitle: 'Remove saved workout history?',
       confirmDescription: 'This recovered draft differs from saved history. Saving will replace or remove the record shown below. Cancel keeps both stored sources and your unsaved edits.',
       confirmSaved: 'Currently saved', confirmProposed: 'After saving this draft', confirmNoHistory: 'No completed sets — this workout will no longer appear in history.',
-      confirmCancel: 'Cancel', confirmReplace: 'Replace saved record', confirmRemove: 'Remove saved record', confirmSaving: 'Saving…' },
+      confirmCancel: 'Cancel', confirmReplace: 'Replace saved record', confirmRemove: 'Remove saved record', confirmSaving: 'Saving…',
+      confirmDeferred: 'Edits are not saved. Continue editing, then select Save when ready.', confirmNonWarmup: 'Not a warm-up set', confirmWarmupUnspecified: 'Warm-up not specified',
+      confirmMetadataDifference: 'The saved creation time or exercise identity also differs; saving replaces the record, even if these values are not displayed.' },
     logs: {
       clearLocalDataTitle: 'Clear local app data',
       clearLocalDataBody: 'Use this only for troubleshooting or starting fresh on this device. This clears training, breathing and body-response records, function check-ins, assessment, onboarding, safety check state, and language preference from this browser.',
@@ -20,7 +22,9 @@ export default {
       confirmReplaceTitle: '取代已儲存的訓練紀錄？', confirmRemoveTitle: '移除已儲存的訓練紀錄？',
       confirmDescription: '這份復原草稿與已儲存紀錄不同。儲存將取代或移除下方紀錄。取消會保留兩份原始資料及尚未儲存的編輯內容。',
       confirmSaved: '目前已儲存', confirmProposed: '儲存此草稿後', confirmNoHistory: '沒有已完成的組數，此筆訓練將不再出現在紀錄中。',
-      confirmCancel: '取消', confirmReplace: '取代已儲存紀錄', confirmRemove: '移除已儲存紀錄', confirmSaving: '儲存中…' },
+      confirmCancel: '取消', confirmReplace: '取代已儲存紀錄', confirmRemove: '移除已儲存紀錄', confirmSaving: '儲存中…',
+      confirmDeferred: '編輯尚未儲存。請繼續編輯，完成後再選擇儲存。', confirmNonWarmup: '非暖身組', confirmWarmupUnspecified: '未標記暖身',
+      confirmMetadataDifference: '建立時間或動作識別資訊也有差異；即使畫面未列出這些資訊，儲存仍會取代整筆紀錄。' },
     logs: {
       clearLocalDataTitle: '清除本機資料',
       clearLocalDataBody: '僅在疑難排解或想重新開始時使用。這會清除這台瀏覽器中的訓練、呼吸、身體反應、功能確認、評估、首次導覽、安全確認狀態與語言偏好。',

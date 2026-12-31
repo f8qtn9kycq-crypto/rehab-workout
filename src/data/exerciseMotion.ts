@@ -22,6 +22,8 @@ type MotionSource = {
 // The standard local warp serves simple and masked illustrations. A separate
 // renderer can supply its own calibrated phase sequence/background repair.
 export type StandardMotion = MotionSource & {
+  // Opt-in measured worker speed: first phase can be displayed while later phases prepare.
+  progressiveFirstPhase?: true;
   scale: number;
   offset: readonly [number, number];
   affectedBounds: readonly [number, number, number, number];

@@ -131,7 +131,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(thoracicMotion.frameCount,40);assert.equal(thoracicMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+thoracicMotion.source)).digest('hex'),thoracicMotion.sourceSha256);
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/'+thoracic+'.png')).digest('hex'),'32bc9e88d56144554159f2c4c0ff377ea363540d38d6ef076e985bbb319bf9c1');
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, ...onceMotions.keys()]);
+  const serratus='shoulder-neck-serratus-wall-push', serratusMotion=app.getExerciseMotion(serratus);
+  assert.equal(serratusMotion.playback,'cycle');assert.equal(serratusMotion.frameCount,40);assert.equal(serratusMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+serratusMotion.source)).digest('hex'),serratusMotion.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);

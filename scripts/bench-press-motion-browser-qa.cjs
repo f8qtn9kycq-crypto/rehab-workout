@@ -27,14 +27,18 @@ async function setup(b,origin,width,locale,mode){
  await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(mode==='source404'&&u.pathname===asset)return r.fulfill({status:404,body:'missing'});if(mode==='renderer404'&&u.pathname.includes('benchPressMotionRenderer')&&u.pathname.endsWith('.js'))return r.fulfill({status:404,body:'missing'});return r.continue()});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return {p,c,errors};
 }
-async function mount(p,origin,surface){
- await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
- const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+async function mount(p,origin,surface,locale){
+ const query=locale==='en'?'Dumbbell bench press':'啞鈴胸推';
+ await p.goto(origin+(surface==='search'?'/exercises?view=search&mode=all&bodyArea=all&q='+encodeURIComponent(query):surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+ const active=await p.locator('.app-language-switch [role="group"] button[aria-pressed="true"]').innerText();
+ assert.equal(active.trim(),locale==='en'?'EN':'TW','unexpected active UI language');
+ if(surface==='search')assert.equal(await p.locator('input[type="search"]').inputValue(),query);
+ const target=surface!=='detail'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
  const m=target.locator('[data-exercise-motion]');await m.scrollIntoViewIfNeeded();return {m,canvas:m.locator('canvas'),image:m.locator('picture img').first()};
 }
 async function live(b,engine,origin,width,locale,surface){
  const {p,c,errors}=await setup(b,origin,width,locale,'normal');try{
-  const {m,canvas}=await mount(p,origin,surface);
+  const {m,canvas}=await mount(p,origin,surface,locale);
   await p.waitForFunction(()=>window.__benchFrames.length>=121,{},{timeout:30000});
   const frames=await p.evaluate(()=>window.__benchFrames.slice(0,121));
   assert.equal(frames.length,121);
@@ -50,10 +54,26 @@ async function live(b,engine,origin,width,locale,surface){
   rows.push({engine,width,locale,surface,case:'3 exact cycles',draws:frames.length,unique:new Set(frames.slice(0,40).map(f=>f[0])).size,contacts:Object.keys(ROIS).length,view:[Math.round(box.width),Math.round(box.height)],contentWidth:Math.round(contentWidth),minimumPressChangeCssPx:Number((contentWidth*75/414).toFixed(2))});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
-async function fallback(b,engine,origin,mode){
- const {p,c,errors}=await setup(b,origin,375,'zh-TW',mode);try{
-  const {m,canvas,image}=await mount(p,origin,mode==='offscreen'?'catalog':'detail');
-  if(mode==='offscreen'){
+async function toggleMotion(p){
+ const trigger=p.locator('button[data-motion-more-trigger]'),control=p.locator('#mobile-more-nav button[data-motion-page-control]');
+ if(!(await control.isVisible()))await trigger.click();
+ await control.click();
+ if(await control.isVisible())await trigger.click();
+}
+async function fallback(b,engine,origin,mode,locale){
+ const {p,c,errors}=await setup(b,origin,375,locale,mode);try{
+  const {m,canvas,image}=await mount(p,origin,mode==='offscreen'?'catalog':'detail',locale);
+  if(mode==='controls'){
+   await p.waitForFunction(()=>window.__benchFrames.length>=5);
+   await toggleMotion(p);
+   await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
+   assert(!(await canvas.isVisible()));assert(await image.isVisible());
+   const n=await p.evaluate(()=>window.__benchFrames.length);
+   await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>window.__benchFrames.length),n);
+   await toggleMotion(p);await m.scrollIntoViewIfNeeded();
+   await p.waitForFunction(n=>window.__benchFrames.length>n,n,{timeout:16000});
+   assert.equal(await m.getAttribute('data-motion-state'),'playing');
+  }else if(mode==='offscreen'){
    await p.waitForFunction(()=>window.__benchFrames.length>=5);
    await p.evaluate(()=>window.scrollTo(0,0));
    await p.waitForFunction(({id,mode})=>{const m=[...document.querySelectorAll('article')].find(a=>a.querySelector('a[href^="/exercise/'+id+'"]'))?.querySelector('[data-exercise-motion]');return m?.getAttribute('data-motion-state')==='fallback'},{id,mode});
@@ -63,17 +83,17 @@ async function fallback(b,engine,origin,mode){
    await p.waitForFunction(mode=>{const w=document.querySelector('#overview [data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'))},mode,{timeout:12000});
    assert(!(await canvas.isVisible()));assert(await image.isVisible());const expected=mode==='source404'?png:asset;await p.waitForFunction(expected=>{const i=document.querySelector('#overview [data-exercise-motion] picture img');return i?.complete&&i.naturalWidth>0&&i.currentSrc&&new URL(i.currentSrc).pathname===expected},expected,{timeout:12000});const actual=await image.evaluate(i=>new URL(i.currentSrc).pathname);assert.equal(actual,expected);assert.equal(await p.evaluate(()=>window.__benchFrames.length),0);
   }
-  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:mode==='offscreen'?'catalog':'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
+  assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:mode==='offscreen'?'catalog':'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
-async function alternate(b,engine,origin,fail){
- const {p,c,errors}=await setup(b,origin,375,'zh-TW','normal');const alternatePath='/exercise-visuals/detail/'+id+'/alternate-angle.webp';let requests=0;
+async function alternate(b,engine,origin,fail,locale){
+ const {p,c,errors}=await setup(b,origin,375,locale,'normal');const alternatePath='/exercise-visuals/detail/'+id+'/alternate-angle.webp';let requests=0;
  try{p.on('request',r=>{if(new URL(r.url()).pathname===alternatePath)requests++});if(fail)await c.route('**/alternate-angle.webp',r=>r.fulfill({status:404,body:'missing'}));
-  await mount(p,origin,'detail');await p.waitForFunction(()=>window.__benchFrames.length>=5);assert.equal(requests,0);assert.equal(await p.locator('[data-bench-alt-image]').count(),0);const figure=p.locator('[data-bench-angle]');assert.equal(await figure.getAttribute('data-bench-angle'),'default');
+  await mount(p,origin,'detail',locale);await p.waitForFunction(()=>window.__benchFrames.length>=5);assert.equal(requests,0);assert.equal(await p.locator('[data-bench-alt-image]').count(),0);const figure=p.locator('[data-bench-angle]');assert.equal(await figure.getAttribute('data-bench-angle'),'default');
   await figure.locator('button').click();
   if(fail){await p.waitForFunction(()=>{const f=document.querySelector('[data-bench-angle]');return f?.getAttribute('data-bench-angle')==='default'&&f.querySelector('p[role=status]')?.className.includes('text-sm')});assert.equal(await p.locator('[data-bench-alt-image]').count(),0);assert(await figure.locator('[data-exercise-motion]').count());}
   else{await p.waitForFunction(()=>document.querySelector('[data-bench-angle]')?.getAttribute('data-bench-angle')==='alternate');const alt=figure.locator('[data-bench-alt-image]');assert(await alt.isVisible());assert(await alt.evaluate(i=>i.complete&&i.naturalWidth===1654&&new URL(i.currentSrc).pathname.endsWith('/alternate-angle.webp')));assert.equal(await figure.locator('[data-exercise-motion]').count(),0,'no hidden motion on alternate');const n=await p.evaluate(()=>window.__benchFrames.length);await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>window.__benchFrames.length),n);await figure.locator('button').click();await p.waitForFunction(n=>window.__benchFrames.length>n,n,{timeout:16000});assert.equal(await figure.getAttribute('data-bench-angle'),'default');assert.equal(await figure.locator('[data-bench-alt-image]').count(),0);}
-  assert.equal(requests,1);assert.deepEqual(errors,[]);rows.push({engine,width:375,locale:'zh-TW',surface:'detail',case:fail?'alternate404':'alternate static and side resumes'});console.log(JSON.stringify(rows.at(-1)));
+  assert.equal(requests,1);assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:'detail',case:fail?'alternate404':'alternate static and side resumes'});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close()}
 }
 async function geometry(b,engine,origin){
@@ -132,4 +152,4 @@ async function geometry(b,engine,origin){
  }finally{await c.close()}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,width,locale,surface);for(const mode of ['reduced','source404','renderer404','offscreen'])await fallback(b,name,origin,mode);await alternate(b,name,origin,false);await alternate(b,name,origin,true)}finally{await b.close()}}));assert.equal(rows.length,38);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,engine])=>{const b=await engine.launch();try{await geometry(b,name,origin);for(const width of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','search','detail'])await live(b,name,origin,width,locale,surface);for(const locale of ['zh-TW','en']){for(const mode of ['controls','reduced','source404','renderer404','offscreen'])await fallback(b,name,origin,mode,locale);for(const fail of [false,true])await alternate(b,name,origin,fail,locale)}}finally{await b.close()}}));assert.equal(rows.length,66);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length)}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

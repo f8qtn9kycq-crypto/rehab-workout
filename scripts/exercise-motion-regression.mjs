@@ -123,7 +123,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const bridge=app.getExerciseMotion('glute-bridge');
   assert.equal(bridge.playback,'cycle');assert.equal(bridge.frameCount,40);assert.equal(bridge.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+bridge.source)).digest('hex'),bridge.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', ...onceMotions.keys()]);
+  const machineExtension='catalog-leg-extension', machine=app.getExerciseMotion(machineExtension);
+  assert.equal(machine.playback,'cycle');assert.equal(machine.frameCount,40);assert.equal(machine.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+machine.source)).digest('hex'),machine.sourceSha256);
+  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -214,7 +217,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
-        for(const anchor of ['steps','safety','start','record'])assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        for(const anchor of (id===machineExtension?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===machineExtension)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
       }
     }
   }

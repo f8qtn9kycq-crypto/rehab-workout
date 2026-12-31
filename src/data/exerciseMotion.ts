@@ -1,3 +1,4 @@
+import { machineLegExtensionMotion } from './machineLegExtensionMotion';
 import { gluteBridgeMotion } from './gluteBridgeMotion';
 import { standingHamstringCurlMotion } from './standingHamstringCurlMotion';
 import { standingArmSwingMotion } from './standingArmSwingMotion';
@@ -57,7 +58,8 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'glute-bridge' ? gluteBridgeMotion
+  return id === 'catalog-leg-extension' ? machineLegExtensionMotion
+    : id === 'glute-bridge' ? gluteBridgeMotion
     : id === 'knee-hamstring-curl' ? standingHamstringCurlMotion
     : id === 'shoulder-standing-arm-swings' ? standingArmSwingMotion
     : id === 'ankle-seated-soleus-raise' ? seatedSoleus

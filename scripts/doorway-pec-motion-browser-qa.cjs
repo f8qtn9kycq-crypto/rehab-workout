@@ -1,4 +1,4 @@
-// Exact native Chromium/WebKit source-art animation, catalogue/detail and lifecycle QA.
+// Exact native Chromium/WebKit source-art animation, catalogue/search/detail and lifecycle QA.
 // npm run build; node scripts/doorway-pec-motion-browser-qa.cjs
 const {chromium,webkit}=require(process.env.PW_PACKAGE||'playwright');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
@@ -78,10 +78,20 @@ async function setup(b,origin,width,locale,mode){
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));return {p,c,errors};
 }
 async function mount(p,origin,surface,locale){
- await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+ await p.goto(origin+(surface==='search'?'/exercises?view=search&mode=all&bodyArea=all&q=qaNoDoorwayMatch7265':surface==='catalog'?'/exercises?mode=all&bodyArea=all':'/exercise/'+id),{waitUntil:'domcontentloaded'});
  const active=await p.locator('.app-language-switch [role="group"] button[aria-pressed="true"]').innerText();
  assert.equal(active.trim(),locale==='en'?'EN':'TW','unexpected active UI language');
- const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+ const target=surface!=='detail'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+ if(surface==='search'){
+  const field=p.locator('input[type="search"]'),query=locale==='en'?'Doorway chest stretch':'胸大肌伸展';
+  assert.equal(await field.inputValue(),'qaNoDoorwayMatch7265');
+  assert.equal(await target.count(),0,'target present before search input');
+  await field.fill(query);
+  await target.waitFor({state:'visible'});
+  assert.equal(await field.inputValue(),query);
+  assert.equal(new URL(p.url()).searchParams.get('q'),query);
+  assert((await target.innerText()).includes(query),'matched card lacks localized exercise title');
+ }
  const m=target.locator('[data-exercise-motion]');await m.scrollIntoViewIfNeeded();return {m,canvas:m.locator('canvas'),image:m.locator('picture img').first()};
 }
 async function live(b,engine,origin,width,locale,surface){
@@ -143,5 +153,5 @@ async function offscreen(b,engine,origin,locale){
  }finally{await c.close();}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{await geometry(b,name,origin);if(!process.env.QA_GEOMETRY_ONLY){for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','detail'])await live(b,name,origin,w,locale,surface);for(const locale of ['zh-TW','en']){for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode,locale);await offscreen(b,name,origin,locale);}}}finally{await b.close();}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY?2:46);}finally{server.close();}if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length);
+ try{await Promise.all([['chromium',chromium],['webkit',webkit]].map(async([name,e])=>{const b=await e.launch();try{await geometry(b,name,origin);if(!process.env.QA_GEOMETRY_ONLY){for(const w of [320,375,390])for(const locale of ['zh-TW','en'])for(const surface of ['catalog','search','detail'])await live(b,name,origin,w,locale,surface);for(const locale of ['zh-TW','en']){for(const mode of ['normal','reduced','source404','renderer404'])await fallback(b,name,origin,mode,locale);await offscreen(b,name,origin,locale);}}}finally{await b.close();}}));assert.equal(rows.length,process.env.QA_GEOMETRY_ONLY?2:58);}finally{server.close();}if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));console.log('PASS',rows.length);
 })().catch(e=>{console.error(e);if(process.env.QA_RESULT)fs.writeFileSync(process.env.QA_RESULT,JSON.stringify(rows,null,2));process.exitCode=1;});

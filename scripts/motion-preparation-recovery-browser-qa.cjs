@@ -11,14 +11,26 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
  const errors=[],states=[];let requests=0,unique=0,cycleDraws=0;
  try{
   await c.addInitScript(({language,surface,id})=>{localStorage.setItem('rehab.language.v1',language);localStorage.setItem('rehab.onboardingSeen.v1','true');localStorage.setItem('rehab.trainingLogs.v2','[]');localStorage.setItem('rehab.manualWorkouts.v1','[]');window.__motionFrames=[];const prior=CanvasRenderingContext2D.prototype.resetTransform;CanvasRenderingContext2D.prototype.resetTransform=function(){const result=prior.call(this);if(this.canvas.width===394&&this.canvas.height===591&&this.canvas.closest('[data-exercise-motion]')&&(
-    surface==='catalog'
+    surface!=='detail'
      ? this.canvas.closest('article')?.querySelector('a[href^="/exercise/'+id+'"]')
      : this.canvas.closest('#overview')
    )){let v=2166136261;const d=this.getImageData(0,0,394,591).data;for(let i=0;i<d.length;i+=31)v=Math.imul(v^d[i],16777619);if(window.__motionFrames.length<160)window.__motionFrames.push(v>>>0);}return result;};},{language:locale,surface,id});
   await c.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();if(u.pathname===asset){requests++;if(mode==='error')return r.fulfill({status:404,body:'missing'});if(mode==='persistent'||(['transient','paused','hidden'].includes(mode)&&requests===1)){await new Promise(resolve=>setTimeout(resolve,mode==='persistent'?19000:9500));try{return await r.continue()}catch{return;}}}return r.continue()});
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
-  await p.goto(origin+(surface==='catalog'?'/exercises?mode=all&bodyArea=shoulder':'/exercise/'+id),{waitUntil:'domcontentloaded'});
-  const target=surface==='catalog'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+  await p.goto(origin+(surface==='search'?'/exercises?view=search&mode=all&bodyArea=all&q=qaNoSwingMatch7265':surface==='catalog'?'/exercises?mode=all&bodyArea=shoulder':'/exercise/'+id),{waitUntil:'domcontentloaded'});
+  const target=surface!=='detail'?p.locator('article').filter({has:p.locator('a[href^="/exercise/'+id+'"]')}).first():p.locator('#overview');
+  if(surface==='search'){
+   const field=p.locator('input[type="search"]:visible'),query=locale==='en'?'Standing arm swings':'站姿擺臂';
+   assert.equal(await field.inputValue(),'qaNoSwingMatch7265');
+   assert.equal(await target.count(),0,'target mounted before search');
+   assert.equal(requests,0,'target source preloaded before search');
+   assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);
+   await field.fill(query);
+   await target.waitFor({state:'visible'});
+   assert.equal(await field.inputValue(),query);
+   assert.equal(new URL(p.url()).searchParams.get('q'),query);
+   assert((await target.innerText()).includes(query),'missing localized search title');
+  }
   const m=target.locator('[data-exercise-motion]');await m.evaluate(el=>{window.__motionStates=[el.dataset.motionState];new MutationObserver(()=>window.__motionStates.push(el.dataset.motionState)).observe(el,{attributes:true,attributeFilter:['data-motion-state']});});await m.scrollIntoViewIfNeeded();
   const activeLanguage=await p.locator('.app-language-switch [role="group"] button[aria-pressed="true"]').innerText();
   assert.equal(activeLanguage.trim(),locale==='en'?'EN':'TW','unexpected active UI language');
@@ -26,7 +38,10 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
   if(mode==='transient'||mode==='normal'){
    await p.waitForFunction(()=>window.__motionFrames.length>=121,{},{timeout:30000});
    const frames=await p.evaluate(()=>window.__motionFrames);cycleDraws=frames.length;unique=new Set(frames.slice(0,40)).size;assert(unique>=20);for(let i=0;i<121;i++)assert.equal(frames[i],frames[i%40]);
-   await sample('three exact cycles');assert.equal(states.at(-1)[1],'playing');if(mode==='transient'){const events=await p.evaluate(()=>window.__motionStates);states.push(['events',events]);assert(events.includes('fallback'),'missing timeout fallback');assert(events.slice(events.indexOf('fallback')+1).includes('loading'),'missing bounded retry');}
+   await sample('three exact cycles');assert.equal(states.at(-1)[1],'playing');if(mode==='transient'){const events=await p.evaluate(()=>window.__motionStates);states.push(['events',events]);if(surface==='search'){
+    assert(events.slice(0,events.indexOf('fallback')).includes('loading'),'missing initial search preparation');
+    assert(requests>=1&&requests<=2,'unexpected source requests='+requests);
+   }assert(events.includes('fallback'),'missing timeout fallback');assert(events.slice(events.indexOf('fallback')+1).includes('loading'),'missing bounded retry');}
   }else if(mode==='persistent'){
    await p.waitForTimeout(19500);await sample('after bounded retry');assert.equal(states.at(-1)[1],'failed');assert(requests<=2,'more than two source requests='+requests);const n=requests;
    await p.waitForTimeout(3500);assert.equal(requests,n);assert.equal(await m.getAttribute('data-motion-state'),'failed');
@@ -46,7 +61,7 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;try{
  const engines=[['chromium',chromium],['webkit',webkit]], all=await Promise.allSettled(engines.map(async([name,type])=>{const b=await type.launch();try{if(process.env.RED_ONLY)await run(b,name,origin,'catalog','transient',390);else{for(const locale of ['zh-TW','en']){
-   for(const surface of ['catalog','detail'])for(const width of [320,375,390])await run(b,name,origin,surface,'transient',width,locale);
+   for(const surface of ['catalog','detail','search'])for(const width of [320,375,390])await run(b,name,origin,surface,'transient',width,locale);
    for(const mode of ['normal','persistent','paused','hidden','reduced','error'])await run(b,name,origin,'catalog',mode,390,locale);
   }}}finally{await b.close()}}));for(const v of all)if(v.status==='rejected'){console.error(v.reason);process.exitCode=1;}
 }finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

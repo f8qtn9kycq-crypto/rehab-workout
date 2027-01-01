@@ -327,3 +327,6 @@ button:disabled,
   .app-language-switch ~ main [data-exercise-library-title] { padding-right: 104px; }
   .app-language-switch ~ main [data-exercise-detail-back] { max-width: calc(100% - 104px); }
 }
+
+/* Chin-tuck retains the original arrow cue over the contained square canvas. */
+.chin-catalog-motion > [data-motion-state="playing"] + .chin-catalog-motion-cue { display: block; }

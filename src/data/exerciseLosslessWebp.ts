@@ -2,7 +2,6 @@
 // and detail surfaces; the shared movement-art registry keeps the original PNGs.
 const exerciseLosslessWebp: Readonly<Partial<Record<string, string>>> = {
   'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/legacy.webp',
-  'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/legacy.webp',
   'hip-abduction': '/exercise-visuals/detail/hip-abduction/legacy.webp',
   'shoulder-external-rotation-band': '/exercise-visuals/detail/shoulder-external-rotation-band/legacy.webp',
   'shoulder-internal-rotation-band': '/exercise-visuals/detail/shoulder-internal-rotation-band/legacy.webp',

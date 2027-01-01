@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { safetyStorageKey } from '../data/safety';
 import { useI18n } from '../services/i18n';
 import { createTrainingLog, saveLog } from '../services/logService';
 import { getOutcomeEntries } from '../services/outcomeStorage';
@@ -9,6 +10,7 @@ import { hasRecentOutcome } from '../utils/homeNextAction';
 import { hasPainValue, shouldStopForPain, shouldUseRecoveryMode, shouldWarnForPainIncrease } from '../utils/painRules';
 import { normalizeStopReasonForSave, USER_EXIT_REASON_CODE } from '../utils/trainingLogStopReasons';
 import { persistSessionLogOnce } from '../utils/sessionSave';
+import { canEnterSession, getSafetyStatus, type SafetyStatus } from '../utils/safety';
 import PainScale from './PainScale';
 import ActiveSessionPanel from './ActiveSessionPanel';
 import TrainingSetEditor from './TrainingSetEditor';
@@ -25,10 +27,24 @@ type SessionPhase = 'before' | 'active' | 'finish' | 'saved';
 
 const DIFFICULTY_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
+// Read-only preflight floor: the existing v1 confirmation must still be the
+// one this screen observed. This deliberately does not write or repair safety
+// storage; pending-warning persistence needs a separate compatibility contract.
+function isSameCurrentSafety(initial: SafetyStatus, current: SafetyStatus): boolean {
+  return canEnterSession(initial) && canEnterSession(current)
+    && initial.redFlags.length === 0 && current.redFlags.length === 0
+    && initial.safetyDate === current.safetyDate
+    && initial.completedAt === current.completedAt;
+}
+
 export default function SessionTracker({ exercise, onNavigateBack }: SessionTrackerProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { language, t } = useI18n();
   const [phase, setPhase] = useState<SessionPhase>('before');
+  const [initialSafety] = useState(getSafetyStatus);
+  const [safetyInvalidated, setSafetyInvalidated] = useState(() => !isSameCurrentSafety(initialSafety, getSafetyStatus()));
+  const safetyInvalidatedRef = useRef(safetyInvalidated);
   const [painBefore, setPainBefore] = useState<number | null>(null);
   const [painAfter, setPainAfter] = useState<number | null>(null);
   const [useRecoveryMode, setUseRecoveryMode] = useState(false);
@@ -56,13 +72,50 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
   const painBlocksStart = shouldStopForPain(painBefore);
   const recoveryModeSuggested = shouldUseRecoveryMode(painBefore);
   const painAfterWarning = shouldWarnForPainIncrease(painBefore, painAfter);
-  const canStart = hasPainValue(painBefore) && !painBlocksStart;
+  const canStart = !safetyInvalidated && hasPainValue(painBefore) && !painBlocksStart;
   const canSaveLog = hasPainValue(painBefore) && hasPainValue(painAfter);
   const hasStartedExercise = phase === 'active' || phase === 'finish';
   const canSaveExitLog = hasStartedExercise && hasPainValue(painBefore) && hasPainValue(painAfter);
   const isStaticHeat = exercise.id === 'neck-heat-relax';
   const recoverySuggestion = isStaticHeat && language === 'en' ? undefined : exercise.regressions?.[0];
   const supportsSetDetails = exercise.type === 'strength' && exercise.equipment.some(item => item === 'dumbbell' || item === 'kettlebell');
+
+  useEffect(() => {
+    if (phase !== 'before') return;
+    const invalidate = () => {
+      safetyInvalidatedRef.current = true;
+      setSafetyInvalidated(true);
+    };
+    const recheck = () => {
+      if (!isSameCurrentSafety(initialSafety, getSafetyStatus())) invalidate();
+    };
+    const onStorage = (event: StorageEvent) => {
+      // A later affirmative cannot silently clear a warning already observed
+      // in this mounted preflight. Require an explicit new safety check.
+      if (event.key === safetyStorageKey || event.key === null) invalidate();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', recheck);
+    window.addEventListener('pageshow', recheck);
+    document.addEventListener('visibilitychange', recheck);
+    recheck();
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', recheck);
+      window.removeEventListener('pageshow', recheck);
+      document.removeEventListener('visibilitychange', recheck);
+    };
+  }, [phase, initialSafety]);
+
+  function startSession(): void {
+    // Check again at the click boundary, even if a storage event is queued.
+    if (safetyInvalidatedRef.current || !isSameCurrentSafety(initialSafety, getSafetyStatus())) {
+      safetyInvalidatedRef.current = true;
+      setSafetyInvalidated(true);
+      return;
+    }
+    if (canStart) setPhase('active');
+  }
 
   useEffect(() => {
     const dialog = exitDialogRef.current;
@@ -338,10 +391,19 @@ export default function SessionTracker({ exercise, onNavigateBack }: SessionTrac
               {t('session.painBlockCopy')}
             </div>
           ) : null}
+          {safetyInvalidated ? (
+            <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+              <p id="preflight-safety-required" role="alert">{t('session.safetyRequiredBody')}</p>
+              <Link to="/safety" state={{ from: `${location.pathname}${location.search}` }} className="focus-ring inline-flex min-h-11 items-center font-bold underline">
+                {t('session.redoSafety')}
+              </Link>
+            </div>
+          ) : null}
           <button
             disabled={!canStart}
             type="button"
-            onClick={() => setPhase('active')}
+            aria-describedby={safetyInvalidated ? 'preflight-safety-required' : undefined}
+            onClick={startSession}
             className="focus-ring min-h-11 w-full rounded-md bg-calm-700 px-4 py-3 font-bold text-white disabled:bg-slate-300"
           >
             {t('session.start')}

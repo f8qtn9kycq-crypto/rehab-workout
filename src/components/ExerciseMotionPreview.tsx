@@ -133,6 +133,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let observer: IntersectionObserver | undefined;
     let warmObserver: IntersectionObserver | undefined;
     let warmStarted = false;
+    let warmImagePending: HTMLImageElement | undefined;
+    let warmedImage: HTMLImageElement | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
     const canAnimate = () => !pageFrozen && !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
 
@@ -345,11 +347,36 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     // draw or playback timer is allocated until normal visible eligibility.
     const warmRenderer = looping && 'preloadRenderer' in motion ? motion.preloadRenderer : undefined;
     function warmNear() {
-      if (!warmRenderer || warmStarted || disposed || finished || document.hidden || pageFrozen || preference.matches) return;
-      warmStarted = true;
-      void warmRenderer().catch(() => { /* visible renderer owns normal error/fallback */ });
+      const nearViewport = () => {
+        const rect = figure!.getBoundingClientRect();
+        return valid() && !started && !document.hidden && !pageFrozen && !preference.matches
+          && rect.width > 0 && rect.height > 0 && rect.bottom > -600 && rect.top < window.innerHeight + 600
+          && rect.right > 0 && rect.left < window.innerWidth;
+      };
+      if (!warmRenderer || !nearViewport()) return;
+      if (!warmStarted) {
+        warmStarted = true;
+        void warmRenderer().catch(() => { /* visible renderer owns normal error/fallback */ });
+      }
       const original = originalRef.current?.querySelector<HTMLImageElement>('picture img');
-      if (original?.currentSrc === new URL(motion.source, document.baseURI).href) void original.decode().catch(() => {});
+      if (!original || original === warmedImage || original === warmImagePending) return;
+      function decodeReady() {
+        if (warmImagePending === original) warmImagePending = undefined;
+        if (original === warmedImage || !nearViewport() || !original?.isConnected || !original.complete
+          || originalRef.current?.querySelector('picture img') !== original
+          || original.currentSrc !== new URL(motion.source, document.baseURI).href
+          || original.naturalWidth !== motion.sourceSize[0] || original.naturalHeight !== motion.sourceSize[1]) return;
+        warmedImage = original;
+        void original.decode().catch(() => { /* visible renderer retries its own decode */ });
+      }
+      // A native lazy picture may still be loading when the near observer
+      // fires. Wait for this same DOM image only, abort on effect cleanup and
+      // recheck the source and near-band before any optional decode.
+      if (original.complete && original.naturalWidth > 0) decodeReady();
+      else {
+        warmImagePending = original;
+        original.addEventListener('load', decodeReady, { once: true, signal: controller.signal });
+      }
     }
 
     function startWork() {
@@ -413,8 +440,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function onVisibility() {
       if (document.hidden) stopIfHidden();
       else if (finished) restartIfVisible();
-      else if (!observer) onGeometry();
-      else startIfVisible();
+      else {
+        if (warmRenderer) warmNear();
+        if (!observer) onGeometry();
+        else startIfVisible();
+      }
     }
     function onPageHide(event: PageTransitionEvent) {
       // Release all live work while away. Only a previously eligible cyclic

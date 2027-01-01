@@ -152,7 +152,11 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const row='catalog-seated-row', rowMotion=app.getExerciseMotion(row);
   assert.equal(rowMotion.playback,'cycle');assert.equal(rowMotion.frameCount,40);assert.equal(rowMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+rowMotion.source)).digest('hex'),rowMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, chin, sideSquat, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, bench, ...onceMotions.keys()]);
+  const straightRaise=app.getExerciseMotion('knee-straight-leg-raise');
+  assert.equal(straightRaise.source,'/exercise-visuals/detail/knee-straight-leg-raise/breathing-style-v2.webp');
+  assert.equal(straightRaise.playback,'cycle');assert.equal(straightRaise.frameCount,40);assert.equal(straightRaise.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+straightRaise.source)).digest('hex'),straightRaise.sourceSha256);
+  const targets = new Set(['knee-straight-leg-raise',target, standing, knee, chin, sideSquat, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, bench, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);

@@ -55,60 +55,52 @@ export async function createDoorwayPecMotionRenderer(canvas:HTMLCanvasElement,im
  if(signal?.aborted||image.naturalWidth!==1774||image.naturalHeight!==887||canvas.width!==W||canvas.height!==H)throw Error('Unexpected doorway stretch source');
  const c=document.createElement('canvas');c.width=W;c.height=H;const s=c.getContext('2d',{willReadFrequently:true}),out=canvas.getContext('2d');if(!s||!out)throw Error('Canvas unavailable');
  s.drawImage(image,0,0,887,887,0,0,W,H);
- const upright=s.getImageData(0,0,W,H),raw=upright.data,base=raw.slice(),frame=s.createImageData(W,H),dst=frame.data;
- const active=new Uint8Array(W*H),outside=new Uint8Array(W*H),foreground=new Uint8Array(W*H);
- // Interior only. Both door edges, forearms/hands at the jambs, and both
- // planted feet/ankle cuffs are excluded from the deformation.
+ const upright=s.getImageData(0,0,W,H),raw=upright.data,frame=s.createImageData(W,H),dst=frame.data;
+ s.drawImage(image,887,0,887,887,0,0,W,H);const terminal=s.getImageData(0,0,W,H).data;
+ const active=new Uint8Array(W*H);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const xx=(x+.5)*450/W,yy=(y+.5)*450/H;
   active[y*W+x]=Number(xx>=150&&xx<310&&yy>=38&&yy<402&&(yy>=48||xx>=185)&&!(xx>=218&&yy>=374));
  }
- const queue:number[]=[];
- const paper=(i:number)=>{const k=i*4;return raw[k]>225&&raw[k+1]>207&&raw[k+2]>175;};
- for(let i=0;i<active.length;i++)if(!active[i]){outside[i]=1;queue.push(i);}
- for(let i=0;i<queue.length;i++){
-  const n=queue[i],x=n%W,y=Math.floor(n/W);
-  for(const j of [x>0?n-1:-1,x<W-1?n+1:-1,y>0?n-W:-1,y<H-1?n+W:-1])
-   if(j>=0&&!outside[j]&&paper(j)){outside[j]=1;queue.push(j);}
- }
- for(let i=0;i<active.length;i++)if(active[i]&&!outside[i])foreground[i]=255;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const i=y*W+x;if(!active[i])continue;
-  // Erase the original subject plus the immediate antialiased fringe, not
-  // the entire doorway interior. The sloping door beam remains untouched.
-  let clear=foreground[i]>0;
-  for(let dy=-2;dy<=2&&!clear;dy++)for(let dx=-2;dx<=2&&!clear;dx++){
-    const xx=x+dx,yy=y+dy;if(xx>=0&&xx<W&&yy>=0&&yy<H&&foreground[yy*W+xx])clear=true;
-  }
-  if(!clear)continue;
-  const yy=(y+.5)*450/H,sampleY=yy>=135&&yy<195?Math.round(200*H/450):y,sampleX=Math.round(302*W/450);
-  const k=(sampleY*W+sampleX)*4,j=i*4;
-  for(let q=0;q<3;q++)base[j+q]=raw[k+q];
- }
+ // Bidirectional registration: both original panels supply their own clean
+ // contours. Use registered row interpolation and a rigid head translation. Matching
+ // surfaces can blend texture; separated dark outlines never crossfade.
+ const sample=(d:Uint8ClampedArray,x:number,y:number,k:number)=>{
+  const sx=clamp(x/(W-1))*(W-1),sy=clamp(y/(H-1))*(H-1),lx=Math.floor(sx),ly=Math.floor(sy),ux=Math.min(W-1,lx+1),uy=Math.min(H-1,ly+1),fx=sx-lx,fy=sy-ly;
+  return mix(mix(d[(ly*W+lx)*4+k],d[(ly*W+ux)*4+k],fx),mix(d[(uy*W+lx)*4+k],d[(uy*W+ux)*4+k],fx),fy);
+ };
+ const tint=(v:number[])=>Math.min(...v)<115?0:(v[0]>225&&v[1]>207&&v[2]>175?1:(v[0]>v[1]+17&&v[1]>v[2]+8?2:(v[2]>v[0]+8?3:4)));
  const valid=(f:number)=>Number.isInteger(f)&&f>=0&&f<FRAMES&&!signal?.aborted;
  function draw(f:number){
   if(!valid(f))throw Error('Doorway stretch frame unavailable');const p=doorwayPecProgress(f);
   if(f===0){out!.putImageData(upright,0,0);out!.resetTransform();return;}
-  dst.set(base);
+  dst.set(raw);
   let row=1;
   for(let y=0;y<H;y++){
    const yy=(y+.5)*450/H;
    while(row<ROWS.length-1&&yy>mix(ROWS[row][0],ROWS[row][1],p))row++;
    const prev=ROWS[row-1],next=ROWS[row],a=mix(prev[0],prev[1],p),b=mix(next[0],next[1],p),u=clamp((yy-a)/(b-a));
    const old=fields[row-1],fresh=fields[row],src=old.a.map((x,i)=>mix(x,fresh.a[i],u)),target=old.b.map((x,i)=>mix(x,fresh.b[i],u)),dest=src.map((x,i)=>mix(x,target[i],p));
-   const sourceY=mix(prev[0],next[0],u);
+   const sourceY=mix(prev[0],next[0],u),targetY=mix(prev[1],next[1],u);
    let seg=1;
    for(let x=0;x<W;x++){
     const i=y*W+x;if(!active[i])continue;
     const xx=(x+.5)*450/W;while(seg<dest.length-1&&xx>dest[seg])seg++;
-    const v=clamp((xx-dest[seg-1])/(dest[seg]-dest[seg-1])),sx=Math.max(0,Math.min(W-1,mix(src[seg-1],src[seg],v)*W/450-.5));
-    // Vertical head/neck entry tapers toward stationary contact columns.
-    const edge=smooth((xx-150)/25)*smooth((310-xx)/25),sy=Math.max(0,Math.min(H-1,mix(yy,sourceY,edge)*H/450-.5));
-    const lx=Math.floor(sx),ly=Math.floor(sy),ux=Math.min(W-1,lx+1),uy=Math.min(H-1,ly+1),fx=sx-lx,fy=sy-ly;
-    const j=ly*W+lx,k=ly*W+ux,l=uy*W+lx,m=uy*W+ux;
-    const wa=(1-fx)*(1-fy)*foreground[j]/255,wb=fx*(1-fy)*foreground[k]/255,wc=(1-fx)*fy*foreground[l]/255,wd=fx*fy*foreground[m]/255,alpha=wa+wb+wc+wd;
-    if(alpha===0)continue;const q=i*4;
-    for(let channel=0;channel<3;channel++)dst[q+channel]=dst[q+channel]*(1-alpha)+raw[j*4+channel]*wa+raw[k*4+channel]*wb+raw[l*4+channel]*wc+raw[m*4+channel]*wd;
+    const v=clamp((xx-dest[seg-1])/(dest[seg]-dest[seg-1]));
+    let ax=mix(src[seg-1],src[seg],v),bx=mix(target[seg-1],target[seg],v);
+    const edge=smooth((xx-150)/25)*smooth((310-xx)/25);
+    let ay=mix(yy,sourceY,edge),by=mix(yy,targetY,edge);
+    // Rigid face/head: original source landmarks translate without local shear.
+    const head=(1-smooth((yy-96)/34))*smooth((xx-158)/24)*smooth((310-xx)/24);
+    ax=mix(ax,xx-35*p,head);bx=mix(bx,xx+35*(1-p),head);
+    ay=mix(ay,yy-8*p,head);by=mix(by,yy+8*(1-p),head);
+    const paper=(k:number)=>sample(raw,Math.round(298*W/450),y,k);
+    const ca=[0,1,2].map(k=>yy<65&&ay*H/450<38?paper(k):sample(raw,ax*W/450-.5,ay*H/450-.5,k)),cb=[0,1,2].map(k=>yy<65&&by*H/450<45?paper(k):sample(terminal,bx*W/450-.5,by*H/450-.5,k));
+    const same=tint(ca)===tint(cb),q=i*4,texture=same?p:(p<.5?0:1);
+    // Preserve original support boundaries; feather only a narrow interior
+    // strip so the original hands/feet and doorpost never move.
+    const blend=smooth((xx-150)/3)*smooth((310-xx)/3)*smooth((402-yy)/3)*(1-smooth((yy-371)/3)*smooth((xx-215)/3));
+    for(let k=0;k<3;k++)dst[q+k]=mix(raw[q+k],mix(ca[k],cb[k],texture),blend);
    }
   }
   out!.putImageData(frame,0,0);out!.resetTransform();

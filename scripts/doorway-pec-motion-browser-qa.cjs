@@ -31,6 +31,13 @@ async function geometry(b,engine,origin){
    }
    const hair=(d)=>{let x0=W,y0=H,x1=-1,y1=-1;for(let y=37;y<95;y++)for(let x=170;x<270;x++){const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(r<150&&g<125&&b<110&&r>g+10&&g>b+6){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}return [x0,y0,x1,y1];};
    const movingComponents=(d)=>{const copy=d.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++){const xx=(x+.5)*450/W,yy=(y+.5)*450/H;if(xx<150||xx>=310||yy<38||yy>=402||yy<48&&xx<185||xx>=218&&yy>=374)copy.fill(255,(y*W+x)*4,(y*W+x)*4+4);}return components(copy);};
+   // Source-calibrated contour and terminal-pixel checks catch attached
+   // silhouette deformation that exterior connected-component counts miss.
+   const torsoEdge=(d)=>{const xs=[];for(let y=165;y<=201;y++){let left=W;for(let x=145;x<286;x++){const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(g>r+4&&g>b+4&&r>65&&g<220)left=Math.min(left,x);}xs.push(left);}return xs;};
+   const curvature=(xs)=>xs.slice(1,-1).reduce((sum,x,i)=>sum+Math.abs(xs[i+2]-2*x+xs[i]),0);
+   const coreDiff=(d)=>{const rois=[[201,46,264,105],[145,108,280,165],[185,165,260,201]],counts=[];for(const [x0,y0,x1,y1] of rois){let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)for(let k=0;k<3;k++)if(d[(y*W+x)*4+k]!==ref[(y*W+x)*4+k])n++;counts.push(n);}return counts;};
+   const neutralCurve=curvature(torsoEdge(upright)),terminalCurve=curvature(torsoEdge(ref));
+   const control=ref.slice();control[(70*W+230)*4]^=1;
    const sheet=make(W*3,H*2),sh=sheet.getContext('2d'),frames=[];let first;
    for(let frame=0;frame<28;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
@@ -38,19 +45,22 @@ async function geometry(b,engine,origin){
     let supportDiff=0,support=2166136261,supportPixels=0;
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const xx=(x+.5)*450/W,yy=(y+.5)*450/H;if(xx<150||xx>=310||yy<38||yy>=402||yy<48&&xx<185||xx>=218&&yy>=374){supportPixels++;const j=(y*W+x)*4;for(let k=0;k<4;k++){if(d[j+k]!==upright[j+k])supportDiff++;support=Math.imul(support^d[j+k],16777619);}}}
     const bounds={head:hair(d),hip:bbox(d,158,203,280,249),arms:bbox(d,113,120,304,175)};
-    frames.push({frame,draw,support:support>>>0,supportPixels,supportDiff,...bounds,parts:movingComponents(d),imageHash:hash(d,0,0,W,H)});
+    frames.push({frame,draw,support:support>>>0,supportPixels,supportDiff,...bounds,torsoCurvature:curvature(torsoEdge(d)),terminalCoreDiff:frame===27?coreDiff(d):undefined,parts:movingComponents(d),imageHash:hash(d,0,0,W,H)});
     const i=[0,5,10,15,20,27].indexOf(frame);if(i>=0){sh.drawImage(canvas,i%3*W,Math.floor(i/3)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%3*W+8,Math.floor(i/3)*H+24);}
    }
    const testImage=new Uint8ClampedArray(W*H*4).fill(255);
    for(let y=30;y<40;y++)for(let x=30;x<40;x++)testImage[(y*W+x)*4]=0;
    for(let y=65;y<69;y++)for(let x=70;x<74;x++)testImage[(y*W+x)*4]=0;
-   return {created,supportPixels:frames[0].supportPixels,negativeControl:components(testImage),reference:{head:hair(ref),hip:bbox(ref,158,203,280,249),arms:bbox(ref,113,120,304,175),components:movingComponents(ref)},frames,sheet:sheet.toDataURL('image/png')};
+   return {created,neutralCurve,terminalCurve,contourNegativeControl:coreDiff(control),supportPixels:frames[0].supportPixels,negativeControl:components(testImage),reference:{head:hair(ref),hip:bbox(ref,158,203,280,249),arms:bbox(ref,113,120,304,175),components:movingComponents(ref)},frames,sheet:sheet.toDataURL('image/png')};
   },{module,asset});
   if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));}
   delete result.sheet;
   console.log(JSON.stringify({engine,case:'source geometry',created:result.created,supportPixels:result.supportPixels,negativeControl:result.negativeControl,reference:result.reference,frame0:result.frames[0],frame13:result.frames[13],frame27:result.frames[27],maxSupportDiff:Math.max(...result.frames.map(f=>f.supportDiff)),maxDetached:Math.max(...result.frames.map(f=>f.parts[1]||0)),maxDraw:Math.max(...result.frames.map(f=>f.draw))}));
   rows.push({engine,case:'source geometry',...result});
   assert.deepEqual(result.negativeControl,[100,16],'exterior flood-fill negative control failed');
+  assert.deepEqual(result.contourNegativeControl,[1,0,0],'terminal source contour negative control');
+  assert.deepEqual(result.frames[27].terminalCoreDiff,[0,0,0],'terminal face/sleeve/torso source fidelity');
+  assert(result.frames.every(f=>f.torsoCurvature<=Math.max(result.neutralCurve,result.terminalCurve)+7),'scalloped torso seam');
   assert.equal(new Set(result.frames.map(f=>f.support)).size,1,'stationary support drift');
   assert(result.frames.every(f=>f.supportDiff===0),'fixed contact and door regions differ from the original');
   const a=result.frames[0],z=result.frames[27],ref=result.reference;

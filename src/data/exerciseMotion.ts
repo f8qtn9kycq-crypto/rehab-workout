@@ -1,3 +1,4 @@
+import { straightLegRaiseMotion } from './straightLegRaiseMotion';
 import { benchPressMotion } from './benchPressMotion';
 import { chinTuckMotion } from './chinTuckMotion';
 import { sideSquatMotion } from './sideSquatMotion';
@@ -67,7 +68,8 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'shoulder-neck-chin-tuck' ? chinTuckMotion
+  return id === 'knee-straight-leg-raise' ? straightLegRaiseMotion
+    : id === 'shoulder-neck-chin-tuck' ? chinTuckMotion
     : id === 'catalog-side-squat' ? sideSquatMotion
     : id === 'shoulder-neck-serratus-wall-push' ? serratusWallPushMotion
     : id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion

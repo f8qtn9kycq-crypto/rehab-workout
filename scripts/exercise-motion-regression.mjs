@@ -120,6 +120,10 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const bench='catalog-bench-press', benchMotion=app.getExerciseMotion(bench);
   assert.equal(benchMotion.playback,'cycle');assert.equal(benchMotion.frameCount,40);assert.equal(benchMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+benchMotion.source)).digest('hex'),benchMotion.sourceSha256);
+  const sideSquat = 'catalog-side-squat', sideSquatMotion=app.getExerciseMotion(sideSquat);
+  assert.equal(sideSquatMotion.playback,'cycle');assert.equal(sideSquatMotion.frameCount,40);assert.equal(sideSquatMotion.frameInterval,70);
+  assert.equal(createHash('sha256').update(readFileSync('public'+sideSquatMotion.source)).digest('hex'),sideSquatMotion.sourceSha256);
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/catalog-side-squat.png')).digest('hex'),'3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7');
   const hamstring='knee-hamstring-curl',hamstringMotion=app.getExerciseMotion(hamstring);
   assert.equal(hamstringMotion.playback,'cycle');assert.equal(hamstringMotion.frameCount,40);assert.equal(hamstringMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+hamstringMotion.source)).digest('hex'),hamstringMotion.sourceSha256);
@@ -143,7 +147,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const row='catalog-seated-row', rowMotion=app.getExerciseMotion(row);
   assert.equal(rowMotion.playback,'cycle');assert.equal(rowMotion.frameCount,40);assert.equal(rowMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+rowMotion.source)).digest('hex'),rowMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, bench, ...onceMotions.keys()]);
+  const targets = new Set([target, standing, knee, sideSquat, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, bench, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -231,8 +235,9 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
         assert.match(detail,/<div hidden="" class="absolute inset-0"><div[^>]*><canvas/,'canvas hidden until visible complete frame');
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
         assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
-        for(const anchor of ((id===machineExtension||id===row||id===bench)?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
-        if(id===machineExtension||id===row||id===bench)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
+        for(const anchor of ((id===machineExtension||id===row||id===sideSquat||id===bench)?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===machineExtension||id===row||id===sideSquat||id===bench)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
+        if(id===sideSquat)assert(!detail.includes('/session/'+id),'catalog-only session link added');
       }
     }
   }

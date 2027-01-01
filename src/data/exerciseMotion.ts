@@ -1,3 +1,4 @@
+import { doorwayPecMotion } from './doorwayPecMotion';
 import { benchPressMotion } from './benchPressMotion';
 import { sideSquatMotion } from './sideSquatMotion';
 import { seatedRowMotion } from './seatedRowMotion';
@@ -64,7 +65,8 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'catalog-side-squat' ? sideSquatMotion
+  return id === 'pec-doorway-stretch' ? doorwayPecMotion
+    : id === 'catalog-side-squat' ? sideSquatMotion
     : id === 'shoulder-neck-serratus-wall-push' ? serratusWallPushMotion
     : id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion
     : id === 'catalog-seated-row' ? seatedRowMotion

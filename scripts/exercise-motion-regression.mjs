@@ -108,7 +108,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const target = 'ankle-seated-soleus-raise';
   const standing = 'ankle-calf-raise';
   const knee = 'knee-calf-raise';
-  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71],['ankle-single-leg-stand',29]]);
+  const onceMotions = new Map([['ankle-gastrocnemius-stretch',28],['ankle-soleus-stretch',28],['ankle-alphabet',71],['ankle-single-leg-stand',29],['pec-doorway-stretch',28]]);
+  assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/pec-doorway-stretch.png')).digest('hex'),'10afb0ef9064956f40bfaad292a15e6d26d1dee7468512a805684ab6521a50fb');
   const neck='neck-rotation-stretch', neckMotion=app.getExerciseMotion(neck);
   assert.equal(neckMotion.playback,'once');
   assert.equal(neckMotion.frameCount,29);assert.equal(neckMotion.frameInterval,85);

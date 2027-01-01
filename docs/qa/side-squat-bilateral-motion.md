@@ -1,0 +1,18 @@
+# Side squat bilateral animation (#523, follow-up to #558)
+
+The approved two-panel source shows an upright pose and an anatomical right transfer. Written steps require transferring to both sides. The already-released right-only animation is not a complete bilateral demonstration.
+
+## Scope and visual derivation
+
+- Original WebP SHA-256 `a89e89204be881645aa21aae38db2d7d513fc58707ded54033aa5c13029051fc` (1655 × 950); original PNG fallback SHA-256 `3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7`. Both remain byte-identical.
+- 80 frames, 60 ms visual interval (4.8 s illustration loop): upright → depicted right → upright → derived left → upright. The old 40 right-side frames preserve the exact renderer geometry and texture pixels; speed is illustrative, not cadence/dose. 80 × 70 ms correctly failed the shared 5 s guard; 4.8 s retains the guard unchanged.
+- Only horizontal displacement is reflected and registered to the original upright texture for the opposite side; the artwork, hair, hand clasp and shoes are never whole-frame mirrored. Upper body retains its source shape, and a local smooth contour correction preserves the opposite bent knee without widening the existing QA threshold. Both original shoes remain fixed.
+- The opposite endpoint is an engineered derivative of the approved right-transfer and neutral artwork, not a separately human-approved photograph or a newly sourced clinical pose. No larger motion, text, intensity, reps, safety, route, records or data changes. No change to catalogue-only behavior.
+- Verify the current renderer in Chromium/WebKit (native dimensions 414 × 475). In every frame, compare the 36,432 support pixels against the neutral panel; test the original exact right endpoint above the ankle, both bent-knee and extended-shin contour gates, ankle hem and exterior components. Check signed displacement and exact neutral return; negative control repeats only right-side frames and must fail the bilateral predicate.
+- Runtime browser checks in 320/375/390 px × zh-TW/en × catalogue/search/detail, three deterministic 80-frame cycles, no per-item controls, existing global pause/resume, reduced-motion, offscreen disposal/resume, WebP/PNG fallback and no user records mutation.
+
+## Evidence boundary
+
+Initial same-engine A/B rendering against main `befc91c53ead09adefe01a35ebc2df5432d52eb3`: the first 40 frames match main byte-for-byte in both installed Chromium and WebKit. Across all 80 frames per engine, stationary shoe/support differences = 0, maximum opposing bent-knee kink = 2 px, extended shin maximum deviation = 2.646/2.677 px, no detached exterior component. Head center (canvas pixels) travels -59/-59.5 in the depicted direction and +60 in the opposite direction, returning exactly to neutral between them. This is visual-source/procedural QA only; no independent clinical, physical iPhone, exact-head reviewer or canonical production acceptance has yet been granted. No loading SLA or new animation-count claim.
+
+Final native application pass (Chromium + WebKit, 58/58): 2 all-phase geometry cases, 36 live cases × 241 observed draws = 8,676 actual draws, 20 fallback/pause/reduced/viewport cases. 41 unique phase pixels per full cycle including identical turn-around frames and both exact neutral returns. No support differences, missing ankle hem, detached exterior component or per-card controls. Final native JSON SHA-256 `48fa045b1e91041880e3a763f746575ddcd6009c13682dc461fc45bbf3a3e599`, raw log `ea7f2e7140fba1df36982f37b7af72288fb166b79c10bfae9664c330a5368078`. Build, full npm suite, coverage 48/48, safety/i18n and frozen art integrity (8 references / 47 images and sources) all passed. Independent reviews and actual production remain pending.

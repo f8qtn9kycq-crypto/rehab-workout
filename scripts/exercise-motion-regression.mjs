@@ -122,6 +122,9 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(createHash('sha256').update(readFileSync('public'+chinMotion.source)).digest('hex'),chinMotion.sourceSha256);
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/'+chin+'/chin-retract.webp')).digest('hex'),'0c19a7f027326d9803df614a830c9849aa1e59811241389392bf524a5d2a7dbc');
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/detail/'+chin+'/fallback.webp')).digest('hex'),'2b49463c461197b506e069e8a6572a78ee389544e9de4b5e507619705ac74305');
+  const bench='catalog-bench-press', benchMotion=app.getExerciseMotion(bench);
+  assert.equal(benchMotion.playback,'cycle');assert.equal(benchMotion.frameCount,40);assert.equal(benchMotion.frameInterval,80);
+  assert.equal(createHash('sha256').update(readFileSync('public'+benchMotion.source)).digest('hex'),benchMotion.sourceSha256);
   const sideSquat = 'catalog-side-squat', sideSquatMotion=app.getExerciseMotion(sideSquat);
   assert.equal(sideSquatMotion.playback,'cycle');assert.equal(sideSquatMotion.frameCount,40);assert.equal(sideSquatMotion.frameInterval,70);
   assert.equal(createHash('sha256').update(readFileSync('public'+sideSquatMotion.source)).digest('hex'),sideSquatMotion.sourceSha256);
@@ -149,7 +152,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   const row='catalog-seated-row', rowMotion=app.getExerciseMotion(row);
   assert.equal(rowMotion.playback,'cycle');assert.equal(rowMotion.frameCount,40);assert.equal(rowMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+rowMotion.source)).digest('hex'),rowMotion.sourceSha256);
-  const targets = new Set([target, standing, knee, chin, sideSquat, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, ...onceMotions.keys()]);
+  const targets = new Set([target, standing, knee, chin, sideSquat, 'ankle-circles', neck, armSwing, hamstring, 'glute-bridge', machineExtension, thoracic, serratus, reach, row, bench, ...onceMotions.keys()]);
   for(const id of [target,standing,knee,'ankle-circles'])assert.equal(app.getExerciseMotion(id).playback,'cycle');
   for(const [id,frameCount] of [...onceMotions,['ankle-circles',32]]){
     const motion=app.getExerciseMotion(id);
@@ -162,7 +165,6 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   for(const id of app.ids) if(id!=='ankle-alphabet') assert.equal(app.getExerciseMotion(id)?.extendedOnce,undefined,'ordinary bound unchanged');
   assert.match(previewSource,/const maxExtendedOnceMs = 8000/);
   assert.match(previewSource,/!extendedOnce \|\| hasStopControl\(\)/);
-  assert.equal(app.getExerciseMotion('catalog-bench-press'),undefined,'oblique source must not replace main side art');
   const config = app.getExerciseMotion(target);
   assert(config);
   assert.equal(createHash('sha256').update(readFileSync('public'+config.source)).digest('hex'), config.sourceSha256, 'calibration source bytes changed');
@@ -244,8 +246,8 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
           assert(detail.includes(app.getMovementArt(id).src),'canonical image fallback missing');
         }
         assert(detail.includes('/exercise-visuals/detail/'+id+'/'),'current paired illustration remains the static default (may be approved arrow variant)');
-        for(const anchor of ((id===machineExtension||id===row||id===sideSquat)?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
-        if(id===machineExtension||id===row||id===sideSquat)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
+        for(const anchor of ((id===machineExtension||id===row||id===sideSquat||id===bench)?['steps','safety','record']:['steps','safety','start','record']))assert(detail.includes('id="'+anchor+'"'),'existing section lost: '+anchor);
+        if(id===machineExtension||id===row||id===sideSquat||id===bench)assert(!detail.includes('id="start"'),'catalog-only exercise must not gain guided training');
         if(id===sideSquat)assert(!detail.includes('/session/'+id),'catalog-only session link added');
       }
     }

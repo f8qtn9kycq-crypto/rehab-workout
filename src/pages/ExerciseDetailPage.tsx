@@ -167,7 +167,7 @@ export default function ExerciseDetailPage() {
               : exercise.id === 'hip-sit-to-stand'
                 ? <SitToStandDetailArt />
                 : exercise.id === BENCH_PRESS_DETAIL_ART_ID && frozenWebp
-                  ? <BenchPressDetailArt defaultWebp={frozenWebp} />
+                  ? <BenchPressDetailArt defaultWebp={frozenWebp} motion={exerciseMotion} exerciseTitle={displayExercise.title} />
                   : losslessBridge
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
                     : exercise.id === 'ankle-circles' && exerciseMotion && frozenWebp === exerciseMotion.source

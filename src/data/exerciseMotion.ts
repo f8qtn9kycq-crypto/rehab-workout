@@ -1,3 +1,4 @@
+import { benchPressMotion } from './benchPressMotion';
 import { chinTuckMotion } from './chinTuckMotion';
 import { sideSquatMotion } from './sideSquatMotion';
 import { seatedRowMotion } from './seatedRowMotion';
@@ -80,6 +81,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
           : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'catalog-bench-press' ? benchPressMotion
               : id === 'ankle-single-leg-reach' ? singleLegReachMotion
               : id === 'ankle-single-leg-stand' ? singleLegStandMotion
                 : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;

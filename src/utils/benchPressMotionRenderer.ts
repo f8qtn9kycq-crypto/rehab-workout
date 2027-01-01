@@ -18,7 +18,7 @@ const mesh=(X:Point[])=>{const n=X.length/2,t:number[][]=[];for(let i=0;i<n-1;i+
 const line=(a:Point,b:Point):Point[]=>Array.from({length:6},(_,i)=>[a[0]+(b[0]-a[0])*i/5,a[1]+(b[1]-a[1])*i/5]);
 const arcA:Point[]=[[230,550],[215,559],[208,572],[207,585],[211,598],[224,611]],arcB:Point[]=[[230,505],[242,506],[254,514],[266,518],[284,519],[301,511]];
 const SA=[arcA,line([232,570],[233,620]),line([234,584],[251,624]),line([231,570],[278,611]),line([232,540],[285,570]),line([234,510],[279,515]),line([235,478],[278,478]),line([240,465],[275,468])];
-const SBR=[arcB,line([235,480],[304,500]),line([241,452],[305,461]),line([243,430],[305,440]),line([241,400],[305,399]),line([245,356],[298,350]),line([250,320],[293,320]),line([250,305],[283,305])];
+const SBR=[arcB,line([242,480],[298,500]),line([247,452],[299,461]),line([245,430],[299,440]),line([245,400],[301,399]),line([254,356],[292,350]),line([257,320],[286,320]),line([250,305],[283,305])];
 const CLA=[line([184,541],[167,598]),line([200,534],[185,607]),arcA],CLBR=[line([220,577],[298,605]),line([219,552],[299,588]),arcB];
 const SB=SBR.map(row=>row.map(([x,y]):Point=>[x-DX,y]));SB[6]=line([218,319],[253,319]);SB[7]=line([218,305],[253,305]);
 const CLB=CLBR.map(row=>row.map(([x,y]):Point=>[x-DX,y]));
@@ -101,12 +101,16 @@ export async function createBenchPressMotionRenderer(canvas:HTMLCanvasElement,im
      const qa=[0,1,2].map(k=>sample(a,ax,ay,k)),qb=[0,1,2].map(k=>sample(b,bx,by,k));
 
      const at=(y*PW+x)*4,skin=(v:number[])=>v[0]>v[1]+14&&v[1]>v[2]+10&&v[0]>205&&v[1]>146&&v[2]>114;
-     let blend=far?1:(p<.58?0:1);
+     let blend=far?1:Math.max(0,Math.min(1,(p-.35)/.45));
      if(kind==='skin'){
        // Texture is source-derived but interior pixels never carry a second
        // displaced ink contour. Preserve skin shading, not double outlines.
        const ca=skin(qa)?qa:centerA,cb=skin(qb)?qb:centerB;
        for(let k=0;k<3;k++)dst[at+k]=lerp(ca[k],cb[k],p);
+     }else if(!far&&kind==='sleeve'){
+       const aInk=Math.min(...qa)<100,bInk=Math.min(...qb)<100;
+       const mix=aInk!==bInk?(p<.58?0:1):blend;
+       for(let k=0;k<3;k++)dst[at+k]=lerp(qa[k],qb[k],mix);
      }else for(let k=0;k<3;k++)dst[at+k]=lerp(qa[k],qb[k],blend);
      dst[at+3]=255;
     }
@@ -129,8 +133,8 @@ export async function createBenchPressMotionRenderer(canvas:HTMLCanvasElement,im
    // Connect the source torso outline where the moving far sleeve
    // exposes the registered first-panel shirt. Measurements are in the
    // decoded 414×475 canvas, outside the moving arm and equipment.
-   const roots:Point[]=[[162,235.8],[173,236.8],[181,238],[191,240],[201,242],[210,244]];
-   for(let x=162;x<=210;x++){
+   const roots:Point[]=[[125,239],[136,238],[148,237],[162,235.8],[173,236.8],[181,238],[191,240],[201,242],[210,244]];
+   for(let x=125;x<=210;x++){
     const k=roots.findIndex((q,i)=>i>0&&x<=q[0]),u=roots[k-1],v=roots[k],top=lerp(u[1],v[1],(x-u[0])/(v[0]-u[0]));
     for(let y=Math.round(top);y<=246;y++){
      const at=((y-T)*PW+x-L)*4;

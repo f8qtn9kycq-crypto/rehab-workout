@@ -59,6 +59,7 @@ export async function createBenchPressMotionRenderer(canvas:HTMLCanvasElement,im
   const rx=(x+L+.5)/SX-.5,ry=(y+T+.5)/SY-.5,at=(y*PW+x)*4;
   const oldNear=inside(A,rx,ry)||distance(A,rx,ry)<10||(rx>=175&&rx<=231&&ry>=548&&ry<=610),oldFar=(inside(FA,rx,ry)||distance(FA,rx,ry)<6)&&ry<torsoTop(rx)+1,oldWeight=isOldWeight(rx,ry);
   if(!oldNear&&!oldFar&&!oldWeight)continue;
+  if(rx<205&&ry>=485&&ry<545)continue;
   if(rx<175&&ry<540&&!oldWeight)continue;
   const occupied=(inside(B,rx,ry)||distance(B,rx,ry)<5||inside(FB,rx,ry)||distance(FB,rx,ry)<5);
   const nearTargetWeight=rx>158&&rx<296&&ry>=230&&ry<=321,farTargetWeight=rx>295&&rx<432&&ry>=205&&ry<=292;
@@ -89,6 +90,7 @@ export async function createBenchPressMotionRenderer(canvas:HTMLCanvasElement,im
    const rgb=[0,1,2].map(k=>sample(a,ax,ay,k)),alpha=alphaAt(q,ax,ay);if(alpha<=0)continue;
    const at=(y*PW+x)*4;for(let k=0;k<3;k++)dst[at+k]=lerp(dst[at+k],rgb[k],alpha);dst[at+3]=255;
   }}
+  const centerA=[0,1,2].map(k=>sample(a,253,514,k)),centerB=[0,1,2].map(k=>sample(b,273,406,k));
   function arm(X:Point[],Y:Point[],YR:Point[],triangles:number[][],far:boolean,kind?:'skin'|'sleeve'){const P:Point[]=X.map((q,i)=>[lerp(q[0],Y[i][0],p),lerp(q[1],Y[i][1],p)]);
    for(const tri of triangles){const [i,j,k]=tri,[u,v,w]=[P[i],P[j],P[k]],area=cross(u,v,w);if(area<=.001)throw Error('Bench mesh folded '+JSON.stringify({kind,far,tri,area,p}));
     const loX=Math.max(0,Math.floor(Math.min(u[0],v[0],w[0])*SX-L-1)),hiX=Math.min(PW-1,Math.ceil(Math.max(u[0],v[0],w[0])*SX-L));const loY=Math.max(0,Math.floor(Math.min(u[1],v[1],w[1])*SY-T-1)),hiY=Math.min(PH-1,Math.ceil(Math.max(u[1],v[1],w[1])*SY-T));
@@ -98,20 +100,55 @@ export async function createBenchPressMotionRenderer(canvas:HTMLCanvasElement,im
      const ax=l*X[i][0]+m*X[j][0]+n*X[k][0],ay=l*X[i][1]+m*X[j][1]+n*X[k][1],bx=l*YR[i][0]+m*YR[j][0]+n*YR[k][0],by=l*YR[i][1]+m*YR[j][1]+n*YR[k][1];
      const qa=[0,1,2].map(k=>sample(a,ax,ay,k)),qb=[0,1,2].map(k=>sample(b,bx,by,k));
 
-     const at=(y*PW+x)*4,skin=(v:number[])=>v[0]>v[1]+14&&v[1]>v[2]+10&&v[0]>130,cloth=(v:number[])=>v[1]>v[0]+3&&v[0]>75;
-     let blend=far?1:p;
-     for(let k=0;k<3;k++)dst[at+k]=lerp(qa[k],qb[k],blend);dst[at+3]=255;
+     const at=(y*PW+x)*4,skin=(v:number[])=>v[0]>v[1]+14&&v[1]>v[2]+10&&v[0]>205&&v[1]>146&&v[2]>114;
+     let blend=far?1:(p<.58?0:1);
+     if(kind==='skin'){
+       // Texture is source-derived but interior pixels never carry a second
+       // displaced ink contour. Preserve skin shading, not double outlines.
+       const ca=skin(qa)?qa:centerA,cb=skin(qb)?qb:centerB;
+       for(let k=0;k<3;k++)dst[at+k]=lerp(ca[k],cb[k],p);
+     }else for(let k=0;k<3;k++)dst[at+k]=lerp(qa[k],qb[k],blend);
+     dst[at+3]=255;
     }
    }
   }
   try{arm(FA,FB,FBR,FT,true);weight(farWeight);arm(CLA.flat(),CLB.flat(),CLBR.flat(),CT,false,'sleeve');arm(SA.flat(),SB.flat(),SBR.flat(),ST,false,'skin');
-   // Restore exact registered source contour once the authored endpoint is
-   // reached; the rigid original grip remains over the forearm seam.
-   if(p>.9)for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const rx=(x+L+.5)/SX-.5,ry=(y+T+.5)/SY-.5;if(rx<155||rx>285||ry<335||ry>623||rx<175&&ry<570)continue;const region=inside(B,rx,ry)||distance(B,rx,ry)<13||inside(A,rx,ry)||distance(A,rx,ry)<10;if(!region)continue;const at=(y*PW+x)*4,q=p>=.98?1:(p-.9)/.08,seam=Math.max(0,Math.min(1,(ry-335)/20));for(let k=0;k<3;k++)dst[at+k]=lerp(dst[at+k],sample(b,rx+DX,ry,k),q*seam);}
-   weight(nearWeight);}catch(e){return Promise.reject(e);}
+   // Register a single smooth ink contour to the same source control rails.
+   // Use the arc itself for the cuff boundary and one line on each skin edge.
+   const rows=SA.map((row,i)=>row.map((q,j):Point=>[lerp(q[0],SB[i][j][0],p)*SX-L,lerp(q[1],SB[i][j][1],p)*SY-T]));
+   const edge=[...rows.map(r=>r[0]),...rows.slice().reverse().map(r=>r[5]),...rows[0].slice(1,5).reverse()];
+   const ink=make(PW,PH),ig=ink.getContext('2d')!;
+   ig.putImageData(frame,0,0);ig.beginPath();
+   const mid=(u:Point,v:Point):Point=>[(u[0]+v[0])/2,(u[1]+v[1])/2];
+   const start=mid(edge[edge.length-1],edge[0]);ig.moveTo(...start);
+   for(let i=0;i<edge.length;i++)ig.quadraticCurveTo(...edge[i],...mid(edge[i],edge[(i+1)%edge.length]));
+   ig.closePath();ig.strokeStyle='#302c2a';ig.lineWidth=1.8;ig.lineJoin='round';ig.stroke();
+   dst.set(ig.getImageData(0,0,PW,PH).data);
+
+   weight(nearWeight);
+   // Connect the source torso outline where the moving far sleeve
+   // exposes the registered first-panel shirt. Measurements are in the
+   // decoded 414×475 canvas, outside the moving arm and equipment.
+   const roots:Point[]=[[162,235.8],[173,236.8],[181,238],[191,240],[201,242],[210,244]];
+   for(let x=162;x<=210;x++){
+    const k=roots.findIndex((q,i)=>i>0&&x<=q[0]),u=roots[k-1],v=roots[k],top=lerp(u[1],v[1],(x-u[0])/(v[0]-u[0]));
+    for(let y=Math.round(top);y<=246;y++){
+     const at=((y-T)*PW+x-L)*4;
+     if(Math.min(dst[at],dst[at+1],dst[at+2])<220)continue;
+     // Ink then original shirt fill, never synthesizing a pale gap.
+     for(let c=0;c<3;c++)dst[at+c]=y<=top+1.5?sample(a,312,474,c):sample(a,312,512,c);
+     dst[at+3]=255;
+    }
+   }
+
+  }catch(e){return Promise.reject(e);}
   // Exposed fixed head/neck and bench pixels remain byte-identical even
   // when the two original panels differ by their raster registration.
   for(let y=0;y<PH;y++)for(let x=0;x<PW;x++)if((x+L<88&&y+T>=217&&y+T<283)||y+T>=313){const at=(y*PW+x)*4;dst.set(original.data.subarray(at,at+4),at);}
+
+  for(let y=263;y<=270;y++)for(let x=90;x<=96;x++){
+   const at=((y-T)*PW+x-L)*4;dst.set(original.data.subarray(at,at+4),at);
+  }
   cache.set(key,frame);return Promise.resolve();
  }
  function draw(f:number){if(!valid(f)||!cache.has(phase(f)))throw Error('Bench frame unavailable');ctx!.setTransform(1,0,0,1,0,0);ctx!.clearRect(0,0,W,H);ctx!.drawImage(base,0,0);ctx!.putImageData(cache.get(phase(f))!,L,T);ctx!.resetTransform();}

@@ -113,6 +113,38 @@ async function geometry(b,engine,origin){
     return {metal,skin,plate1,plate2,minX,maxX,minY,maxY,pivotY:cy*475/951};};
    const near={pivot:[257,438],shift:[-23,-160],angle:-3*Math.PI/180,bounds:[183,400,309,479]},far={pivot:[379,397],shift:[-8,-151],angle:0,bounds:[307,365,431,447]};
    const metrics=(d,f)=>({near:weight(d,f,near),far:weight(d,f,far)});
+   // Specific P1 regression: the fixed far shirt edge may not contain a
+   // white notch; the near forearm's interior must never carry a second
+   // ink contour. Source-derived rails are independent of renderer exports.
+   const seam=(d,f)=>{
+    const t=(1-Math.cos(2*Math.PI*f/40))/2,lerp=(a,b,p)=>a+(b-a)*p;
+    const roots=[[162,235.8],[173,236.8],[181,238],[191,240],[201,242],[210,244]];
+    let farHoles=0,nearInteriorInk=0,nearSamples=0,neckPatch=0;
+    for(let x=162;x<=210;x++){
+     const k=roots.findIndex((q,i)=>i>0&&x<=q[0]),u=roots[k-1],v=roots[k],y0=lerp(u[1],v[1],(x-u[0])/(v[0]-u[0]));
+     for(let y=Math.ceil(y0+1.5);y<=246;y++){const i=(y*w+x)*4;if(Math.min(d[i],d[i+1],d[i+2])>225)farHoles++}
+    }
+    // Three actual forearm cross-sections, not cuff or wrist articulation.
+    const A=[[[232,540],[285,570]],[[234,510],[279,515]],[[235,478],[278,478]]];
+    const B=[[[203,400],[267,399]],[[207,356],[260,350]],[[218,319],[253,319]]];
+    for(let row=0;row<A.length;row++)for(let j=1;j<=9;j++){
+     const u=j/10,x=Math.round(lerp(lerp(A[row][0][0],A[row][1][0],u),lerp(B[row][0][0],B[row][1][0],u),t)*414/827),
+      y=Math.round(lerp(lerp(A[row][0][1],A[row][1][1],u),lerp(B[row][0][1],B[row][1][1],u),t)*475/951),i=(y*w+x)*4;
+     const [r,g,b]=d.subarray(i,i+3);nearSamples++;if(r<170||g<105||b<75||r-g<10)nearInteriorInk++;
+    }
+    for(let y=263;y<=270;y++)for(let x=90;x<=96;x++){const i=(y*w+x)*4;
+     if(neutral[i]>neutral[i+1]+15&&neutral[i+1]>neutral[i+2]+10&&d[i+1]>d[i]+3)neckPatch++;
+    }
+    return {farHoles,nearInteriorInk,nearSamples,neckPatch};
+   };
+
+   const seamNegative=new Uint8ClampedArray(neutral);
+   const paintTest=(x,y,r,g,b)=>{const i=(y*w+x)*4;seamNegative.set([r,g,b,255],i)};
+   paintTest(170,240,255,255,255);paintTest(128,256,20,20,20);
+   const beforeSeam=seam(neutral,0);
+   let injectedNeck=false;
+   for(let y=263;y<=270&&!injectedNeck;y++)for(let x=90;x<=96;x++){const i=(y*w+x)*4;if(neutral[i]>neutral[i+1]+15&&neutral[i+1]>neutral[i+2]+10){paintTest(x,y,145,165,146);injectedNeck=true;break}}
+   const afterSeam=seam(seamNegative,0);
    // Inspect connected external silhouette of the full upper body, excluding
    // far wall lines and floor; dark interior creases are not exterior defects.
    const detached=d=>{
@@ -137,17 +169,18 @@ async function geometry(b,engine,origin){
     const ts=performance.now();await renderer.prepare(frame);renderer.draw(frame);const renderMs=performance.now()-ts;
     const d=g.getImageData(0,0,w,h).data;let changed=0,outsideDiff=0,nonOpaque=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;const different=d[i]!==neutral[i]||d[i+1]!==neutral[i+1]||d[i+2]!==neutral[i+2]||d[i+3]!==neutral[i+3];if(d[i+3]!==255)nonOpaque++;if(different){changed++;if(x<55||x>=232||y<96||y>=314)outsideDiff++}}
-    const contours=detached(d);
-    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),metrics:metrics(d,frame),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1,6)});
+    const contours=detached(d),seams=seam(d,frame);
+    frames.push({frame,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),metrics:metrics(d,frame),seams,changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),largest:contours[0],detached:contours.slice(1,6)});
    }
-   return {createMs,sourceContacts,sourceMetrics,enclosedControl,detachedControl,frames};
+   return {createMs,sourceContacts,sourceMetrics,enclosedControl,detachedControl,beforeSeam,afterSeam,frames};
   },{module,asset,rois:ROIS});
   assert.deepEqual(evidence.enclosedControl,[144]);assert.deepEqual(evidence.detachedControl,[144,2]);assert.notDeepEqual(evidence.enclosedControl,evidence.detachedControl);
+  assert(evidence.afterSeam.farHoles>evidence.beforeSeam.farHoles);assert(evidence.afterSeam.nearInteriorInk>evidence.beforeSeam.nearInteriorInk);assert(evidence.afterSeam.neckPatch>evidence.beforeSeam.neckPatch);
   const frames=evidence.frames;assert.equal(frames.length,40);assert.equal(frames[0].changed,0,'neutral must be exact decoded source');
   for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.deepEqual(f.contacts,evidence.sourceContacts);assert(f.largest>20000);assert.deepEqual(f.detached,frames[0].detached,'no detached white-background silhouette at frame '+f.frame);for(const name of ['near','far']){const q=f.metrics[name],ref=evidence.sourceMetrics[name];assert(q.skin>40&&q.plate1>50&&q.plate2>50,JSON.stringify({frame:f.frame,name,q}));assert(Math.abs(q.metal-ref.metal)/ref.metal<.15,JSON.stringify({frame:f.frame,name,q,ref}));}if(f.frame>20)assert.equal(f.full,frames[40-f.frame].full)}
-  assert.equal(new Set(frames.map(f=>f.full)).size,21);
+  assert.equal(new Set(frames.map(f=>f.full)).size,21);for(const f of frames){assert.equal(f.seams.farHoles,0,'far shirt gap at '+f.frame);assert.equal(f.seams.neckPatch,0,'neck patch at '+f.frame);assert(f.seams.nearInteriorInk<=3,'abnormal near forearm ink at '+f.frame);}
   const nearLift=frames[0].metrics.near.minY-frames[20].metrics.near.minY,farLift=frames[0].metrics.far.minY-frames[20].metrics.far.minY;assert(nearLift>=76&&nearLift<=82);assert(farLift>=73&&farLift<=78);
-  rows.push({engine,case:'40-frame source contacts and rigid weights',nearLift,farLift,source:evidence.sourceMetrics,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl},createMs:evidence.createMs,frames});
+  rows.push({engine,case:'40-frame source contacts and rigid weights',nearLift,farLift,source:evidence.sourceMetrics,negativeControl:{enclosed:evidence.enclosedControl,detach:evidence.detachedControl,seamBefore:evidence.beforeSeam,seamAfter:evidence.afterSeam},createMs:evidence.createMs,frames});
   console.log(engine,'40-frame bench geometry PASS',JSON.stringify({nearLift,farLift,createMs:evidence.createMs,maxRenderMs:Math.max(...frames.map(f=>f.renderMs)),detached:frames.map(f=>f.detached)}));
  }finally{await c.close()}
 }

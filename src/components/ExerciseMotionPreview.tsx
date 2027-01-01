@@ -123,12 +123,18 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     let canStart = false;
     let image: HTMLImageElement | null = null;
     let clock: number | undefined;
+    let firstMotionFrame: number | undefined;
+    let workStartedAt = 0;
     let alphabetWakeTimer: number | undefined;
     let alphabetWakeFrame: number | undefined;
     let limit: number | undefined;
     let initialCheck: number | undefined;
     let preparationRetryWake: number | undefined;
     let observer: IntersectionObserver | undefined;
+    let warmObserver: IntersectionObserver | undefined;
+    let warmStarted = false;
+    let warmImagePending: HTMLImageElement | undefined;
+    let warmedImage: HTMLImageElement | undefined;
     const valid = () => !disposed && !finished && !controller.signal.aborted;
     const canAnimate = () => !pageFrozen && !document.hidden && !preference.matches && figureVisibilityRatio(figure) > 0 && (!extendedOnce || hasStopControl());
 
@@ -144,6 +150,8 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function stopWork() {
       cancelSlot();
       window.clearInterval(clock);
+      if (firstMotionFrame !== undefined) window.cancelAnimationFrame(firstMotionFrame);
+      firstMotionFrame = undefined;
       window.clearTimeout(alphabetWakeTimer);
       window.clearTimeout(preparationRetryWake);
       preparationRetryWake = undefined;
@@ -196,6 +204,10 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
 
     async function prepare(illustration: HTMLImageElement) {
       try {
+        // Safari can deliver load before the accelerated first texture draw is
+        // stable. Decode fully before creating the opt-in lightweight renderer.
+        if (warmRenderer) await illustration.decode();
+        if (!valid()) return;
         const renderer = await createExerciseMotionRenderer(canvas!, illustration, motion, controller.signal);
         if (!valid()) return;
         // Prepare each needed phase while the original remains visible. The
@@ -301,7 +313,20 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         alphabetWakeFrame = window.requestAnimationFrame(onAlphabetFrame);
       } else {
         // The ordinary loops and assessment entry retain their existing clock.
-        clock = window.setInterval(drawNext, frameInterval);
+        if (looping && warmRenderer && performance.now() - workStartedAt >= frameInterval) {
+          // The original has already been visible for one nominal phase while
+          // loading. Let actual neutral canvas paint once, then transition on
+          // the next paint rather than adding another full idle interval.
+          // Every subsequent phase keeps the original interval; no catch-up.
+          firstMotionFrame = window.requestAnimationFrame(() => {
+            firstMotionFrame = window.requestAnimationFrame(() => {
+              firstMotionFrame = undefined;
+              if (!valid()) return;
+              drawNext();
+              if (valid()) clock = window.setInterval(drawNext, frameInterval);
+            });
+          });
+        } else clock = window.setInterval(drawNext, frameInterval);
       }
     }
 
@@ -316,8 +341,47 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
       });
     }
 
+    // Pilot: only explicitly opted-in lightweight cyclic modules. The native
+    // lazy original image already fetches near the viewport; decode that same
+    // image, not an independent additional offscreen source. No worker, canvas
+    // draw or playback timer is allocated until normal visible eligibility.
+    const warmRenderer = looping && 'preloadRenderer' in motion ? motion.preloadRenderer : undefined;
+    function warmNear() {
+      const nearViewport = () => {
+        const rect = figure!.getBoundingClientRect();
+        return valid() && !started && !document.hidden && !pageFrozen && !preference.matches
+          && rect.width > 0 && rect.height > 0 && rect.bottom > -600 && rect.top < window.innerHeight + 600
+          && rect.right > 0 && rect.left < window.innerWidth;
+      };
+      if (!warmRenderer || !nearViewport()) return;
+      if (!warmStarted) {
+        warmStarted = true;
+        void warmRenderer().catch(() => { /* visible renderer owns normal error/fallback */ });
+      }
+      const original = originalRef.current?.querySelector<HTMLImageElement>('picture img');
+      if (!original || original === warmedImage || original === warmImagePending) return;
+      function decodeReady() {
+        if (warmImagePending === original) warmImagePending = undefined;
+        if (original === warmedImage || !nearViewport() || !original?.isConnected || !original.complete
+          || originalRef.current?.querySelector('picture img') !== original
+          || original.currentSrc !== new URL(motion.source, document.baseURI).href
+          || original.naturalWidth !== motion.sourceSize[0] || original.naturalHeight !== motion.sourceSize[1]) return;
+        warmedImage = original;
+        void original.decode().catch(() => { /* visible renderer retries its own decode */ });
+      }
+      // A native lazy picture may still be loading when the near observer
+      // fires. Wait for this same DOM image only, abort on effect cleanup and
+      // recheck the source and near-band before any optional decode.
+      if (original.complete && original.naturalWidth > 0) decodeReady();
+      else {
+        warmImagePending = original;
+        original.addEventListener('load', decodeReady, { once: true, signal: controller.signal });
+      }
+    }
+
     function startWork() {
       started = true;
+      workStartedAt = performance.now();
       if (!Number.isInteger(frameCount) || frameCount < 2 || !Number.isFinite(frameInterval)
         || frameInterval <= 0 || transitionCount * frameInterval > motionLimitMs) { fail(); return; }
       canvas!.width = motion.canvasSize[0]; canvas!.height = motion.canvasSize[1];
@@ -352,6 +416,12 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
         else startIfVisible();
       }, { threshold: [0, initialVisibilityRatio] });
       observer.observe(figure);
+      if (warmRenderer) {
+        warmObserver = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.target === figure && entry.isIntersecting)) warmNear();
+        }, { rootMargin: '600px 0px', threshold: 0 });
+        warmObserver.observe(figure);
+      }
     } else {
       // Native geometry fallback for older browsers. Scroll/resize events
       // drive this check; no invisible polling or repeated playback.
@@ -370,8 +440,11 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     function onVisibility() {
       if (document.hidden) stopIfHidden();
       else if (finished) restartIfVisible();
-      else if (!observer) onGeometry();
-      else startIfVisible();
+      else {
+        if (warmRenderer) warmNear();
+        if (!observer) onGeometry();
+        else startIfVisible();
+      }
     }
     function onPageHide(event: PageTransitionEvent) {
       // Release all live work while away. Only a previously eligible cyclic
@@ -408,6 +481,7 @@ export default function ExerciseMotionPreview({ motion, exerciseTitle, children,
     return () => {
       disposed = true;
       observer?.disconnect();
+      warmObserver?.disconnect();
       if (initialCheck !== undefined) window.cancelAnimationFrame(initialCheck);
       stopWork();
       releaseCanvas();

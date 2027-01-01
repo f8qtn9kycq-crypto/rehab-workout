@@ -1,9 +1,11 @@
 import type { PreparedMotionRenderer } from './exerciseMotionRenderer';
 
-const W=414,H=475,FRAMES=40;
+const W=414,H=475,FRAMES=80,HALF=40;
 // Measurements in the 450×516 calibration preview of each approved panel.
 // Rows correspond to hair, neck, hands, shirt hem, pelvis, crotch, knees,
-// shins and ankles. Only the depicted right-side transfer is animated.
+// shins and ankles. The first half retains the depicted anatomical right transfer.
+// The other direction reflects only the displacement field onto the upright
+// texture, not the artwork; the original face, hair and fixed shoes remain.
 // Both shoes and their angles are retained from the exact upright panel.
 const ROWS=[
   [0,0, [0,188,215,242,450],[0,188,215,242,450]],
@@ -48,7 +50,7 @@ const FIELDS:Anchor[]=ROWS.map(row=>({a:normalize(row[2]),b:normalize(row[3])}))
 export function sideSquatProgress(frame:number){
   if(!Number.isInteger(frame)||frame<0||frame>=FRAMES)throw Error('Invalid side-squat frame');
   // Demonstration speed only, never a cadence or rep/dose prescription.
-  return (1-Math.cos(2*Math.PI*Math.min(frame,FRAMES-frame)/FRAMES))/2;
+  return (1-Math.cos(2*Math.PI*Math.min(frame%HALF,HALF-frame%HALF)/HALF))/2;
 }
 export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,image:HTMLImageElement,signal?:AbortSignal):Promise<PreparedMotionRenderer>{
   if(signal?.aborted||image.naturalWidth!==1655||image.naturalHeight!==950||canvas.width!==W||canvas.height!==H)throw Error('Unexpected side-squat source');
@@ -113,19 +115,28 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
     x=clamp(x,0,W-1);y=clamp(y,0,H-1);const lx=Math.floor(x),ly=Math.floor(y),ux=Math.min(W-1,lx+1),uy=Math.min(H-1,ly+1),fx=x-lx,fy=y-ly;
     return mix(mix(data[(ly*W+lx)*4+c],data[(ly*W+ux)*4+c],fx),mix(data[(uy*W+lx)*4+c],data[(uy*W+ux)*4+c],fx),fy);
   }
+  // Smooth only the opposite bent-leg contour; retain the original right-side
+  // renderer output byte-for-byte.
+  function oppositeBentEdge(sy:number,p:number,j:number){
+    const ty=targetY(sy),a=rails(sy,'a'),b=rails(ty,'b'),dy=mix(sy,ty,p);
+    const settle=smooth((dy-305)/(limit-1-305));
+    const k=7-j;return a[j]-p*(b[k]+footDelta[k]*settle-a[k]);
+  }
   const valid=(frame:number)=>Number.isInteger(frame)&&frame>=0&&frame<FRAMES&&!signal?.aborted;
   function draw(frame:number){
-    if(!valid(frame))throw Error('Side-squat frame unavailable');const p=sideSquatProgress(frame);
-    if(frame===0){out!.putImageData(sourceImage,0,0);out!.resetTransform();return;}
+    if(!valid(frame))throw Error('Side-squat frame unavailable');const p=sideSquatProgress(frame),opposite=frame>=HALF;
+    if(frame%HALF===0){out!.putImageData(sourceImage,0,0);out!.resetTransform();return;}
     dst.set(raw);
     // Inverse-register both panels to the same contour and blend aligned
     // textures rather than stretching the front pose into a different head.
     // The endpoint uses the exact end panel above the ankle transition.
     for(let y=0;y<limit;y++){
       const settle=smooth((y-305)/(limit-1-305)),textureFade=1-smooth((y-(limit-8))/8);
-      if(p===1&&settle===0){const start=y*W*4;dst.set(end.subarray(start,start+W*4),start);continue;}
+      if(!opposite&&p===1&&settle===0){const start=y*W*4;dst.set(end.subarray(start,start+W*4),start);continue;}
+      // Preserve the neutral head and upper body as a rigid shifted layer.
+      const mapY=(sy:number)=>opposite?mix(sy+32,targetY(sy),smooth((sy-185)/45)):targetY(sy);
       let low=0,high=H-1;
-      for(let k=0;k<15;k++){const mid=(low+high)/2,dy=mix(mid,targetY(mid),p);if(dy<y)low=mid;else high=mid;}
+      for(let k=0;k<15;k++){const mid=(low+high)/2,dy=mix(mid,mapY(mid),p);if(dy<y)low=mid;else high=mid;}
       const sy=(low+high)/2,ty=targetY(sy),a=rails(sy,'a'),b=rails(ty,'b');
       const pos=a.map((x,i)=>mix(x,b[i]+footDelta[i]*settle,p));
       // Near the under-elbow silhouette event, transport one topology at
@@ -135,6 +146,26 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
         const one=useEnd?b[j]-(1-p)*elbowShift[j]:a[j]+p*elbowShift[j];
         pos[j]=clamp(mix(pos[j],one,elbowBand),pos[j-1]+.04,W-(pos.length-1-j)*.04);
       }
+      if(opposite){
+        const right=pos.slice();
+        for(let j=1;j<pos.length-1;j++){
+          const delta=-(right[pos.length-1-j]-a[pos.length-1-j]);
+          let x=a[j]+mix(60*p,delta,smooth((sy-185)/45));
+          if((j===4||j===6)&&y>=268&&y<=374){
+            const blend=smooth(p*4)*smooth((y-268)/8)*smooth((374-y)/8);
+            const smoothed=Array.from({length:11},(_,i)=>{const k=i-5;return (6-Math.abs(k))*oppositeBentEdge(sy+k,p,j)}).reduce((a,b)=>a+b,0)/36;
+            x=mix(x,smoothed,blend);
+          }
+          pos[j]=clamp(x,pos[j-1]+.04,W-(pos.length-1-j)*.04);
+        }
+      }
+      // At the opposite bent shin, normalize narrow original cross-sections
+      // to the smooth destination rails before blending. This keeps the
+      // source stroke thickness/tone rather than stretching individual rows
+      // into a ragged outline. Neither the original right half nor support
+      // below the ankle is touched.
+      const edgeBlend=opposite?smooth(p*4)*smooth((y-268)/8)*smooth((374-y)/8):0;
+      const edgeProfiles=edgeBlend>0?[4,6].map(j=>({j,rails:Array.from({length:5},(_,i)=>rails(sy+i-2,'a')[j])})):[];
       let segment=1;const weight=mix(smooth(p)*textureFade,useEnd?1:0,elbowBand);
       for(let x=0;x<W;x++){
         while(segment<pos.length-1&&x>pos[segment])segment++;
@@ -145,8 +176,16 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
         // Keep the registered end-panel linework through the right cuff.
         // Fade only at the last two rows above the stationary shoe.
         const cuffWeight=x>=W/2&&y>=365?smooth(p)*(1-smooth((y-(limit-2))/2)):weight;
-        const delta=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb)),w=delta>30?(cuffWeight<.5-1e-8?0:1):cuffWeight;
+        const delta=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb)),w=opposite?0:delta>30?(cuffWeight<.5-1e-8?0:1):cuffWeight;
         dst[i]=mix(ar,br,w);dst[i+1]=mix(ag,bg,w);dst[i+2]=mix(ab,bb,w);
+        for(const edge of edgeProfiles){
+          const offset=x-pos[edge.j],strength=edgeBlend*(1-smooth((Math.abs(offset)-2.5)/2));
+          if(strength<=0)continue;
+          for(let c=0;c<3;c++){
+            let v=0;for(let k=0;k<5;k++)v+=(3-Math.abs(k-2))*sample(raw,edge.rails[k]+offset,sy+k-2,c);
+            dst[i+c]=mix(dst[i+c],v/9,strength);
+          }
+        }
       }
     }
     out!.putImageData(composite,0,0);out!.resetTransform();

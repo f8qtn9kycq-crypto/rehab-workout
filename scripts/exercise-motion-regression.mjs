@@ -126,7 +126,7 @@ export function renderCard(id,route='/exercises?mode=all&bodyArea=all') { return
   assert.equal(benchMotion.playback,'cycle');assert.equal(benchMotion.frameCount,40);assert.equal(benchMotion.frameInterval,80);
   assert.equal(createHash('sha256').update(readFileSync('public'+benchMotion.source)).digest('hex'),benchMotion.sourceSha256);
   const sideSquat = 'catalog-side-squat', sideSquatMotion=app.getExerciseMotion(sideSquat);
-  assert.equal(sideSquatMotion.playback,'cycle');assert.equal(sideSquatMotion.frameCount,40);assert.equal(sideSquatMotion.frameInterval,70);
+  assert.equal(sideSquatMotion.playback,'cycle');assert.equal(sideSquatMotion.frameCount,80);assert.equal(sideSquatMotion.frameInterval,60);assert(sideSquatMotion.frameCount*sideSquatMotion.frameInterval<=5000,'bilateral demonstration must remain within shared playback limit');
   assert.equal(createHash('sha256').update(readFileSync('public'+sideSquatMotion.source)).digest('hex'),sideSquatMotion.sourceSha256);
   assert.equal(createHash('sha256').update(readFileSync('public/exercise-visuals/movements/catalog-side-squat.png')).digest('hex'),'3eafbba84a9ca9d5a1baaeffc962f772aee276623838cc75eaebb4fa041e5ee7');
   const hamstring='knee-hamstring-curl',hamstringMotion=app.getExerciseMotion(hamstring);

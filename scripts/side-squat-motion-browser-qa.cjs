@@ -42,19 +42,52 @@ async function geometry(b,engine,origin){
     for(let i=0;i<queue.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=neighbor(queue[i],dx,dy);if(j>=0&&!bits[j]&&!outside[j]){outside[j]=1;queue.push(j);}}
     const parts=[];for(let i=0;i<bits.length;i++)if(bits[i]){const q=[i];bits[i]=0;let exterior=false;for(let k=0;k<q.length;k++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=neighbor(q[k],dx,dy);if(j<0)continue;if(Math.abs(dx)+Math.abs(dy)===1&&outside[j])exterior=true;if(bits[j]){bits[j]=0;q.push(j);}}if(exterior)parts.push(q.length);}return parts.sort((a,b)=>b-a).slice(0,8);
    }
-   const sheet=make(W*7,H*3),sh=sheet.getContext('2d'),small=make(254*7,292*3),sm=small.getContext('2d'),frames=[];let first;
-   for(let frame=0;frame<40;frame++){
+   // Track each edge of the two actual separated leg silhouettes.
+   // Split at the largest background opening; a missing leg is invalid.
+   function legs(d){
+    const leftOuter=[],leftInner=[],rightInner=[],rightOuter=[],widths=[],strokeWidths=[[],[],[],[]];
+    for(let y=276;y<=373;y++){
+      const at=x=>Math.min(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2]);
+      let l=20,r=W-20;while(l<r&&at(l)>=185)l++;while(r>l&&at(r)>=185)r--;
+      let gapL=-1,gapR=-1,maxGap=0;
+      for(let x=l+1;x<r;){if(at(x)<185){x++;continue;}const a=x;while(x<r&&at(x)>=185)x++;if(x-a>maxGap){maxGap=x-a;gapL=a;gapR=x;}}
+      if(maxGap<5||gapL-l<12||r-gapR<11)return {valid:false,row:y};
+      leftOuter.push(l);leftInner.push(gapL-1);rightInner.push(gapR);rightOuter.push(r);widths.push([gapL-l,r-gapR+1]);
+      [l,gapL-1,gapR,r].forEach((edge,i)=>{let width=0;for(let x=edge-5;x<=edge+5;x++)if(at(x)<90)width++;strokeWidths[i].push(width);});
+    }
+    const metric=(a,i)=>{const w=strokeWidths[i].slice(5,-7),variation=w.slice(1).map((v,i)=>Math.abs(v-w[i]));const d1=a.slice(1).map((v,i)=>v-a[i]);const d2=d1.slice(1).map((v,i)=>Math.abs(v-d1[i]));const chord=a.slice(2,-2).map((v,i)=>Math.abs(a[i]-2*v+a[i+4]));return {max:Math.max(...chord),sum:chord.reduce((s,v)=>s+v,0),jag:Math.max(...d2),jagSum:d2.reduce((s,v)=>s+v,0),strokeMin:Math.min(...w),strokeMax:Math.max(...w),strokeVariation:variation.reduce((s,v)=>s+v,0),strokeJump:Math.max(...variation)};};
+    return {valid:true,leftOuter:metric(leftOuter,0),leftInner:metric(leftInner,1),rightInner:metric(rightInner,2),rightOuter:metric(rightOuter,3),widths};
+   }
+   const sheet=make(W*8,H*2),sh=sheet.getContext('2d'),small=make(254*8,292*2),sm=small.getContext('2d'),frames=[];let first,oppositeEndpoint;
+   for(let frame=0;frame<80;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
-    const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();
+    const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();if(frame===60)oppositeEndpoint=d.slice();
     let supportDiff=0,endpointUpperDiff=0;for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
-    const crown=bbox(d,85,0,240,65)[1];const bounds={head:bbox(d,85,crown,240,crown+45),hip:bbox(d,50,220,330,262),bentKnee:bbox(d,35,300,190,326),extendedKnee:bbox(d,160,300,350,326)};
-    frames.push({frame,draw,support:hash(d,0,387,W,H-387),supportDiff,hemStrokeMissing:hemStrokeMissing(d),endpointUpperDiff,rightShin:rightShin(d),curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
-    const i=frame<=20?frame:-1;if(i>=0){sh.drawImage(canvas,i%7*W,Math.floor(i/7)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%7*W+8,Math.floor(i/7)*H+24);sm.drawImage(canvas,i%7*254,Math.floor(i/7)*292,254,292);sm.fillStyle='#333';sm.font='11px sans-serif';sm.fillText('Frame '+frame,i%7*254+5,Math.floor(i/7)*292+15);}
+    const crown=bbox(d,50,0,360,65)[1];const bounds={head:bbox(d,50,crown,360,crown+45),hip:bbox(d,50,220,330,262),bentKnee:bbox(d,35,300,190,326),extendedKnee:bbox(d,160,300,350,326)};
+    const opposite=frame>=40;
+    const at=(x,y)=>Math.min(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2]);
+    const outer=[],extended=[];
+    for(let y=276;y<=373;y++){
+      let r=W-20;while(r>200&&at(r,y)>=185)r--;outer.push(r);
+      let l=20,h=210;while(l<h&&at(l,y)>=185)l++;while(h>l&&at(h,y)>=185)h--;extended.push((l+h)/2);
+    }
+    const oppositeKink=Math.max(...outer.slice(2,89).map((v,i)=>Math.abs(outer[i]-2*v+outer[i+4])));
+    const leftShin=extended.slice(49),oppositeShin=Math.max(...leftShin.map((v,i)=>Math.abs(v-(leftShin[0]+(leftShin.at(-1)-leftShin[0])*i/(leftShin.length-1)))));
+    let oppositeHemMissing=0;for(let x=90;x<=111;x++){let darkest=255;for(let y=366;y<387;y++)darkest=Math.min(darkest,at(x,y));if(darkest>=100)oppositeHemMissing++;}
+    frames.push({frame,draw,legEdges:legs(d),oppositeKink,oppositeShin,oppositeHemMissing,support:hash(d,0,387,W,H-387),supportDiff,hemStrokeMissing:hemStrokeMissing(d),endpointUpperDiff,rightShin:rightShin(d),curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
+    const i=frame%5===0?frame/5:-1;if(i>=0){sh.drawImage(canvas,i%8*W,Math.floor(i/8)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%8*W+8,Math.floor(i/8)*H+24);sm.drawImage(canvas,i%8*254,Math.floor(i/8)*292,254,292);sm.fillStyle='#333';sm.font='11px sans-serif';sm.fillText('Frame '+frame,i%8*254+5,Math.floor(i/8)*292+15);}
    }
    // Test-only negative control: a connected artificial knee-edge kink.
    const kink=upright.slice(),ky=325;let kx=30;while(kx<200&&Math.min(kink[(ky*W+kx)*4],kink[(ky*W+kx)*4+1],kink[(ky*W+kx)*4+2])>=185)kx++;
    for(let x=kx-6;x<kx;x++){const i=(ky*W+x)*4;kink[i]=30;kink[i+1]=40;kink[i+2]=40;}
-   return {negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref),rightShin:rightShin(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
+   // Inject an attached inner-edge kink and a missing bent leg; both must
+   // fail the same two-edge predicate applied to runtime frames.
+   const innerKink=oppositeEndpoint.slice(),missingLeg=oppositeEndpoint.slice(),iy=330;
+   let ix=W-20;while(ix>200&&Math.min(innerKink[(iy*W+ix)*4],innerKink[(iy*W+ix)*4+1],innerKink[(iy*W+ix)*4+2])>=185)ix--;
+   while(ix>200&&Math.min(innerKink[(iy*W+ix)*4],innerKink[(iy*W+ix)*4+1],innerKink[(iy*W+ix)*4+2])<185)ix--;
+   for(let x=ix-7;x<=ix+1;x++){const i=(iy*W+x)*4;innerKink[i]=30;innerKink[i+1]=40;innerKink[i+2]=40;}
+   for(let y=276;y<=373;y++)for(let x=200;x<W;x++){const i=(y*W+x)*4;missingLeg.set(oppositeEndpoint.subarray((y*W+W-1)*4,(y*W+W-1)*4+4),i);}
+   return {negativeInner:legs(innerKink),negativeMissing:legs(missingLeg),negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref),rightShin:rightShin(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
   },{module,asset});
   if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));fs.writeFileSync(path.join(dir,engine+'-small.png'),Buffer.from(result.small.split(',')[1],'base64'));}
   delete result.sheet;delete result.small;
@@ -62,18 +95,32 @@ async function geometry(b,engine,origin){
   rows.push({engine,case:'source geometry',...result});
   assert.equal(new Set(result.frames.map(f=>f.support)).size,1,'stationary support drift');
   assert(result.frames.every(f=>f.supportDiff===0),'fixed shoes differ from exact upright source');
-  assert(result.frames.every(f=>f.hemStrokeMissing===0),'right ankle hem stroke has missing columns');
-  assert(result.frames.every(f=>f.rightShin.max<=3),'extended right shin bends away from the approved straight contour');
+  assert(result.frames.slice(0,40).every(f=>f.hemStrokeMissing===0),'right ankle hem stroke has missing columns');
+  assert(result.frames.slice(0,40).every(f=>f.rightShin.max<=3),'extended right shin bends away from the approved straight contour');
   assert.equal(result.frames[20].endpointUpperDiff,0,'approved endpoint turn, shoulder and knee art must be exact above ankle registration');
-  assert(result.frames.every(f=>f.curvature.max<=2),'connected bent-leg outline has a sharp kink');
+  assert(result.frames.slice(0,40).every(f=>f.curvature.max<=2),'connected bent-leg outline has a sharp kink');
   assert(result.negativeCurvature.max>2,'contour negative control failed');
   const a=result.frames[0],z=result.frames[20],ref=result.reference;
   assert(a.head[0]-z.head[0]>=45&&z.head[1]-a.head[1]>=25,'head does not shift and lower visibly');
   assert(Math.abs(z.head[0]-ref.head[0])<=4&&Math.abs(z.head[1]-ref.head[1])<=4,'terminal head source mismatch');
   assert(Math.abs(z.bentKnee[0]-ref.bentKnee[0])<=4&&Math.abs(z.extendedKnee[2]-ref.extendedKnee[2])<=4,'terminal knee source mismatch');
   assert(result.frames.every(f=>(f.parts[1]||0)<=Math.max(5,ref.components[1]||0)),'detached exterior contour');
-  assert(new Set(result.frames.map(f=>f.imageHash)).size>=20,'insufficient actual motion');
-  for(let i=1;i<20;i++)assert.equal(result.frames[i].imageHash,result.frames[40-i].imageHash,'symmetric return differs');
+  assert(result.frames.slice(40).every(f=>f.oppositeKink<=2&&f.oppositeShin<=3),'opposite-side bent knee or extended shin contour exceeds original gate');
+  // Preserve the approved right-side maximum four-row curvature bounds:
+  // outer <=2, inner <=4; retain an unbroken 2+ px source-dark stroke.
+  // The missing-leg, inner-edge and original outer-kink controls are
+  // separate from the signed direction assertion.
+  const edgeOK=e=>e.valid&&e.rightOuter.max<=2&&e.rightInner.max<=4&&[e.rightOuter,e.rightInner].every(v=>v.strokeMin>=2&&v.strokeMax<=6&&v.strokeJump<=3);
+  assert(result.frames.slice(40).every(f=>edgeOK(f.legEdges)),'opposite inner/outer leg contour or source-dark stroke missing/ragged');
+  assert(!edgeOK(result.negativeInner),'injected inner-edge kink negative control escaped');
+  assert(!edgeOK(result.negativeMissing),'missing opposite bent leg negative control escaped');
+  assert(result.frames.slice(40).every(f=>f.oppositeHemMissing===0),'opposite extended ankle hem stroke missing');
+  const headX=f=>(f.head[0]+f.head[2])/2;
+  const bilateral=f=>f.length===80&&f[0].imageHash===f[40].imageHash&&headX(f[20])<headX(f[0])-45&&headX(f[60])>headX(f[0])+45&&f[60].head[1]>f[0].head[1]+25;
+  assert(bilateral(result.frames),'signed opposite transfer or exact neutral return missing');
+  assert(!bilateral([...result.frames.slice(0,40),...result.frames.slice(0,40)]),'right-only repetition negative control failed');
+  assert(new Set(result.frames.map(f=>f.imageHash)).size>=40,'insufficient actual bilateral motion');
+  for(let i=1;i<20;i++){assert.equal(result.frames[i].imageHash,result.frames[40-i].imageHash,'right return differs');assert.equal(result.frames[40+i].imageHash,result.frames[80-i].imageHash,'opposite return differs');}
  }finally{await c.close();}
 }
 function fixture({origin,locale,id}){
@@ -84,7 +131,11 @@ function fixture({origin,locale,id}){
  const fingerprint=(g,x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let v=2166136261;for(let i=0;i<d.length;i++)v=Math.imul(v^d[i],16777619);return v>>>0;};
  CanvasRenderingContext2D.prototype.resetTransform=function(){const result=reset.call(this),t=this.canvas;
   if(t.width===414&&t.height===475&&t.closest('[data-exercise-motion]')&&(location.pathname==='/exercise/'+id||t.closest('article')?.querySelector('a[href^="/exercise/'+id+'"]'))){
-   const a=window.__sideSquatFrames;if(a.length<300)a.push([fingerprint(this,45,5,320,380),fingerprint(this,0,387,414,88),fingerprint(this,45,390,310,43)]);
+   const a=window.__sideSquatFrames;if(a.length<400){
+    const d=this.getImageData(50,0,310,100).data;let crown=100,l=310,r=-1;
+    for(let y=0;y<100;y++)for(let x=0;x<310;x++){const k=(y*310+x)*4;if(Math.min(d[k],d[k+1],d[k+2])<185){crown=Math.min(y,crown);if(y<crown+32){l=Math.min(l,x);r=Math.max(r,x);}}}
+    a.push([fingerprint(this,45,5,320,380),fingerprint(this,0,387,414,88),fingerprint(this,45,390,310,43),(l+r)/2+50,crown]);
+   }
   }return result;
  };
 }
@@ -106,18 +157,19 @@ async function mount(p,origin,surface,locale){
 async function live(b,engine,origin,width,locale,surface){
  const {p,c,errors}=await setup(b,origin,width,locale,'normal');try{
   const {m,canvas}=await mount(p,origin,surface,locale);
-  await p.waitForFunction(()=>window.__sideSquatFrames.length>=121,{},{timeout:25000});
-  const frames=await p.evaluate(()=>window.__sideSquatFrames);assert(frames.length>=121);
+  await p.waitForFunction(()=>window.__sideSquatFrames.length>=241,{},{timeout:45000});
+  const frames=await p.evaluate(()=>window.__sideSquatFrames);assert(frames.length>=241);
   const support=new Set(frames.map(f=>f[1])),shoes=new Set(frames.map(f=>f[2]));assert.equal(support.size,1);assert.equal(shoes.size,1);
-  assert(new Set(frames.slice(0,40).map(f=>f[0])).size>=20);
-  for(let i=0;i<121;i++)assert.deepEqual(frames[i],frames[i%40],'exact deterministic 3-cycle pixel sequence');
+  assert(new Set(frames.slice(0,80).map(f=>f[0])).size>=40);
+  for(let i=0;i<241;i++)assert.deepEqual(frames[i],frames[i%80],'exact deterministic 3-cycle pixel sequence');
+  assert(frames[20][3]<frames[0][3]-45&&frames[60][3]>frames[0][3]+45&&frames[40][0]===frames[0][0],'visible bilateral signed cycle missing');
   assert.equal(await m.getAttribute('data-motion-state'),'playing');
   const box=await canvas.boundingBox();assert(box.width<=width+1&&box.height>0);
   assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)));assert.deepEqual(errors,[]);
   assert(!await m.getByRole('button',{name:/Play animation|播放動畫/}).count());assert(!await p.locator('a[href^="/session/'+id+'"]').count(),'catalog-only exercise unexpectedly has guided start');
   const logs=await p.evaluate(()=>[localStorage.getItem('rehab.trainingLogs.v2'),localStorage.getItem('rehab.manualWorkouts.v1')]);assert(logs.every(x=>x===null||x==='[]'));
-  if(dir&&width===390&&locale==='zh-TW'){await p.waitForFunction(()=>window.__sideSquatFrames.length%40>=9&&window.__sideSquatFrames.length%40<=13);await m.screenshot({path:path.join(dir,engine+'-'+surface+'-390.png')});}
-  rows.push({engine,width,locale,surface,case:'3 exact cycles',draws:frames.length,unique:new Set(frames.slice(0,40).map(f=>f[0])).size,support:support.size,shoes:shoes.size,view:[Math.round(box.width),Math.round(box.height)]});console.log(JSON.stringify(rows.at(-1)));
+  if(dir&&width===390&&locale==='zh-TW'){await p.waitForFunction(()=>window.__sideSquatFrames.length%80>=59&&window.__sideSquatFrames.length%80<=63);await m.screenshot({path:path.join(dir,engine+'-'+surface+'-390.png')});}
+  rows.push({engine,width,locale,surface,case:'3 exact cycles',draws:frames.length,unique:new Set(frames.slice(0,80).map(f=>f[0])).size,support:support.size,shoes:shoes.size,view:[Math.round(box.width),Math.round(box.height)]});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}
 }
 async function toggleMotion(p){

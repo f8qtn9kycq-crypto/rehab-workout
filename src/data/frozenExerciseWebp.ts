@@ -1,5 +1,6 @@
 // Scoped WebP presentation. Canonical PNG aliases remain owned by movementArtRegistry.
 const frozenExerciseWebp: Readonly<Partial<Record<string, string>>> = {
+  'shoulder-neck-band-row-low': '/exercise-visuals/detail/shoulder-neck-band-row-low/breathing-style-v2.webp',
   'knee-straight-leg-raise': '/exercise-visuals/detail/knee-straight-leg-raise/breathing-style-v2.webp',
   'glute-bridge': '/exercise-visuals/detail/glute-bridge/breathing-style-v2.webp',
   'knee-rice-care': '/exercise-visuals/detail/knee-rice-care/breathing-style-v2.webp',

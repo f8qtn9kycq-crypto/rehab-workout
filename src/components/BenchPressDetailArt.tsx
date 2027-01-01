@@ -1,13 +1,15 @@
 import { useId, useState } from 'react';
 import { useI18n } from '../services/i18n';
 import WorkoutMovementArt from './WorkoutMovementArt';
+import ExerciseMotionPreview from './ExerciseMotionPreview';
+import type { ExerciseMotion } from '../data/exerciseMotion';
 
 export const BENCH_PRESS_DETAIL_ART_ID = 'catalog-bench-press';
 const alternateImage = `/exercise-visuals/detail/${BENCH_PRESS_DETAIL_ART_ID}/alternate-angle.webp`;
 
 type Angle = 'default' | 'loading' | 'alternate' | 'unavailable';
 
-export default function BenchPressDetailArt({ defaultWebp }: { defaultWebp: string }) {
+export default function BenchPressDetailArt({ defaultWebp, motion, exerciseTitle }: { defaultWebp: string; motion?: ExerciseMotion; exerciseTitle: string }) {
   const { t } = useI18n();
   const viewportId = useId();
   const [angle, setAngle] = useState<Angle>('default');
@@ -20,16 +22,16 @@ export default function BenchPressDetailArt({ defaultWebp }: { defaultWebp: stri
       ? t('movementArt.benchAngle.loading')
       : showingAlternate ? t('movementArt.benchAngle.showingOblique') : '';
 
+  const originalArt = <WorkoutMovementArt id={BENCH_PRESS_DETAIL_ART_ID} loading="eager" frozenWebp={{ src: defaultWebp, surface: 'detail' }} />;
   return (
     <figure className="space-y-1" data-bench-angle={angle === 'unavailable' ? 'default' : angle}>
       <div id={viewportId} className="relative">
-        {/* Keep the original renderer mounted; it supplies layout and keeps the fallback state. */}
+        {/* The alternate remains the original static artwork and layout; unmount
+            the main motion while it is showing, rather than animate invisibly. */}
         <div className={showingAlternate ? 'invisible' : undefined} aria-hidden={showingAlternate || undefined}>
-          <WorkoutMovementArt
-            id={BENCH_PRESS_DETAIL_ART_ID}
-            loading="eager"
-            frozenWebp={{ src: defaultWebp, surface: 'detail' }}
-          />
+          {motion && !showingAlternate && motion.source === defaultWebp
+            ? <ExerciseMotionPreview motion={motion} exerciseTitle={exerciseTitle}>{originalArt}</ExerciseMotionPreview>
+            : originalArt}
         </div>
         {requestAlternate && (
           <img

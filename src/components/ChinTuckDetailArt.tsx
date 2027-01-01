@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useI18n } from '../services/i18n';
 import ExerciseDetailArtFallback from './ExerciseDetailArtFallback';
+import ExerciseMotionPreview from './ExerciseMotionPreview';
+import type { ExerciseMotion } from '../data/exerciseMotion';
 
 export const CHIN_TUCK_DETAIL_ART_ID = 'shoulder-neck-chin-tuck';
 const phaseImages = {
@@ -61,6 +63,21 @@ export default function ChinTuckDetailArt() {
       </figcaption>
     </figure>
   );
+}
+
+// The established phase selector is retained intact as the motion fallback.
+// Only a playing canvas replaces it; reduced motion or source failure
+// restores both native step buttons and their original direction cue.
+export function ChinTuckAnimatedDetailArt({ motion, exerciseTitle }: { motion: ExerciseMotion; exerciseTitle: string }) {
+  const { t } = useI18n();
+  return <ExerciseMotionPreview motion={motion} exerciseTitle={exerciseTitle}
+    visualLabel={t('movementArt.chin.description.finish')}
+    description={t('movementArt.motion.note')}
+    composeFigure={(canvas) => <div className="relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-lg bg-slate-50">
+      {canvas}<ChinTuckDirectionCue />
+    </div>}>
+    <ChinTuckDetailArt />
+  </ExerciseMotionPreview>;
 }
 
 export function ChinTuckDirectionCue() {

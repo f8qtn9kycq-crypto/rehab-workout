@@ -278,6 +278,20 @@ button:disabled,
 }
 
 
+/* A tall standalone header may leave too little space at enlarged text sizes.
+   Keep only the stop row pinned while the back/language controls scroll away. */
+.ankle-motion-header[data-ankle-compact] {
+  top: var(--ankle-sticky-offset, 0px);
+}
+
+.ankle-motion-header[data-ankle-compact] [data-ankle-motion-stop-row] {
+  order: 1;
+  flex-basis: 100%;
+  display: flex;
+  justify-content: center;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 /* Standalone ankle guide: an inset dock, independent of the app's bottom navigation. */
 .ankle-guide-main {
   padding-bottom: calc(max(92px, 5.75rem) + env(safe-area-inset-bottom, 0px));
@@ -306,3 +320,13 @@ button:disabled,
   .ankle-guide-main { padding-bottom: 40px; }
   .ankle-guide-nav { width: min(100%, 30rem); }
 }
+
+/* The fixed TW/EN switch remains 96px wide after relocating the motion
+   preference. Reserve its width plus clearance; no dedicated motion button. */
+@media (max-width: 768px) {
+  .app-language-switch ~ main [data-exercise-library-title] { padding-right: 104px; }
+  .app-language-switch ~ main [data-exercise-detail-back] { max-width: calc(100% - 104px); }
+}
+
+/* Chin-tuck retains the original arrow cue over the contained square canvas. */
+.chin-catalog-motion > [data-motion-state="playing"] + .chin-catalog-motion-cue { display: block; }

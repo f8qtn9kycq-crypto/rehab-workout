@@ -13,11 +13,13 @@ import { getSavedRoutineContext } from '../utils/savedRoutineNavigation';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import WallExerciseVideo from '../components/WallExerciseVideo';
 import ExerciseMotionPreview from '../components/ExerciseMotionPreview';
+import AnkleCircleMotionPreview from '../components/AnkleCircleMotionPreview';
+import AnkleAlphabetMotionPreview from '../components/AnkleAlphabetMotionPreview';
 import { getExerciseMotion } from '../data/exerciseMotion';
 import WorkoutMovementArt, { hasWorkoutMovementArt } from '../components/WorkoutMovementArt';
 import BenchPressDetailArt, { BENCH_PRESS_DETAIL_ART_ID } from '../components/BenchPressDetailArt';
 import ProneYtwDetailArt, { PRONE_YTW_DETAIL_ART_ID } from '../components/ProneYtwDetailArt';
-import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID } from '../components/ChinTuckDetailArt';
+import ChinTuckDetailArt, { CHIN_TUCK_DETAIL_ART_ID, ChinTuckAnimatedDetailArt } from '../components/ChinTuckDetailArt';
 import SitToStandDetailArt from '../components/SitToStandDetailArt';
 import { ExerciseDetailStaticArt } from '../components/ExerciseDetailArtFallback';
 import { getCaptionedExerciseWebp, getExerciseLosslessWebp } from '../data/exerciseLosslessWebp';
@@ -109,6 +111,7 @@ export default function ExerciseDetailPage() {
       <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-slate-50/95 px-4 py-2 backdrop-blur md:top-[72px]">
         <Link
           to={backTarget}
+          data-exercise-detail-back
           className="focus-ring inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-calm-800 underline underline-offset-4"
         >
           {t(fromShoulderNeck ? 'discovery.bodyAreas.shoulder_neck' : fromBreathingRelated ? 'exercises.breathingRelated' : 'detail.backToLibrary')}
@@ -160,13 +163,17 @@ export default function ExerciseDetailPage() {
         {hasWorkoutMovementArt(exercise.id) && (
           <div className="mx-auto w-full max-w-sm">
             {exercise.id === CHIN_TUCK_DETAIL_ART_ID
-              ? <ChinTuckDetailArt />
+              ? exerciseMotion ? <ChinTuckAnimatedDetailArt motion={exerciseMotion} exerciseTitle={displayExercise.title} /> : <ChinTuckDetailArt />
               : exercise.id === 'hip-sit-to-stand'
                 ? <SitToStandDetailArt />
                 : exercise.id === BENCH_PRESS_DETAIL_ART_ID && frozenWebp
-                  ? <BenchPressDetailArt defaultWebp={frozenWebp} />
+                  ? <BenchPressDetailArt defaultWebp={frozenWebp} motion={exerciseMotion} exerciseTitle={displayExercise.title} />
                   : losslessBridge
                     ? <ExerciseDetailStaticArt key={losslessBridge} src={losslessBridge} />
+                    : exercise.id === 'ankle-circles' && exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <AnkleCircleMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleCircleMotionPreview>
+                    : exercise.id === 'ankle-alphabet' && exerciseMotion && frozenWebp === exerciseMotion.source
+                      ? <AnkleAlphabetMotionPreview key={exercise.id} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></AnkleAlphabetMotionPreview>
                     : exerciseMotion && frozenWebp === exerciseMotion.source
                       ? <ExerciseMotionPreview key={exercise.id} motion={exerciseMotion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'detail' }} /></ExerciseMotionPreview>
                       : <WorkoutMovementArt id={exercise.id} loading="eager" webp={captionedWebp ? { src: captionedWebp, surface: 'detail' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'detail' } : undefined} />}

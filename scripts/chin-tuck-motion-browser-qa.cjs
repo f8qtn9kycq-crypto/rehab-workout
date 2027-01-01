@@ -121,14 +121,18 @@ async function fallback(b,engine,origin,mode,locale){
    await p.waitForFunction(()=>document.querySelector('#overview [data-exercise-motion]')?.getAttribute('data-motion-state')==='paused');
    assert(!(await canvas.isVisible()));assert(await image.isVisible());const n=await p.evaluate(()=>window.__chinFrames.length);await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>window.__chinFrames.length),n);
    await m.locator('[data-chin-hero] button').last().click();await p.waitForFunction(src=>document.querySelector('[data-chin-hero] img')?.complete&&document.querySelector('[data-chin-hero] img')?.currentSrc.endsWith(src),retractAsset);
-   assert(await m.locator('[data-chin-hero] [data-chin-direction=backward]').isVisible());
+   // Image.complete can precede React's onLoad state commit in WebKit.
+   await m.locator('[data-chin-hero] [data-chin-direction=backward]').waitFor({state:'visible',timeout:3000});
+   assert.equal(await m.locator('[data-chin-hero] button').last().getAttribute('aria-pressed'),'true');
    await toggleMotion(p);await m.scrollIntoViewIfNeeded();await p.waitForFunction(n=>window.__chinFrames.length>n,n);
   }else{
    await p.waitForFunction(mode=>{const w=document.querySelector('#overview [data-exercise-motion]');return mode==='reduced'?w?.getAttribute('data-motion-state')==='reduced':['failed','fallback'].includes(w?.getAttribute('data-motion-state'));},mode,{timeout:12000});
    assert(!(await canvas.isVisible()));assert(await image.isVisible());const expected=mode==='source404'?fallbackAsset:asset;
    await p.waitForFunction(expected=>[...document.querySelectorAll('#overview [data-exercise-motion] img')].some(i=>i.complete&&i.naturalWidth>0&&i.currentSrc&&new URL(i.currentSrc).pathname===expected),expected,{timeout:12000});
    assert.equal(await p.evaluate(()=>window.__chinFrames.length),0);
-   if(mode!=='source404'){assert.equal(await m.locator('[data-chin-hero] button').count(),2);await m.locator('[data-chin-hero] button').last().click();await p.waitForFunction(src=>document.querySelector('[data-chin-hero] img')?.complete&&document.querySelector('[data-chin-hero] img')?.currentSrc.endsWith(src),retractAsset);assert(await m.locator('[data-chin-hero] [data-chin-direction=backward]').isVisible());}
+   if(mode!=='source404'){assert.equal(await m.locator('[data-chin-hero] button').count(),2);await m.locator('[data-chin-hero] button').last().click();await p.waitForFunction(src=>document.querySelector('[data-chin-hero] img')?.complete&&document.querySelector('[data-chin-hero] img')?.currentSrc.endsWith(src),retractAsset);// Image.complete can precede React's onLoad state commit in WebKit.
+   await m.locator('[data-chin-hero] [data-chin-direction=backward]').waitFor({state:'visible',timeout:3000});
+   assert.equal(await m.locator('[data-chin-hero] button').last().getAttribute('aria-pressed'),'true');}
   }
   assert.deepEqual(errors,[]);rows.push({engine,width:375,locale,surface:'detail',case:mode});console.log(JSON.stringify(rows.at(-1)));
  }finally{await c.close();}

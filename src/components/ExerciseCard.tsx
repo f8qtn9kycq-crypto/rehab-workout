@@ -31,7 +31,7 @@ const catalogFramePairs = {
 const getCatalogFramePair = (id: string) =>
   Object.hasOwn(catalogFramePairs, id) ? catalogFramePairs[id as keyof typeof catalogFramePairs] : undefined;
 
-function CatalogFramePair({ id, pair }: { id: string; pair: NonNullable<ReturnType<typeof getCatalogFramePair>> }) {
+function CatalogFramePair({ id, pair, motionSlot = false }: { id: string; pair: NonNullable<ReturnType<typeof getCatalogFramePair>>; motionSlot?: boolean }) {
   const { t } = useI18n();
   const [unavailable, setUnavailable] = useState(false);
   const folder = '/exercise-visuals/detail/' + id + '/';
@@ -39,7 +39,7 @@ function CatalogFramePair({ id, pair }: { id: string; pair: NonNullable<ReturnTy
   if (unavailable) return <CatalogArtwork src={folder + 'fallback.webp'} retainLegacyFrame />;
 
   return (
-    <div data-catalog-webp data-catalog-frame-pair className="mt-3 grid aspect-[40/23] w-full grid-cols-2 items-center divide-x divide-slate-200 overflow-hidden rounded-md bg-slate-50">
+    <div data-catalog-webp data-catalog-frame-pair className={`${motionSlot ? '' : 'mt-3 '}grid aspect-[40/23] w-full grid-cols-2 items-center divide-x divide-slate-200 overflow-hidden rounded-md bg-slate-50`}>
       {pair.names.map((name, index) => {
         const withCue = id === 'shoulder-neck-chin-tuck' && index === 1;
         return (
@@ -112,7 +112,16 @@ export default function ExerciseCard({ exercise, prioritizeSelection = false }: 
       <div className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
         <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-slate-700"><Clock size={14} aria-hidden="true" />{displayExercise.durationText}</span>
       </div>
-      {isYtwCatalog ? <CatalogArtwork key={exercise.id} src={proneYtwArtwork('y')} wideAlt={t('movementArt.ytw.y')} /> : framePair ? <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3">{motion && frozenWebp === motion.source
+      {isYtwCatalog ? <CatalogArtwork key={exercise.id} src={proneYtwArtwork('y')} wideAlt={t('movementArt.ytw.y')} /> : framePair ? exercise.id === 'shoulder-neck-chin-tuck' && motion
+        ? <div className="chin-catalog-motion relative mt-3">
+            <ExerciseMotionPreview key={exercise.id} surface="catalog" motion={motion} exerciseTitle={displayExercise.title}>
+              <CatalogFramePair id={exercise.id} pair={framePair} motionSlot />
+            </ExerciseMotionPreview>
+            <div aria-hidden="true" className="chin-catalog-motion-cue pointer-events-none absolute inset-x-0 top-0 hidden aspect-[40/23]">
+              <div className="relative mx-auto h-full aspect-square"><ChinTuckDirectionCue /></div>
+            </div>
+          </div>
+        : <CatalogFramePair key={exercise.id} id={exercise.id} pair={framePair} /> : losslessBridge ? <CatalogArtwork key={losslessBridge} src={losslessBridge} retainLegacyFrame /> : hasWorkoutMovementArt(exercise.id) && <div className="mt-3">{motion && frozenWebp === motion.source
         ? <ExerciseMotionPreview key={exercise.id} surface="catalog" motion={motion} exerciseTitle={displayExercise.title}><WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={{ src: frozenWebp, surface: 'catalog' }} /></ExerciseMotionPreview>
         : <WorkoutMovementArt id={exercise.id} webp={captionedWebp ? { src: captionedWebp, surface: 'catalog' } : undefined} frozenWebp={frozenWebp ? { src: frozenWebp, surface: 'catalog' } : undefined} />}</div>}
       <FavoriteButton id={exercise.id} title={displayExercise.title} />

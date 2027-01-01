@@ -1,3 +1,5 @@
+import { benchPressMotion } from './benchPressMotion';
+import { chinTuckMotion } from './chinTuckMotion';
 import { sideSquatMotion } from './sideSquatMotion';
 import { seatedRowMotion } from './seatedRowMotion';
 import { singleLegReachMotion } from './singleLegReachMotion';
@@ -65,7 +67,8 @@ const kneeCalf: CustomMotion = {
 };
 
 export function getExerciseMotion(id: string): ExerciseMotion | undefined {
-  return id === 'catalog-side-squat' ? sideSquatMotion
+  return id === 'shoulder-neck-chin-tuck' ? chinTuckMotion
+    : id === 'catalog-side-squat' ? sideSquatMotion
     : id === 'shoulder-neck-serratus-wall-push' ? serratusWallPushMotion
     : id === 'shoulder-neck-thoracic-extension-chair' ? chairThoracicExtensionMotion
     : id === 'catalog-seated-row' ? seatedRowMotion
@@ -80,6 +83,7 @@ export function getExerciseMotion(id: string): ExerciseMotion | undefined {
           : id === 'ankle-alphabet' ? ankleAlphabetMotion
           : id === 'ankle-gastrocnemius-stretch' ? gastroWallStretchMotion
             : id === 'ankle-soleus-stretch' ? soleusWallStretchMotion
+              : id === 'catalog-bench-press' ? benchPressMotion
               : id === 'ankle-single-leg-reach' ? singleLegReachMotion
               : id === 'ankle-single-leg-stand' ? singleLegStandMotion
                 : id === 'neck-rotation-stretch' ? neckRotationMotion : undefined;

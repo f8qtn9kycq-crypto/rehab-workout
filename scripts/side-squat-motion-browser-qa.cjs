@@ -42,10 +42,26 @@ async function geometry(b,engine,origin){
     for(let i=0;i<queue.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=neighbor(queue[i],dx,dy);if(j>=0&&!bits[j]&&!outside[j]){outside[j]=1;queue.push(j);}}
     const parts=[];for(let i=0;i<bits.length;i++)if(bits[i]){const q=[i];bits[i]=0;let exterior=false;for(let k=0;k<q.length;k++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=neighbor(q[k],dx,dy);if(j<0)continue;if(Math.abs(dx)+Math.abs(dy)===1&&outside[j])exterior=true;if(bits[j]){bits[j]=0;q.push(j);}}if(exterior)parts.push(q.length);}return parts.sort((a,b)=>b-a).slice(0,8);
    }
-   const sheet=make(W*8,H*2),sh=sheet.getContext('2d'),small=make(254*8,292*2),sm=small.getContext('2d'),frames=[];let first;
+   // Track each edge of the two actual separated leg silhouettes.
+   // Split at the largest background opening; a missing leg is invalid.
+   function legs(d){
+    const leftOuter=[],leftInner=[],rightInner=[],rightOuter=[],widths=[],strokeWidths=[[],[],[],[]];
+    for(let y=276;y<=373;y++){
+      const at=x=>Math.min(d[(y*W+x)*4],d[(y*W+x)*4+1],d[(y*W+x)*4+2]);
+      let l=20,r=W-20;while(l<r&&at(l)>=185)l++;while(r>l&&at(r)>=185)r--;
+      let gapL=-1,gapR=-1,maxGap=0;
+      for(let x=l+1;x<r;){if(at(x)<185){x++;continue;}const a=x;while(x<r&&at(x)>=185)x++;if(x-a>maxGap){maxGap=x-a;gapL=a;gapR=x;}}
+      if(maxGap<5||gapL-l<12||r-gapR<11)return {valid:false,row:y};
+      leftOuter.push(l);leftInner.push(gapL-1);rightInner.push(gapR);rightOuter.push(r);widths.push([gapL-l,r-gapR+1]);
+      [l,gapL-1,gapR,r].forEach((edge,i)=>{let width=0;for(let x=edge-5;x<=edge+5;x++)if(at(x)<90)width++;strokeWidths[i].push(width);});
+    }
+    const metric=(a,i)=>{const w=strokeWidths[i].slice(5,-7),variation=w.slice(1).map((v,i)=>Math.abs(v-w[i]));const d1=a.slice(1).map((v,i)=>v-a[i]);const d2=d1.slice(1).map((v,i)=>Math.abs(v-d1[i]));const chord=a.slice(2,-2).map((v,i)=>Math.abs(a[i]-2*v+a[i+4]));return {max:Math.max(...chord),sum:chord.reduce((s,v)=>s+v,0),jag:Math.max(...d2),jagSum:d2.reduce((s,v)=>s+v,0),strokeMin:Math.min(...w),strokeMax:Math.max(...w),strokeVariation:variation.reduce((s,v)=>s+v,0),strokeJump:Math.max(...variation)};};
+    return {valid:true,leftOuter:metric(leftOuter,0),leftInner:metric(leftInner,1),rightInner:metric(rightInner,2),rightOuter:metric(rightOuter,3),widths};
+   }
+   const sheet=make(W*8,H*2),sh=sheet.getContext('2d'),small=make(254*8,292*2),sm=small.getContext('2d'),frames=[];let first,oppositeEndpoint;
    for(let frame=0;frame<80;frame++){
     await r.prepare(frame);const t=performance.now();r.draw(frame);const draw=performance.now()-t;
-    const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();
+    const d=g.getImageData(0,0,W,H).data;if(!first)first=d.slice();if(frame===60)oppositeEndpoint=d.slice();
     let supportDiff=0,endpointUpperDiff=0;for(let i=387*W*4;i<d.length;i++)if(d[i]!==upright[i])supportDiff++;if(frame===20)for(let i=0;i<306*W*4;i++)if(d[i]!==ref[i])endpointUpperDiff++;
     const crown=bbox(d,50,0,360,65)[1];const bounds={head:bbox(d,50,crown,360,crown+45),hip:bbox(d,50,220,330,262),bentKnee:bbox(d,35,300,190,326),extendedKnee:bbox(d,160,300,350,326)};
     const opposite=frame>=40;
@@ -58,13 +74,20 @@ async function geometry(b,engine,origin){
     const oppositeKink=Math.max(...outer.slice(2,89).map((v,i)=>Math.abs(outer[i]-2*v+outer[i+4])));
     const leftShin=extended.slice(49),oppositeShin=Math.max(...leftShin.map((v,i)=>Math.abs(v-(leftShin[0]+(leftShin.at(-1)-leftShin[0])*i/(leftShin.length-1)))));
     let oppositeHemMissing=0;for(let x=90;x<=111;x++){let darkest=255;for(let y=366;y<387;y++)darkest=Math.min(darkest,at(x,y));if(darkest>=100)oppositeHemMissing++;}
-    frames.push({frame,draw,oppositeKink,oppositeShin,oppositeHemMissing,support:hash(d,0,387,W,H-387),supportDiff,hemStrokeMissing:hemStrokeMissing(d),endpointUpperDiff,rightShin:rightShin(d),curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
+    frames.push({frame,draw,legEdges:legs(d),oppositeKink,oppositeShin,oppositeHemMissing,support:hash(d,0,387,W,H-387),supportDiff,hemStrokeMissing:hemStrokeMissing(d),endpointUpperDiff,rightShin:rightShin(d),curvature:curvature(d),...bounds,parts:components(d),imageHash:hash(d,0,0,W,H)});
     const i=frame%5===0?frame/5:-1;if(i>=0){sh.drawImage(canvas,i%8*W,Math.floor(i/8)*H);sh.fillStyle='#333';sh.font='18px sans-serif';sh.fillText('Frame '+frame,i%8*W+8,Math.floor(i/8)*H+24);sm.drawImage(canvas,i%8*254,Math.floor(i/8)*292,254,292);sm.fillStyle='#333';sm.font='11px sans-serif';sm.fillText('Frame '+frame,i%8*254+5,Math.floor(i/8)*292+15);}
    }
    // Test-only negative control: a connected artificial knee-edge kink.
    const kink=upright.slice(),ky=325;let kx=30;while(kx<200&&Math.min(kink[(ky*W+kx)*4],kink[(ky*W+kx)*4+1],kink[(ky*W+kx)*4+2])>=185)kx++;
    for(let x=kx-6;x<kx;x++){const i=(ky*W+x)*4;kink[i]=30;kink[i+1]=40;kink[i+2]=40;}
-   return {negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref),rightShin:rightShin(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
+   // Inject an attached inner-edge kink and a missing bent leg; both must
+   // fail the same two-edge predicate applied to runtime frames.
+   const innerKink=oppositeEndpoint.slice(),missingLeg=oppositeEndpoint.slice(),iy=330;
+   let ix=W-20;while(ix>200&&Math.min(innerKink[(iy*W+ix)*4],innerKink[(iy*W+ix)*4+1],innerKink[(iy*W+ix)*4+2])>=185)ix--;
+   while(ix>200&&Math.min(innerKink[(iy*W+ix)*4],innerKink[(iy*W+ix)*4+1],innerKink[(iy*W+ix)*4+2])<185)ix--;
+   for(let x=ix-7;x<=ix+1;x++){const i=(iy*W+x)*4;innerKink[i]=30;innerKink[i+1]=40;innerKink[i+2]=40;}
+   for(let y=276;y<=373;y++)for(let x=200;x<W;x++){const i=(y*W+x)*4;missingLeg.set(oppositeEndpoint.subarray((y*W+W-1)*4,(y*W+W-1)*4+4),i);}
+   return {negativeInner:legs(innerKink),negativeMissing:legs(missingLeg),negativeCurvature:curvature(kink),created,supportPixels:W*(H-387),reference:{head:bbox(ref,85,46,240,91),hip:bbox(ref,50,220,330,262),bentKnee:bbox(ref,35,300,190,326),extendedKnee:bbox(ref,160,300,350,326),components:components(ref),curvature:curvature(ref),rightShin:rightShin(ref)},frames,sheet:sheet.toDataURL('image/png'),small:small.toDataURL('image/png')};
   },{module,asset});
   if(dir){fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,engine+'-contact.png'),Buffer.from(result.sheet.split(',')[1],'base64'));fs.writeFileSync(path.join(dir,engine+'-small.png'),Buffer.from(result.small.split(',')[1],'base64'));}
   delete result.sheet;delete result.small;
@@ -83,6 +106,14 @@ async function geometry(b,engine,origin){
   assert(Math.abs(z.bentKnee[0]-ref.bentKnee[0])<=4&&Math.abs(z.extendedKnee[2]-ref.extendedKnee[2])<=4,'terminal knee source mismatch');
   assert(result.frames.every(f=>(f.parts[1]||0)<=Math.max(5,ref.components[1]||0)),'detached exterior contour');
   assert(result.frames.slice(40).every(f=>f.oppositeKink<=2&&f.oppositeShin<=3),'opposite-side bent knee or extended shin contour exceeds original gate');
+  // Preserve the approved right-side maximum four-row curvature bounds:
+  // outer <=2, inner <=4; retain an unbroken 2+ px source-dark stroke.
+  // The missing-leg, inner-edge and original outer-kink controls are
+  // separate from the signed direction assertion.
+  const edgeOK=e=>e.valid&&e.rightOuter.max<=2&&e.rightInner.max<=4&&[e.rightOuter,e.rightInner].every(v=>v.strokeMin>=2&&v.strokeMax<=6&&v.strokeJump<=3);
+  assert(result.frames.slice(40).every(f=>edgeOK(f.legEdges)),'opposite inner/outer leg contour or source-dark stroke missing/ragged');
+  assert(!edgeOK(result.negativeInner),'injected inner-edge kink negative control escaped');
+  assert(!edgeOK(result.negativeMissing),'missing opposite bent leg negative control escaped');
   assert(result.frames.slice(40).every(f=>f.oppositeHemMissing===0),'opposite extended ankle hem stroke missing');
   const headX=f=>(f.head[0]+f.head[2])/2;
   const bilateral=f=>f.length===80&&f[0].imageHash===f[40].imageHash&&headX(f[20])<headX(f[0])-45&&headX(f[60])>headX(f[0])+45&&f[60].head[1]>f[0].head[1]+25;

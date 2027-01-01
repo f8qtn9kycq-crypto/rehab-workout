@@ -117,10 +117,10 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
   }
   // Smooth only the opposite bent-leg contour; retain the original right-side
   // renderer output byte-for-byte.
-  function oppositeBentEdge(sy:number,p:number){
+  function oppositeBentEdge(sy:number,p:number,j:number){
     const ty=targetY(sy),a=rails(sy,'a'),b=rails(ty,'b'),dy=mix(sy,ty,p);
     const settle=smooth((dy-305)/(limit-1-305));
-    return a[6]-p*(b[1]+footDelta[1]*settle-a[1]);
+    const k=7-j;return a[j]-p*(b[k]+footDelta[k]*settle-a[k]);
   }
   const valid=(frame:number)=>Number.isInteger(frame)&&frame>=0&&frame<FRAMES&&!signal?.aborted;
   function draw(frame:number){
@@ -151,14 +151,21 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
         for(let j=1;j<pos.length-1;j++){
           const delta=-(right[pos.length-1-j]-a[pos.length-1-j]);
           let x=a[j]+mix(60*p,delta,smooth((sy-185)/45));
-          if(j===6&&y>=268&&y<=374){
+          if((j===4||j===6)&&y>=268&&y<=374){
             const blend=smooth(p*4)*smooth((y-268)/8)*smooth((374-y)/8);
-            const smoothed=(oppositeBentEdge(sy-3,p)+2*oppositeBentEdge(sy-2,p)+3*oppositeBentEdge(sy-1,p)+4*oppositeBentEdge(sy,p)+3*oppositeBentEdge(sy+1,p)+2*oppositeBentEdge(sy+2,p)+oppositeBentEdge(sy+3,p))/16;
+            const smoothed=Array.from({length:11},(_,i)=>{const k=i-5;return (6-Math.abs(k))*oppositeBentEdge(sy+k,p,j)}).reduce((a,b)=>a+b,0)/36;
             x=mix(x,smoothed,blend);
           }
           pos[j]=clamp(x,pos[j-1]+.04,W-(pos.length-1-j)*.04);
         }
       }
+      // At the opposite bent shin, normalize narrow original cross-sections
+      // to the smooth destination rails before blending. This keeps the
+      // source stroke thickness/tone rather than stretching individual rows
+      // into a ragged outline. Neither the original right half nor support
+      // below the ankle is touched.
+      const edgeBlend=opposite?smooth(p*4)*smooth((y-268)/8)*smooth((374-y)/8):0;
+      const edgeProfiles=edgeBlend>0?[4,6].map(j=>({j,rails:Array.from({length:5},(_,i)=>rails(sy+i-2,'a')[j])})):[];
       let segment=1;const weight=mix(smooth(p)*textureFade,useEnd?1:0,elbowBand);
       for(let x=0;x<W;x++){
         while(segment<pos.length-1&&x>pos[segment])segment++;
@@ -171,6 +178,14 @@ export async function createSideSquatMotionRenderer(canvas:HTMLCanvasElement,ima
         const cuffWeight=x>=W/2&&y>=365?smooth(p)*(1-smooth((y-(limit-2))/2)):weight;
         const delta=Math.max(Math.abs(ar-br),Math.abs(ag-bg),Math.abs(ab-bb)),w=opposite?0:delta>30?(cuffWeight<.5-1e-8?0:1):cuffWeight;
         dst[i]=mix(ar,br,w);dst[i+1]=mix(ag,bg,w);dst[i+2]=mix(ab,bb,w);
+        for(const edge of edgeProfiles){
+          const offset=x-pos[edge.j],strength=edgeBlend*(1-smooth((Math.abs(offset)-2.5)/2));
+          if(strength<=0)continue;
+          for(let c=0;c<3;c++){
+            let v=0;for(let k=0;k<5;k++)v+=(3-Math.abs(k-2))*sample(raw,edge.rails[k]+offset,sy+k-2,c);
+            dst[i+c]=mix(dst[i+c],v/9,strength);
+          }
+        }
       }
     }
     out!.putImageData(composite,0,0);out!.resetTransform();

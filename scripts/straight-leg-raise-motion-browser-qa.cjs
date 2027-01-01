@@ -117,19 +117,59 @@ async function geometry(b,engine,origin){
    for(let y=205;y<225;y++)for(let x=55;x<75;x++)if(x<57||x>=73||y<207||y>=223)paint(x,y);
    paint(64,214);const enclosedControl=detached(probe);paint(95,241);paint(96,241);const detachedControl=detached(probe);
    function toe(d){let minY=Infinity,maxY=-Infinity,minX=Infinity,maxX=-Infinity,dark=0;for(let y=185;y<320;y++)for(let x=390;x<439;x++)if(min(d,x,y)<110){minY=Math.min(minY,y);maxY=Math.max(maxY,y);minX=Math.min(minX,x);maxX=Math.max(maxX,x);dark++;}return {minY,maxY,minX,maxX,dark};}
+   // Independently traced approved near shoe at the 550px source scale.
+   // Includes tongue, toe, entire white surface and continuous black outline;
+   // exterior antialias blends against different background when leg lifts.
+   const shoeTrace=[[332,381],[334,374],[335,365],[337,360],[339,358],[345,364],[350,365],[357,363],[362,359],[364,352],[366,350],[370,352],[375,357],[381,361],[389,366],[396,369],[405,372],[410,375],[412,380],[412,384],[409,388],[402,390],[390,392],[375,392],[350,391],[339,391],[333,388],[331,385]];
+   const inPoly=(p,x,y)=>{let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;};
+   const wholeShoe=[];for(let y=270;y<319;y++)for(let x=260;x<338;x++)if(inPoly(shoeTrace,(x+.5)*550/444-.5,(y+.5)*550/444-.5))wholeShoe.push((y*w+x)*4);
+   const shoeChanges=(d)=>wholeShoe.filter(i=>[0,1,2,3].some(k=>d[i+k]!==neutral[i+k])).length;
+   const shoeNegative=new Uint8ClampedArray(neutral);shoeNegative[wholeShoe[Math.floor(wholeShoe.length/2)]]^=1;
+   // Far trousers' interior band, independently sampled from the two
+   // approved source columns. Excludes 5px from the garment edge and 2px
+   // from the planted shoe. Detects transported shoe/floor ink and paper
+   // holes rather than merely checking external connected components.
+   const interp=(x,xs,ys)=>{for(let i=0;i<xs.length-1;i++)if(x<=xs[i+1])return ys[i]+(ys[i+1]-ys[i])*(x-xs[i])/(xs[i+1]-xs[i]);return ys.at(-1);};
+   function interior(d,f){const t=(1-Math.cos(2*Math.PI*f/40))/2;let dark=0,paper=0,count=0,first=null;
+     for(let x=298;x<367;x++){
+       const a=interp(x,[298,320,345,366],[276,279,281,283]),ab=interp(x,[298,320,345,366],[305,305,305,304]);
+       const b=interp(x,[298,320,345,366],[245,242,236,233]),bb=interp(x,[298,320,345,366],[271,266,258,252]);
+       const lo=Math.ceil((1-t)*a+t*b+5);let hi=Math.floor((1-t)*ab+t*bb-5);
+       if(x<=334)hi=Math.min(hi,Math.floor(interp(x,[298,310,320,330,334],[280,286,291,295,299])-2));
+       for(let y=lo;y<=hi;y++){const i=(y*w+x)*4,v=min(d,x,y);count++;first??=i;if(v<70)dark++;if(v>180)paper++;}
+     }return{dark,paper,count,first};
+   }
+   // Independently calibrated lower edge band; detect a paper gap between
+   // foreground pixels (a dangling/discontinuous outline) after excluding
+   // occluded shoe columns. Earlier exact head has 2–5 split columns at f20.
+   function fringe(d,f){
+     const phase=Math.min(f,40-f);if(phase<10)return{splits:0,count:0,probe:null};
+     const t=(1-Math.cos(2*Math.PI*f/40))/2;let splits=0,count=0,probe=null;
+     for(let x=303;x<370;x++){
+       const a=interp(x,[303,320,345,370],[305,305,305,304]),b=interp(x,[303,320,345,370],[270,266,258,251]),edge=(1-t)*a+t*b;
+       const lo=Math.max(220,Math.floor(edge)-5),hi=Math.min(308,Math.floor(edge)+5);
+       if(x<=335&&hi>=interp(x,[303,310,320,330,335],[282,286,291,295,299])-1)continue;
+       const fg=[];for(let y=lo;y<=hi;y++){const i=(y*w+x)*4;if(min(d,x,y)<180&&d[i]<d[i+2]+8)fg.push(y);}
+       if(!fg.length)continue;count++;
+       if(fg.length!==fg.at(-1)-fg[0]+1)splits++;
+       else if(probe===null&&fg.length>=5)probe=((fg.at(-1)-2)*w+x)*4;
+     }return{splits,count,probe};
+   }
+   const interiorProbe=interior(neutral,0),inkNegative=new Uint8ClampedArray(neutral);inkNegative[interiorProbe.first]=0;inkNegative[interiorProbe.first+1]=0;inkNegative[interiorProbe.first+2]=0;
+   const paperNegative=new Uint8ClampedArray(neutral);paperNegative[interiorProbe.first]=255;paperNegative[interiorProbe.first+1]=255;paperNegative[interiorProbe.first+2]=255;
    const start=performance.now(),r=await createStraightLegRaiseMotionRenderer(canvas,img),createMs=performance.now()-start;
-   const sourceContacts=Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(neutral,...v)]));const frames=[];
+   const sourceContacts=Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(neutral,...v)]));const frames=[];let fringeNegative=0;
    for(let f=0;f<40;f++){const ts=performance.now();await r.prepare(f);r.draw(f);const renderMs=performance.now()-ts,d=g.getImageData(0,0,w,h).data;let changed=0,outsideDiff=0,nonOpaque=0;
      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]!==255)nonOpaque++;if(d[i]!==neutral[i]||d[i+1]!==neutral[i+1]||d[i+2]!==neutral[i+2]||d[i+3]!==neutral[i+3]){changed++;if(x<190||x>=433||y<185||y>=323)outsideDiff++;}}
-     const tiny=[];const components=detached(d,tiny);
-     frames.push({f,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),toe:toe(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),components,tiny});
+     const tiny=[];const components=detached(d,tiny);const edge=fringe(d,f);if(f===20&&edge.probe!==null){const injected=new Uint8ClampedArray(d);injected.set([255,255,255,255],edge.probe);fringeNegative=fringe(injected,f).splits-edge.splits;}
+     frames.push({f,renderMs,contacts:Object.fromEntries(Object.entries(rois).map(([k,v])=>[k,hash(d,...v)])),toe:toe(d),changed,outsideDiff,nonOpaque,full:hash(d,0,0,w,h),components,tiny,wholeShoeChanges:shoeChanges(d),interior:interior(d,f),fringe:edge});
    }
-   return{threshold,bgMin,enclosedControl,detachedControl,sourceContacts,sourceToe:toe(neutral),authoredToe:toe(authored),sourceComponents:detached(neutral),authoredComponents:detached(authored),createMs,frames};
+   return{threshold,bgMin,enclosedControl,detachedControl,wholeShoePixels:wholeShoe.length,shoeNegative:shoeChanges(shoeNegative),inkNegative:interior(inkNegative,0).dark-interiorProbe.dark,paperNegative:interior(paperNegative,0).paper-interiorProbe.paper,fringeNegative,sourceContacts,sourceToe:toe(neutral),authoredToe:toe(authored),sourceComponents:detached(neutral),authoredComponents:detached(authored),createMs,frames};
   },{module,asset,rois:ROIS});
   fs.writeFileSync(path.join(process.env.QA_EVIDENCE||'qa-artifacts',engine+'-geometry.json'),JSON.stringify(evidence,null,2));
-  assert.deepEqual(evidence.enclosedControl,[144]);assert.deepEqual(evidence.detachedControl,[144,2]);assert(evidence.bgMin>evidence.threshold);
+  assert.deepEqual(evidence.enclosedControl,[144]);assert.deepEqual(evidence.detachedControl,[144,2]);assert(evidence.bgMin>evidence.threshold);assert(evidence.wholeShoePixels>=1400);assert.equal(evidence.shoeNegative,1);assert.equal(evidence.inkNegative,1);assert.equal(evidence.paperNegative,1);assert.equal(evidence.fringeNegative,1);
   const frames=evidence.frames;assert.equal(frames.length,40);assert.equal(frames[0].changed,0);
-  for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.deepEqual(f.contacts,evidence.sourceContacts,'fixed supports changed '+f.f);assert.deepEqual(f.components.slice(1),evidence.sourceComponents.slice(1),'new disconnected exterior '+f.f);if(f.f>20)assert.equal(f.full,frames[40-f.f].full)}
+  for(const f of frames){assert.equal(f.outsideDiff,0);assert.equal(f.nonOpaque,0);assert.equal(f.wholeShoeChanges,0,"full fixed shoe changed "+f.f);assert.equal(f.interior.dark,0,"transported outline inside moving cloth "+f.f);assert.equal(f.interior.paper,0,"paper hole inside moving cloth "+f.f);assert.equal(f.fringe.splits,0,"split lower contour "+f.f);assert.deepEqual(f.contacts,evidence.sourceContacts,'fixed supports changed '+f.f);assert.deepEqual(f.components.slice(1),evidence.sourceComponents.slice(1),'new disconnected exterior '+f.f);if(f.f>20)assert.equal(f.full,frames[40-f.f].full)}
   assert.equal(new Set(frames.map(f=>f.full)).size,21);
   const lift=frames[0].toe.minY-frames[20].toe.minY,authored=evidence.sourceToe.minY-evidence.authoredToe.minY;assert(lift>=45&&lift<=57&&Math.abs(lift-authored)<=5);
   rows.push({engine,case:'40-frame actual leg and fixed support geometry',lift,authored,createMs:evidence.createMs,frames});console.log(engine,'40-frame geometry PASS',{lift,authored,sourceComponents:evidence.sourceComponents,maxRenderMs:Math.max(...frames.map(f=>f.renderMs))});

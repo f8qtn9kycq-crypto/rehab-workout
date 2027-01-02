@@ -75,6 +75,7 @@ function fixture({origin,locale,id}){
  window.__doorwayFrames=[];
  const reset=CanvasRenderingContext2D.prototype.resetTransform;
  const fingerprint=(g,x,y,w,h)=>{const d=g.getImageData(x,y,w,h).data;let v=2166136261;for(let i=0;i<d.length;i++)v=Math.imul(v^d[i],16777619);return v>>>0;};
+ window.__doorwayPixels=canvas=>fingerprint(canvas.getContext('2d'),0,0,canvas.width,canvas.height);
  CanvasRenderingContext2D.prototype.resetTransform=function(){const result=reset.call(this),t=this.canvas;
   if(t.width===414&&t.height===414&&t.closest('[data-exercise-motion]')&&(location.pathname==='/exercise/'+id||t.closest('article')?.querySelector('a[href^="/exercise/'+id+'"]'))){
    const a=window.__doorwayFrames;if(a.length<300)a.push([fingerprint(this,140,38,144,300),fingerprint(this,0,0,138,414),fingerprint(this,286,0,128,414),fingerprint(this,0,0,414,414)]);
@@ -114,6 +115,10 @@ async function live(b,engine,origin,width,locale,surface){
   const support=new Set(frames.map(f=>f[1])),shoes=new Set(frames.map(f=>f[2]));assert.equal(support.size,1);assert.equal(shoes.size,1);
   assert(new Set(frames.map(f=>f[0])).size>=24);
   await p.waitForTimeout(500);assert.equal(await p.evaluate(()=>window.__doorwayFrames.length),28,'held phase continued animating');
+  // A silent clear or fallback can leave the draw count unchanged.
+  assert.equal(await m.getAttribute('data-motion-state'),'held');
+  assert(await canvas.isVisible());
+  assert.equal(await canvas.evaluate(c=>window.__doorwayPixels(c)),expected.frames[27].imageHash,'held pixels changed after entry');
   const box=await canvas.boundingBox();assert(box.width<=width+1&&box.height>0);assert(!(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)));assert.deepEqual(errors,[]);
   assert(!await m.getByRole('button',{name:/Play animation|播放動畫/}).count());
   if(dir&&(width===320||width===390)&&locale==='zh-TW')await m.screenshot({path:path.join(dir,engine+'-'+surface+'-'+width+'-held.png')});

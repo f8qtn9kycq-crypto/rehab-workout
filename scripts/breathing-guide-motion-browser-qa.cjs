@@ -20,7 +20,21 @@ async function newPage(browser,origin,source,width,test){
   CanvasRenderingContext2D.prototype.putImageData=function(...a){
    const v=original.apply(this,a),stage=this.canvas.closest('[data-guide-motion]');if(!stage||a[1]===0&&a[2]===0)return v;
    const key=stage.dataset.guideMotion,previous=Number(stage.dataset.guideMotionPhase??-1),n=previous===32?1:previous+1,s=window.__guideQA.samples[key]??={};
-   if(n===0||n===16||n===32){const raw=new Uint8ClampedArray(this.getImageData(0,0,this.canvas.width,this.canvas.height).data);if(!s[n])s[n]=raw;if(n===32){s.cycles=(s.cycles??0)+1;s.wrapMismatch=(s.wrapMismatch??0)+raw.reduce((count,value,i)=>count+(value!==s[0][i]),0);}}
+   // display() stamps the phase immediately after this patch write. Check the
+   // actual stamp in a microtask, including the 32 -> 1 wrap without a second 0.
+   if((s.cycles??0)<3){
+    const tick=s.ticks??0,expected=tick===0?0:(tick-1)%32+1;
+    queueMicrotask(()=>{if(n!==expected||stage.dataset.guideMotionPhase!==String(expected))s.orderError=true;});
+    if(n%4===0){
+     const raw=this.getImageData(0,0,this.canvas.width,this.canvas.height).data;
+     if(!s[n])s[n]=raw;
+     if(n===32)s.cycles=(s.cycles??0)+1;
+     const reference=n===32?s[0]:s[n];
+     if(raw!==reference)for(let i=0;i<raw.length;i++)if(raw[i]!==reference[i]){
+      s.wrapMismatch=(s.wrapMismatch??0)+1;break;
+     }
+    }
+   }
    s.ticks=(s.ticks??0)+1;
    s.latest=n;window.__guideQA.samples[key]=s;return v;
   };
@@ -59,12 +73,31 @@ async function choose(p,source,idx){
      if(width===320)await stage.screenshot({path:path.join(out,engine.name()+'-'+surface+'-'+source+'-apex.png')});
      await p.waitForFunction(s=>window.__guideQA.samples[s]?.cycles>=3,source,{timeout:14000});
      const d=await p.evaluate(({source,roi})=>{
-      const q=window.__guideQA,s=q.samples[source];const a=s[0],b=s[16],c=s[32];let outside=0,changed=0,terminal=0;
-      for(let i=0;i<a.length;i+=4){let diff=false;for(let k=0;k<4;k++){if(a[i+k]!==b[i+k])diff=true;if(a[i+k]!==c[i+k])terminal++;}
-       if(diff){changed++;const x=(i/4)%792,y=Math.floor(i/4/792);if(x<roi[0]||x>=roi[0]+roi[2]||y<roi[1]||y>=roi[1]+roi[3])outside++;}}
-      const el=document.querySelector('[data-guide-motion="'+source+'"]');return {outside,changed,terminal,last:s.latest,cycles:s.cycles,wrapMismatch:s.wrapMismatch,maxActive:q.maxActive,errors:q.errors,actual:el.querySelector('img').currentSrc,alt:el.querySelector('img').alt,canvasHidden:el.querySelector('canvas').hidden,pictureOpacity:getComputedStyle(el.querySelector('picture')).opacity,overflow:document.documentElement.scrollWidth>innerWidth,store:localStorage.length};
+      const q=window.__guideQA,s=q.samples[source],a=s[0];
+      const phases=[0,4,8,12,16,20,24,28,32];
+      let outside=0,changed=0,terminal=0;
+      const distinct=[],indices=[];
+      for(const n of phases){
+       const pixels=s[n];
+       let index=distinct.findIndex(prev=>{
+        if(prev===pixels)return true;
+        for(let i=0;i<pixels.length;i++)if(prev[i]!==pixels[i])return false;
+        return true;
+       });
+       if(index<0){index=distinct.length;distinct.push(pixels);}
+       indices.push(index);
+       let delta=0;
+       for(let i=0;i<a.length;i+=4){
+        if(a[i]===pixels[i]&&a[i+1]===pixels[i+1]&&a[i+2]===pixels[i+2]&&a[i+3]===pixels[i+3])continue;
+        delta++;const x=(i/4)%792,y=Math.floor(i/4/792);
+        if(x<roi[0]||x>=roi[0]+roi[2]||y<roi[1]||y>=roi[1]+roi[3])outside++;
+       }
+       if(n===16)changed=delta;
+       if(n===32)terminal=delta;
+      }
+      const el=document.querySelector('[data-guide-motion="'+source+'"]');return {outside,changed,terminal,last:s.latest,cycles:s.cycles,wrapMismatch:s.wrapMismatch??0,orderError:!!s.orderError,distinct:Math.min(new Set(indices.slice(0,5)).size,new Set(indices.slice(4)).size),maxActive:q.maxActive,errors:q.errors,actual:el.querySelector('img').currentSrc,alt:el.querySelector('img').alt,canvasHidden:el.querySelector('canvas').hidden,pictureOpacity:getComputedStyle(el.querySelector('picture')).opacity,overflow:document.documentElement.scrollWidth>innerWidth,store:localStorage.length};
      },{source,roi});
-     assert(d.changed>100);assert.equal(d.terminal,0);assert.equal(d.outside,0);assert(d.cycles>=3);assert.equal(d.wrapMismatch,0);assert(d.maxActive<=1);assert(d.actual.endsWith(source)&&d.alt&&!d.canvasHidden&&d.pictureOpacity==='0'&&!d.overflow);assert.equal(d.store,0);assert.deepEqual(d.errors,[]);
+     assert(!d.orderError);assert(d.distinct>=5);assert(d.changed>100);assert.equal(d.terminal,0);assert.equal(d.outside,0);assert(d.cycles>=3);assert.equal(d.wrapMismatch,0);assert(d.maxActive<=1);assert(d.actual.endsWith(source)&&d.alt&&!d.canvasHidden&&d.pictureOpacity==='0'&&!d.overflow);assert.equal(d.store,0);assert.deepEqual(d.errors,[]);
      if(width===320)await stage.screenshot({path:path.join(out,engine.name()+'-'+surface+'-'+source+'-terminal.png')});
      assert.equal(await control.count(),1);assert.equal(await control.getAttribute('aria-checked'),'true');assert((await control.boundingBox()).height>=44);assert(await control.isVisible());
      await control.click();await p.waitForFunction(s=>document.querySelector(s)?.dataset.guideMotionState==='paused',sel);assert(await stage.locator('canvas').isHidden());assert.equal(await control.getAttribute('aria-checked'),'false');await assertVisibleSwitchLabel();

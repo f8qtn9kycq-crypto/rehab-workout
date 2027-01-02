@@ -86,6 +86,15 @@ async function normal(browser,engine,origin,width,locale,expected,prefix){
   const q=await p.evaluate(()=>window.__wallQA);assert.deepEqual(q.frames.map(f=>f.n),Array.from({length:49},(_,i)=>i));assert.deepEqual(q.frames.map(f=>f.digest),expected);assert.equal(q.live,0);assert.equal(q.workers,1);assert.equal(q.maxActive,1);
   assert(await p.evaluate(()=>document.activeElement===window.__wallFocus),'unsolicited focus: '+beforeFocus);
   await p.waitForTimeout(350);assert.equal(await p.evaluate(()=>window.__wallQA.frames.length),49,'held pose must not rock/restart');
+  // Frame events alone cannot detect a silent canvas clear or fallback during the hold.
+  assert.equal(await stage.getAttribute('data-guide-motion-state'),'held');
+  assert(await stage.locator('canvas').isVisible());
+  const heldDigest=await stage.locator('canvas').evaluate(async c=>{
+   const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+   const hash=await crypto.subtle.digest('SHA-256',pixels);
+   return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+  });
+  assert.equal(heldDigest,expected[48],'held canvas must retain the final authored pose');
   assert(!await stage.getByRole('button').count());assert(!await p.locator('[data-wall-breath-toggle],[data-wall-breath-restore]').count());assert(await stage.locator('img').getAttribute('src')==='assets/exercises/'+source.replace('.webp','.png'));
   const box=await stage.boundingBox();assert(box.width<=width&&box.height>0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await p.evaluate(()=>localStorage.length),0);assert.deepEqual(errors,[]);assert.deepEqual(q.errors,[]);
   if(dir&&width===320&&locale==='zh-TW')await stage.screenshot({path:path.join(dir,engine+'-'+prefix+'-320-held.png')});

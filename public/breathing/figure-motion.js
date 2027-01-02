@@ -4,6 +4,7 @@
 // overlays on other steps, modal enlargement and active training stay intact.
 const W=792,H=497,frames=33,interval=80,cap=12*1024*1024;
 const specs={
+ 'wall-kneel-hinge.webp':{finite:true},
  'seated-breath-pose.webp':{roi:[270,204,170,80],bounds:[555,695,775,845,418,450,517,558],axis:'x'},
  'supine-breath-pose.webp':{roi:[270,237,153,153],bounds:[550,690,770,815,500,550,645,745],axis:'y'},
  'supine-9090-supported-pose.webp':{roi:[260,290,151,158],bounds:[540,670,760,800,600,650,756,850],axis:'y'},
@@ -45,8 +46,8 @@ export function mountGuideMotion(root){
   const spec=specs[stage.dataset.guideMotion];if(!spec)continue;
   const original=stage.querySelector('img'),picture=stage.querySelector('picture'),source=stage.querySelector('source');
   const canvas=stage.querySelector('canvas'),error=stage.querySelector('.guide-motion-error'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-  let png=false,clock,limit,base=null,patches=[],started=false,frame=0,generation=0;
-  const c={stage,visible:false,finished:false,retry:false,prepare,stop,resume,sourceReady};
+  let png=false,clock,limit,base=null,patches=[],started=false,frame=0,generation=0,finiteAbort=null,finiteRenderer=null;
+  const c={stage,visible:false,finished:false,retry:false,held:false,prepare,stop,resume,sourceReady};
   const state=value=>{stage.dataset.guideMotionState=value;};
   // A visible lazy picture may not have selected or loaded its responsive
   // source yet. Wait for bitmap readiness before occupying the render slot.
@@ -62,20 +63,62 @@ export function mountGuideMotion(root){
   original.addEventListener('load',imageLoad);
   original.addEventListener('error',imageError);
   if(original.currentSrc&&original.complete&&!original.naturalWidth)imageError();
-  function clear(){clearInterval(clock);clearTimeout(limit);patches=[];base=null;pending.delete(c);}
+  function clear(){clearInterval(clock);clearTimeout(limit);finiteAbort?.abort();finiteAbort=null;finiteRenderer?.dispose();finiteRenderer=null;patches=[];base=null;pending.delete(c);}
   function staticArt(value){
    canvas.hidden=true;
    if(error.hidden)picture.classList.remove('guide-motion-source-hidden');
    stage.removeAttribute('aria-busy');state(value);
   }
   function stop(value='fallback',retry=false){
-   generation++;c.finished=true;c.retry=retry;clear();staticArt(value);canvas.width=1;canvas.height=1;release(c);
+   generation++;c.finished=true;c.retry=retry;c.held=false;clear();staticArt(value);canvas.width=1;canvas.height=1;release(c);
   }
   function resume(){
    if(!c.retry||!c.visible||!allowed()||png||!ctx)return;
-   c.finished=false;c.retry=false;started=false;frame=0;stage.removeAttribute('data-guide-motion-phase');state('idle');pending.add(c);drain();
+   c.finished=false;c.retry=false;c.held=false;started=false;frame=0;stage.removeAttribute('data-guide-motion-phase');state('idle');pending.add(c);drain();
   }
   function display(index){ctx.putImageData(base,0,0);const [x,y]=spec.roi;ctx.putImageData(patches[index],x,y);stage.dataset.guideMotionPhase=String(index);}
+  async function prepareFinite(valid){
+   // Step 2 uses the already-reviewed authored partial entry mesh and
+   // worker. Share this controller's visible slot, preference and cleanup;
+   // do not instantiate a second playback controller or a hidden worker.
+   canvas.width=510;canvas.height=320;
+   finiteAbort=new AbortController();
+   const signal=finiteAbort.signal;
+   const {createWallBreathRenderer}=await import('./wall-breath-preview.js');
+   if(!valid()||signal.aborted)return;
+   const renderer=await createWallBreathRenderer(canvas,original,signal);
+   if(!valid()||signal.aborted){renderer.dispose();return;}
+   finiteRenderer=renderer;
+   if(!allowed()||!c.visible)return stop('fallback',true);
+   clearTimeout(limit);
+   renderer.draw(0);stage.dataset.guideMotionPhase='0';
+   picture.classList.add('guide-motion-source-hidden');canvas.hidden=false;
+   stage.removeAttribute('aria-busy');state('playing');
+   async function advance(){
+    if(!valid())return;
+    if(!allowed()||!c.visible)return stop(pref.matches?'reduced':'fallback',true);
+    const next=frame+1,t0=performance.now();
+    limit=setTimeout(()=>{if(valid())stop('failed');},2000);
+    try{
+     await renderer.prepare(next);
+     if(!valid())return;
+     clearTimeout(limit);
+     clock=setTimeout(()=>{
+      if(!valid())return;
+      if(!allowed()||!c.visible)return stop(pref.matches?'reduced':'fallback',true);
+      try{
+       renderer.draw(next);frame=next;stage.dataset.guideMotionPhase=String(frame);
+       if(frame===48){
+        // The terminal authored image stays visible; no repeated inhale,
+        // exhale, rocking, frame timer or worker after the finite entry.
+        c.finished=true;c.held=true;clear();state('held');release(c);
+       }else void advance();
+      }catch{stop('failed');}
+     },Math.max(0,100-(performance.now()-t0)));
+    }catch{if(valid())stop('failed');}
+   }
+   void advance();
+  }
   async function prepare(){
    if(started||c.finished||!ctx||!allowed()||!c.visible||!sourceReady())return stop();
    const run=++generation,valid=()=>run===generation&&!c.finished&&!disposed;
@@ -85,6 +128,7 @@ export function mountGuideMotion(root){
     await original.decode();if(!valid())return;if(!allowed()||!c.visible)return stop('fallback',true);
     if(png)return stop();
     if(original.naturalWidth!==1584||original.naturalHeight!==993)throw Error('Unexpected source size');
+    if(spec.finite){await prepareFinite(valid);return;}
     ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(original,0,0,W,H);base=ctx.getImageData(0,0,W,H);
     let memory=base.data.byteLength;
     for(let i=0;i<frames;i++){
@@ -129,7 +173,7 @@ export function mountGuideMotion(root){
   button.setAttribute('aria-label',reduced?`${label}（依減少動態效果設定 / Reduced motion preference）`:label);
  }
  function toggle(){if(!pref.matches){setMotionEnabled(!motionEnabled);options.open=false;summary.focus();}}
- function onToggle(){updateControl();if(!motionEnabled)for(const c of controllers){if(!c.finished||c.retry)c.stop(pref.matches?'reduced':'paused',true);}else for(const c of controllers)c.resume();}
+ function onToggle(){updateControl();if(!motionEnabled)for(const c of controllers){if(!c.finished||c.retry||c.held)c.stop(pref.matches?'reduced':'paused',true);}else for(const c of controllers)c.resume();}
  button.addEventListener('click',toggle);motionListeners.add(onToggle);updateControl();
  if(pref.matches&&motionEnabled)setMotionEnabled(false);
  function stopObserving(){observerEpoch++;observer?.takeRecords();observer?.disconnect();observer=null;}
@@ -141,7 +185,7 @@ export function mountGuideMotion(root){
    for(const entry of entries){
     const c=controllers.find(x=>x.stage===entry.target);if(!c)continue;
     c.visible=entry.intersectionRatio>=.25;
-    if(!c.visible){pending.delete(c);if(active===c)c.stop('fallback',true);}
+    if(!c.visible){pending.delete(c);if(active===c||c.held)c.stop('fallback',true);}
     else if(c.retry)c.resume();else if(!c.finished)pending.add(c);
    }
    drain();
@@ -150,12 +194,12 @@ export function mountGuideMotion(root){
  }
  observeEligible();
  function resumeVisible(){if(allowed()){for(const c of controllers)c.resume();drain();}}
- function pause(){if(document.hidden){for(const c of controllers)if(!c.finished)c.stop('fallback',true);}else resumeVisible();}
+ function pause(){if(document.hidden){for(const c of controllers)if(!c.finished||c.held)c.stop('fallback',true);}else resumeVisible();}
  function hide(event){
   halted=true;restoreFromCache=event.persisted===true;stopObserving();
   for(const c of controllers){
    c.visible=false;
-   if(!c.finished||c.retry)c.stop(pref.matches?'reduced':!motionEnabled?'paused':'fallback',restoreFromCache);
+   if(!c.finished||c.retry||c.held)c.stop(pref.matches?'reduced':!motionEnabled?'paused':'fallback',restoreFromCache);
   }
  }
  function show(event){

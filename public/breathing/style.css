@@ -153,3 +153,7 @@ body:has(#blocked-nav-notice:not([hidden]))::after {
 .guide-motion-control summary::-webkit-details-marker{display:none}
 .guide-motion-control summary:focus-visible{outline:2px solid #214d45;outline-offset:2px}
 .guide-motion-control details button{position:absolute;top:100%;right:0;z-index:10;width:max-content;max-width:min(250px,calc(100vw - 2rem));background:#fff;box-shadow:0 4px 14px #182f2740}
+
+/* Only the actual Step 2 posture entry replaces its original arrows/inset. */
+[data-guide-motion="wall-kneel-hinge.webp"][data-guide-motion-state="playing"] .motion-overlay,
+[data-guide-motion="wall-kneel-hinge.webp"][data-guide-motion-state="held"] .motion-overlay{visibility:hidden}

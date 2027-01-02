@@ -75,6 +75,9 @@ export async function createDoorwayPecMotionRenderer(canvas:HTMLCanvasElement,im
   if(!valid(f))throw Error('Doorway stretch frame unavailable');const p=doorwayPecProgress(f);
   if(f===0){out!.putImageData(upright,0,0);out!.resetTransform();return;}
   dst.set(raw);
+  // Unmatched sleeve contours change panels at separate times.
+  // Keep each sleeve intact and leave the collar, fold and waist alone.
+  const leftPanel=p>=.37,rightPanel=p>=.63;
   let row=1;
   for(let y=0;y<H;y++){
    const yy=(y+.5)*450/H;
@@ -82,6 +85,7 @@ export async function createDoorwayPecMotionRenderer(canvas:HTMLCanvasElement,im
    const prev=ROWS[row-1],next=ROWS[row],a=mix(prev[0],prev[1],p),b=mix(next[0],next[1],p),u=clamp((yy-a)/(b-a));
    const old=fields[row-1],fresh=fields[row],src=old.a.map((x,i)=>mix(x,fresh.a[i],u)),target=old.b.map((x,i)=>mix(x,fresh.b[i],u)),dest=src.map((x,i)=>mix(x,target[i],p));
    const sourceY=mix(prev[0],next[0],u),targetY=mix(prev[1],next[1],u);
+   const sleeves=yy>=111&&yy<189,rightEdge=dest[4]+(yy<171?14:36);
    let seg=1;
    for(let x=0;x<W;x++){
     const i=y*W+x;if(!active[i])continue;
@@ -96,7 +100,8 @@ export async function createDoorwayPecMotionRenderer(canvas:HTMLCanvasElement,im
     ay=mix(ay,yy-8*p,head);by=mix(by,yy+8*(1-p),head);
     const paper=(k:number)=>sample(raw,Math.round(298*W/450),y,k);
     const ca=[0,1,2].map(k=>yy<65&&ay*H/450<38?paper(k):sample(raw,ax*W/450-.5,ay*H/450-.5,k)),cb=[0,1,2].map(k=>yy<65&&by*H/450<45?paper(k):sample(terminal,bx*W/450-.5,by*H/450-.5,k));
-    const same=tint(ca)===tint(cb),q=i*4,texture=same?p:(p<.5?0:1);
+    const useTarget=sleeves&&yy<171&&xx<dest[4]-17?leftPanel:sleeves&&xx>rightEdge?rightPanel:p>=.5;
+    const same=tint(ca)===tint(cb),q=i*4,texture=same?p:Number(useTarget);
     // Preserve original support boundaries; feather only a narrow interior
     // strip so the original hands/feet and doorpost never move.
     const blend=smooth((xx-150)/3)*smooth((310-xx)/3)*smooth((402-yy)/3)*(1-smooth((yy-371)/3)*smooth((xx-215)/3));
@@ -108,3 +113,4 @@ export async function createDoorwayPecMotionRenderer(canvas:HTMLCanvasElement,im
  signal?.addEventListener('abort',()=>{c.width=c.height=1;},{once:true});
  return {has:valid,prepare:async f=>{if(!valid(f))throw Error('Doorway stretch frame unavailable');},draw};
 }
+

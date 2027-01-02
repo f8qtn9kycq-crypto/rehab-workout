@@ -87,10 +87,12 @@ async function geometry(browser,engine,origin){
   assert(result.frames.every(f=>f.diff===0&&f.supportDiff===0));assert(result.frames[0].changed>400&&result.frames[48].changed===0);
   function entersHinge(points){
    // Facing left, the hip travels back (right) and down into the original pose.
-   // Allow one pixel of matching jitter, but require progress through the midpoint.
+   // The midpoint is halfway home within a pixel of integer matching error.
    return points.length===5&&points[0][0]<=-4&&points[0][1]<=-2&&
-    points[4][0]===0&&points[4][1]===0&&points[2][0]>points[0][0]&&points[2][0]<0&&
-    points.every(([x,y],i)=>!i||(x>=points[i-1][0]-1&&y>=points[i-1][1]-1));
+    points[4][0]===0&&points[4][1]===0&&
+    points[2].every((v,k)=>Math.abs(v-points[0][k]/2)<=1)&&
+    points.every(([x,y],i)=>!i||(x>=points[i-1][0]&&y>=points[i-1][1]&&
+     (x>points[i-1][0]||y>points[i-1][1])));
   }
   assert(entersHinge(result.frames.filter(frame=>frame.hip).map(frame=>frame.hip)),'hip must travel back and down to the authored endpoint');
   assert(new Set(result.frames.map(f=>f.sha)).size>=45);

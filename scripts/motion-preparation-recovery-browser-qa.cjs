@@ -57,7 +57,8 @@ async function run(b,engine,origin,surface,mode,width,locale='zh-TW'){
    await p.locator('#mobile-more-nav button[data-motion-page-control]').click();
    await p.waitForTimeout(2500);await sample('paused after timeout');assert.equal(states.at(-1)[1],'paused');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);
   }else if(mode==='hidden'){
-   await p.waitForTimeout(8100);await p.evaluate(()=>window.scrollTo(0,0));
+   await p.waitForFunction(()=>window.__motionStates.some((state,i,events)=>state==='fallback'&&events.slice(0,i).includes('loading')),null,{timeout:15000,polling:20});
+   await p.evaluate(()=>window.scrollTo(0,0));
    const outsideViewport=el=>{const rect=el.getBoundingClientRect();return rect.height>0&&(rect.bottom<=0||rect.top>=innerHeight);};
    await p.waitForFunction(outsideViewport,await m.elementHandle(),{timeout:1500});
    await p.waitForTimeout(2500);assert(await m.evaluate(outsideViewport),'target re-entered viewport');await sample('offscreen after timeout');assert.notEqual(states.at(-1)[1],'playing');assert.equal(await p.evaluate(()=>window.__motionFrames.length),0);await m.scrollIntoViewIfNeeded();await p.waitForFunction(()=>window.__motionFrames.length>=5,{},{timeout:15000});await sample('returned');assert.equal(states.at(-1)[1],'playing');

@@ -1,0 +1,43 @@
+:root { color-scheme: light; --paper:#f6f7f1; --ink:#1e4941; --muted:#52685e; --line:#d9e2d6; --white:#fff; --soft:#e7ede1; color:var(--ink); background:var(--paper); font:100%/1.45 system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; }
+main { max-width:760px; padding:12px clamp(12px,4vw,24px) 28px; margin:auto; }
+header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+a { color:inherit; text-underline-offset:.18em; }
+button { font:inherit; font-weight:650; color:inherit; min-height:44px; border:1px solid var(--line); border-radius:12px; background:var(--white); padding:5px 8px; line-height:1.2; cursor:pointer; }
+button[aria-pressed=true] { background:var(--ink); color:white; border-color:var(--ink); }
+button:disabled { opacity:.45; cursor:default; }
+:is(a,button):focus-visible { outline:3px solid #886122; outline-offset:2px; }
+.eyebrow { font-weight:680; color:var(--muted); margin:0; font-size:.84rem; }
+h1 { font-size:clamp(1.65rem,6vw,2.3rem); line-height:1.14; margin:4px 0; }
+.sub { color:var(--muted); margin:0 0 12px; font-size:.9rem; }
+nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:4px 0 10px; }
+nav button { overflow-wrap:anywhere; }
+section { padding:10px; border-radius:16px; background:var(--white); border:1px solid var(--line); }
+.panel-heading { display:flex; justify-content:space-between; align-items:center; gap:7px; flex-wrap:wrap; }
+h2 { font-size:clamp(1.05rem,4vw,1.35rem); margin:0; }
+.modes { display:flex; gap:3px; }
+.frame { position:relative; margin:8px 0 3px; height:clamp(158px,42vw,280px); background:var(--paper); border-radius:11px; overflow:hidden; }
+.frame img,.overlay { position:absolute; width:100%; height:100%; top:0; left:0; object-fit:contain; }
+.frame .preview { object-fit:contain; }
+.frame .overlay { pointer-events:none; }
+[hidden] { display:none !important; }
+.caption { margin:4px 0 7px; min-height:3em; color:var(--ink); }
+.caption span { display:block; font-size:.78rem; color:var(--muted); }
+.controls { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; text-align:center; align-items:center; }
+.controls output { font-variant-numeric:tabular-nums; min-width:3ch; }
+footer { margin-top:10px; font-size:.78rem; color:var(--muted); }
+nav button { display:grid; place-items:center; align-content:center; gap:2px; font-size:.82rem; }
+nav img { display:block; object-fit:contain; border-radius:7px; background:var(--paper); }
+
+/* Prioritize the full pose on compact screens without cropping hands, feet or props. */
+@media (max-width:520px) {
+  main { padding:8px 12px 22px; }
+  header { margin-bottom:5px; }
+  .sub { margin-bottom:7px; }
+  nav { margin-bottom:7px; }
+  nav button { grid-template-columns:34px minmax(0,1fr); gap:3px; min-height:52px; padding:4px; font-size:.78rem; }
+  nav img { width:34px; height:34px; }
+  section { padding:8px; }
+  .frame { margin-top:6px; height:clamp(190px,calc(100vh - 392px),320px); height:clamp(190px,calc(100svh - 392px),320px); }
+}

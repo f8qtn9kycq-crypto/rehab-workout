@@ -60,16 +60,39 @@ async function geometry(browser,engine,origin){
    sg.drawImage(im,0,0,1000,627);bg.setTransform(.51,0,0,.51,0,0);bg.drawImage(s,0,0);
    const raw=sg.getImageData(0,0,1000,627).data,base=bg.getImageData(0,0,510,320).data,compute=createWallBreathPixels(raw,base);
    const r=await createWallBreathRenderer(a,im),hex=v=>Array.from(new Uint8Array(v),x=>x.toString(16).padStart(2,'0')).join(''),frames=[];
+   function locateHip(base,actual){
+    // Match the authored hip/waist patch in the rendered canvas, independent of the mesh.
+    let best=Infinity,match=null;
+    for(let dy=-9;dy<=9;dy++)for(let dx=-11;dx<=11;dx++){
+     let cost=0;
+     for(let y=166;y<226;y+=2)for(let x=283;x<347;x+=2){
+      const i=4*(510*y+x),j=i+4*(510*dy+dx);
+      for(let k=0;k<4;k++)cost+=Math.abs(base[i+k]-actual[j+k]);
+     }
+     if(cost<best){best=cost;match=[dx,dy];}
+     else if(cost===best)match=null;
+    }
+    if(!match)throw new Error('Ambiguous hip landmark');
+    return match;
+   }
    let supportPixels=0;for(let y=0;y<320;y++)for(let x=0;x<510;x++)if(x+.5<=185*.51||y+.5>=595*.51||x+.5>=550*.51&&y+.5>=550*.51)supportPixels++;
    for(let f=0;f<49;f++){
     const prepared=f===48?base:compute(f);const e=canvas(510,320),eg=e.getContext('2d',{willReadFrequently:true});eg.putImageData(new ImageData(prepared,510,320),0,0);const expected=f===48?base:eg.getImageData(0,0,510,320).data;await r.prepare(f);r.draw(f);const actual=ag.getImageData(0,0,510,320).data;
     let diff=0,changed=0,supportDiff=0;for(let i=0;i<actual.length;i++){if(actual[i]!==expected[i])diff++;if(actual[i]!==base[i]){changed++;const x=Math.floor(i/4)%510,y=Math.floor(i/(510*4));if(x+.5<=185*.51||y+.5>=595*.51||x+.5>=550*.51&&y+.5>=550*.51)supportDiff++;}}
-    frames.push({f,diff,changed,supportDiff,sha:hex(await crypto.subtle.digest('SHA-256',actual))});
+    frames.push({f,diff,changed,supportDiff,hip:f%12===0?locateHip(base,actual):null,sha:hex(await crypto.subtle.digest('SHA-256',actual))});
    }
    r.dispose();return {frames,supportPixels};
   },{origin,source});
   console.log('GEOMETRY',engine,JSON.stringify({first:result.frames[0],last:result.frames[48],maxDiff:Math.max(...result.frames.map(f=>f.diff)),maxSupport:Math.max(...result.frames.map(f=>f.supportDiff))}));
   assert(result.frames.every(f=>f.diff===0&&f.supportDiff===0));assert(result.frames[0].changed>400&&result.frames[48].changed===0);
+  function entersHinge(points){
+   // Facing left, the hip travels back (right) and down into the original pose.
+   // Allow one pixel of matching jitter, but require progress through the midpoint.
+   return points.length===5&&points[0][0]<=-4&&points[0][1]<=-2&&
+    points[4][0]===0&&points[4][1]===0&&points[2][0]>points[0][0]&&points[2][0]<0&&
+    points.every(([x,y],i)=>!i||(x>=points[i-1][0]-1&&y>=points[i-1][1]-1));
+  }
+  assert(entersHinge(result.frames.filter(frame=>frame.hip).map(frame=>frame.hip)),'hip must travel back and down to the authored endpoint');
   assert(new Set(result.frames.map(f=>f.sha)).size>=45);
   report({engine,case:'49 native phases exact prior mesh source parity',...result});return result.frames.map(f=>f.sha);
  }finally{await c.close();}
